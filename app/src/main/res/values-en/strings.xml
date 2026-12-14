@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flip Clock Weather</string>
+
+    <string name="condition_clear">Clear</string>
+    <string name="condition_partly_cloudy">Partly cloudy</string>
+    <string name="condition_cloudy">Cloudy</string>
+    <string name="condition_fog">Fog</string>
+    <string name="condition_drizzle">Drizzle</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_thunderstorm">Thunderstorm</string>
+    <string name="condition_snow">Snow</string>
+
+    <string name="detail_feels_like">Feels like %1$d°</string>
+    <string name="detail_wind">Wind %1$d km/h</string>
+    <string name="detail_humidity">Humidity %1$d%%</string>
+
+    <string name="demo_layout">Layout</string>
+    <string name="demo_layout_compact">Compact 4×2</string>
+    <string name="demo_layout_standard">Standard 4×3</string>
+    <string name="demo_layout_max">Max 4×4</string>
+    <string name="demo_theme">Theme</string>
+    <string name="demo_theme_light">Light</string>
+    <string name="demo_theme_dark">Dark</string>
+    <string name="demo_theme_glass">Glass</string>
+    <string name="demo_condition">Weather</string>
+    <string name="demo_24h">24-hour format</string>
+    <string name="demo_seconds">Demo: flip every second (MM:SS)</string>
+    <string name="demo_night">Night</string>
+    <string name="demo_live">Load real weather (Bratislava)</string>
+    <string name="demo_loading">Loading…</string>
+    <string name="demo_error">Error: %1$s</string>
+</resources>

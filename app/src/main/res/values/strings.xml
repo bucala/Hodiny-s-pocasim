@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hodiny s počasím</string>
+
+    <string name="condition_clear">Jasno</string>
+    <string name="condition_partly_cloudy">Polojasno</string>
+    <string name="condition_cloudy">Oblačno</string>
+    <string name="condition_fog">Hmla</string>
+    <string name="condition_drizzle">Mrholenie</string>
+    <string name="condition_rain">Dážď</string>
+    <string name="condition_thunderstorm">Búrka</string>
+    <string name="condition_snow">Sneženie</string>
+
+    <string name="detail_feels_like">Pocitovo %1$d°</string>
+    <string name="detail_wind">Vietor %1$d km/h</string>
+    <string name="detail_humidity">Vlhkosť %1$d %%</string>
+
+    <string name="demo_layout">Rozloženie</string>
+    <string name="demo_layout_compact">Kompakt 4×2</string>
+    <string name="demo_layout_standard">Štandard 4×3</string>
+    <string name="demo_layout_max">Max 4×4</string>
+    <string name="demo_theme">Téma</string>
+    <string name="demo_theme_light">Svetlá</string>
+    <string name="demo_theme_dark">Tmavá</string>
+    <string name="demo_theme_glass">Sklo</string>
+    <string name="demo_condition">Počasie</string>
+    <string name="demo_24h">24-hodinový formát</string>
+    <string name="demo_seconds">Demo: preklápať každú sekundu (MM:SS)</string>
+    <string name="demo_night">Noc</string>
+    <string name="demo_live">Načítať reálne počasie (Bratislava)</string>
+    <string name="demo_loading">Načítavam…</string>
+    <string name="demo_error">Chyba: %1$s</string>
+</resources>
