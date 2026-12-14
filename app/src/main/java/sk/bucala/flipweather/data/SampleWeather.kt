@@ -2,6 +2,7 @@ package sk.bucala.flipweather.data
 
 import sk.bucala.flipweather.data.model.CurrentWeather
 import sk.bucala.flipweather.data.model.DailyForecast
+import sk.bucala.flipweather.data.model.GeoLocation
 import sk.bucala.flipweather.data.model.WeatherCondition
 import sk.bucala.flipweather.data.model.WeatherSnapshot
 import java.time.LocalDate
@@ -13,7 +14,7 @@ object SampleWeather {
         isDay: Boolean = true,
         today: LocalDate = LocalDate.now(),
     ) = WeatherSnapshot(
-        locationName = "Bratislava",
+        location = BRATISLAVA,
         current = CurrentWeather(
             temperatureC = 9.0,
             apparentTemperatureC = 6.0,
@@ -28,5 +29,8 @@ object SampleWeather {
             DailyForecast(today.plusDays(3), WeatherCondition.SNOW, -3.0, 1.0),
         ),
         fetchedAtEpochMs = 0L,
+        source = "sample",
     )
+
+    val BRATISLAVA = GeoLocation("Bratislava", 48.1486, 17.1077, "Slovensko", "Bratislavský kraj")
 }

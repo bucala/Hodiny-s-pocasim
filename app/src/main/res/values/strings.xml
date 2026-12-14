@@ -27,7 +27,19 @@
     <string name="demo_24h">24-hodinový formát</string>
     <string name="demo_seconds">Demo: preklápať každú sekundu (MM:SS)</string>
     <string name="demo_night">Noc</string>
-    <string name="demo_live">Načítať reálne počasie (Bratislava)</string>
-    <string name="demo_loading">Načítavam…</string>
-    <string name="demo_error">Chyba: %1$s</string>
+    <string name="current_location">Aktuálna poloha</string>
+    <string name="data_sample">Ukážkové dáta</string>
+    <string name="data_live">Reálne počasie</string>
+    <string name="location_device">Poloha zariadenia</string>
+    <string name="location_search_hint">Hľadať mesto…</string>
+    <string name="location_recent">Nedávne mestá</string>
+    <string name="location_permission_needed">Na automatickú polohu povoľ prístup k približnej polohe, alebo vyber mesto ručne.</string>
+    <string name="refresh">Obnoviť</string>
+    <string name="status_updated">Aktualizované pred %1$d min · %2$s</string>
+    <string name="status_updated_now">Aktualizované práve teraz · %1$s</string>
+    <string name="status_no_data">Zatiaľ žiadne dáta</string>
+    <string name="status_no_location">Poloha nie je dostupná – vyber mesto.</string>
+    <string name="status_failed_cached">Aktualizácia zlyhala, zobrazujem uložené dáta.</string>
+    <string name="status_failed">Aktualizácia zlyhala: %1$s</string>
+    <string name="search_no_results">Nič sa nenašlo</string>
 </resources>

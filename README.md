@@ -14,7 +14,7 @@ Android modul (Kotlin + Jetpack Compose) so skeuomorfnými **preklápacími hodi
 
 | Fáza | Obsah | Stav |
 |---|---|---|
-| 1 | Štruktúra projektu, modely, Open-Meteo klient | ✅ modely + klient · ⏳ cache (DataStore/Room), `WorkManager`, poloha |
+| 1 | Štruktúra, modely, Open-Meteo + OpenWeatherMap fallback, DataStore cache, WorkManager, poloha, vyhľadávanie miest | ✅ |
 | 2 | Flip karta s pántmi, štrbinou, 3D flip; sklenený layout s hero ikonou | ✅ |
 | 3 | Compact 4×2 / Standard 4×3 / Max Area 4×4 | ✅ v Compose · ⏳ napojenie na App Widget |
 | 4 | Fullscreen overlay pri odomknutí (`ACTION_USER_PRESENT`) | ⏳ |
@@ -24,27 +24,39 @@ Android modul (Kotlin + Jetpack Compose) so skeuomorfnými **preklápacími hodi
 
 ```
 app/src/main/java/sk/bucala/flipweather/
-├── MainActivity.kt                 # demo obrazovka: tapeta + prepínače layoutu/témy/počasia
+├── FlipWeatherApp.kt / AppContainer.kt   # Application + jednoduché DI, plánovanie aktualizácií
+├── MainActivity.kt                 # demo: reálne/ukážkové dáta, výber polohy, layout, téma
 ├── data/
+│   ├── WeatherRepository.kt        # jediný zdroj pravdy: cache → UI, sieť ju len aktualizuje
 │   ├── SampleWeather.kt            # ukážkové dáta (bez siete)
-│   ├── model/Weather.kt            # WeatherCondition (+ mapovanie WMO kódov), CurrentWeather, DailyForecast, WeatherSnapshot
-│   └── remote/OpenMeteoClient.kt   # aktuálne počasie + 3 dni, bez API kľúča
+│   ├── model/                      # WeatherSnapshot, CurrentWeather, DailyForecast, GeoLocation, LocationSettings
+│   ├── remote/                     # HttpFetcher, OpenMeteoClient, OpenWeatherMapClient, GeocodingClient
+│   ├── local/                      # WeatherStore (rozhranie), DataStoreWeatherStore, SnapshotCodec (JSON + verzia)
+│   └── location/                   # DeviceLocationSource, FusedDeviceLocationSource (+ Geocoder na názov mesta)
+├── work/                           # WeatherRefreshWorker, RefreshScheduler (15–30 min, iba so sieťou)
 └── ui/
-    ├── theme/WidgetTheme.kt        # palety Light / Dark / Glass (karty, pánty, sklo, texty)
-    ├── flipclock/
-    │   ├── FlipCard.kt             # jadro: split-flap karta (štrbina, pánty, 3D flip s doklepnutím)
-    │   └── FlipClock.kt            # HH + MM, 12/24 h s AM/PM štítkom, demo režim MM:SS
-    ├── weather/
-    │   ├── AnimationClock.kt       # plynulé, zastaviteľné animačné hodiny
-    │   ├── WeatherArt.kt           # procedurálne slnko, mesiac, oblaky, dážď, sneh, blesk, hmla
-    │   └── WeatherHeroIcon.kt
-    └── widget/
-        ├── ClockWeatherWidget.kt   # vrstvený layout (karty → hero ikona → texty) + responzívne varianty
-        ├── ForecastDock.kt         # sklenený dock s 3 stĺpcami
-        ├── GlassPanel.kt           # glassmorphism doska
-        ├── TextStyles.kt           # texty s drop shadow, auto-zmenšovanie
-        └── WidgetLayout.kt         # COMPACT / STANDARD / MAX_AREA
+    ├── WeatherViewModel.kt         # stav pre obrazovku: snapshot, obnovenie, vyhľadávanie s debounce
+    ├── theme/WidgetTheme.kt        # palety Light / Dark / Glass
+    ├── flipclock/                  # FlipCard (jadro split-flap karty), FlipClock
+    ├── weather/                    # procedurálna animovaná grafika počasia
+    └── widget/                     # ClockWeatherWidget, ForecastDock, GlassPanel, WidgetLayout
+app/src/test/java/…                 # 22 JVM testov dátovej vrstvy (bez Androidu)
 ```
+
+## Dáta a aktualizácie (fáza 1)
+
+- **Zdroje:** Open-Meteo (primárny, bez kľúča) → OpenWeatherMap (fallback, iba ak je v
+  `local.properties` nastavené `owm.apiKey=...`). Ak zlyhajú všetky, widget ďalej zobrazuje cache.
+- **Cache:** posledný snímok počasia a nastavenia polohy v Preferences DataStore (JSON s verziou;
+  poškodená/stará cache sa ticho zahodí). Widget teda funguje aj offline.
+- **Obnovenie:** `WorkManager` každých 30 min (nastaviteľné 15–30) len pri dostupnej sieti,
+  s exponenciálnym opakovaním. V popredí sa obnovuje pri návrate do aplikácie. Repozitár
+  nesťahuje znova, ak je cache mladšia ako 10 min a poloha sa nezmenila o viac než 2 km.
+- **Poloha:** iba `ACCESS_COARSE_LOCATION` a `PRIORITY_BALANCED_POWER_ACCURACY` (úroveň mesta,
+  nízka spotreba). Na pozadí sa nevyžaduje čerstvá poloha ani `ACCESS_BACKGROUND_LOCATION`:
+  worker použije poslednú známu polohu, inak poslednú uloženú.
+- **Ručná poloha:** vyhľadávanie cez Open-Meteo Geocoding; vybrané mestá sa ukladajú do
+  zoznamu nedávnych (max 8) a sú dostupné offline.
 
 ## Ako funguje preklopenie
 
@@ -71,6 +83,10 @@ Požiadavky: Android Studio (Ladybug+) alebo Android SDK 35, JDK 17.
 
 ```bash
 ./gradlew :app:installDebug
+```
+
+```bash
+./gradlew :app:testDebugUnitTest
 ```
 
 Stack: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, minSdk 26.

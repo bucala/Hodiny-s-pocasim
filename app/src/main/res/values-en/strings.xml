@@ -27,7 +27,19 @@
     <string name="demo_24h">24-hour format</string>
     <string name="demo_seconds">Demo: flip every second (MM:SS)</string>
     <string name="demo_night">Night</string>
-    <string name="demo_live">Load real weather (Bratislava)</string>
-    <string name="demo_loading">Loading…</string>
-    <string name="demo_error">Error: %1$s</string>
+    <string name="current_location">Current location</string>
+    <string name="data_sample">Sample data</string>
+    <string name="data_live">Live weather</string>
+    <string name="location_device">Device location</string>
+    <string name="location_search_hint">Search city…</string>
+    <string name="location_recent">Recent cities</string>
+    <string name="location_permission_needed">Allow approximate location for automatic mode, or pick a city manually.</string>
+    <string name="refresh">Refresh</string>
+    <string name="status_updated">Updated %1$d min ago · %2$s</string>
+    <string name="status_updated_now">Updated just now · %1$s</string>
+    <string name="status_no_data">No data yet</string>
+    <string name="status_no_location">Location unavailable – pick a city.</string>
+    <string name="status_failed_cached">Update failed, showing saved data.</string>
+    <string name="status_failed">Update failed: %1$s</string>
+    <string name="search_no_results">No results</string>
 </resources>

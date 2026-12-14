@@ -117,7 +117,7 @@ fun ClockWeatherWidget(
                         .width(sideColumnW),
                 ) {
                     AutoShrinkText(
-                        weather.locationName,
+                        weather.locationName.ifBlank { stringResource(R.string.current_location) },
                         style = shadowed(sp(cardH * 0.15f), g.secondaryText, g.textShadow, FontWeight.Medium),
                     )
                     AutoShrinkText(

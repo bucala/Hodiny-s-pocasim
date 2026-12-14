@@ -50,9 +50,15 @@ data class DailyForecast(
 
 /** Kompletný stav, ktorý widget potrebuje na vykreslenie. */
 data class WeatherSnapshot(
-    val locationName: String,
+    val location: GeoLocation,
     val current: CurrentWeather,
     /** Nasledujúce 3 dni (bez dneška). */
     val forecast: List<DailyForecast>,
     val fetchedAtEpochMs: Long,
-)
+    /** Identifikátor zdroja dát, napr. „open-meteo" alebo „openweathermap". */
+    val source: String,
+) {
+    val locationName: String get() = location.name
+
+    fun ageMs(nowMs: Long): Long = nowMs - fetchedAtEpochMs
+}
