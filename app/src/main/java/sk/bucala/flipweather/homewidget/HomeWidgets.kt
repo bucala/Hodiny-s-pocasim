@@ -56,6 +56,12 @@ object HomeWidgets {
             for (id in ids) {
                 runCatching {
                     manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today))
+                }.recoverCatching { error ->
+                    // Snímky animácie môžu prekročiť limit launchera/Binderu → aspoň statický widget.
+                    if (!settings.homeAnimation) throw error
+                    Log.w(TAG, "Widget $id s animáciou sa nezmestil, kreslím statický", error)
+                    val still = settings.copy(homeAnimation = false)
+                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today))
                 }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
             }
         }
