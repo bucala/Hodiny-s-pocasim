@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.util.SizeF
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,14 +16,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.bucala.flipweather.FlipWeatherApp
+import sk.bucala.flipweather.settings.WidgetStyle
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Aktualizácia widgetov na ploche.
  *
- * Čas si TextClock prekresľuje sám, takže widget treba prekresliť iba keď sa zmení počasie,
- * nastavenia, veľkosť widgetu, jazyk/časové pásmo alebo dátum (polnoc → posun predpovede).
+ * Celý widget sa prekreslí, keď sa zmení počasie, nastavenia, veľkosť widgetu, jazyk/časové
+ * pásmo alebo dátum (polnoc → posun predpovede). Preklápací dizajn má čas v TextClock, ktorý
+ * sa prekresľuje sám. Jednoduchý dizajn má čas ako bitmapu vo zvolenom fonte, ktorú raz za
+ * minútu obnoví [ClockTicker] čiastočnou aktualizáciou – iba keď zariadenie nespí.
  */
 object HomeWidgets {
 
@@ -30,6 +35,9 @@ object HomeWidgets {
     private const val TAG = "HomeWidgets"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Veľkosť, pre ktorú bol widget naposledy celý vykreslený (iba v pamäti procesu). */
+    private val renderedSizes = ConcurrentHashMap<Int, SizeF>()
 
     fun component(context: Context) = ComponentName(context, ClockWeatherWidgetProvider::class.java)
 
@@ -41,6 +49,8 @@ object HomeWidgets {
         val ids = widgetIds(context)
         if (ids.isEmpty()) {
             cancelMidnight(context)
+            ClockTicker.cancel(context)
+            renderedSizes.clear()
             return
         }
         update(context, ids)
@@ -54,18 +64,68 @@ object HomeWidgets {
         val today = LocalDate.now(ZoneId.systemDefault())
         withContext(Dispatchers.Default) {
             for (id in ids) {
+                renderedSizes.remove(id)
                 runCatching {
                     manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today))
+                    renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.recoverCatching { error ->
                     // Snímky animácie môžu prekročiť limit launchera/Binderu → aspoň statický widget.
                     if (!settings.homeAnimation) throw error
                     Log.w(TAG, "Widget $id s animáciou sa nezmestil, kreslím statický", error)
                     val still = settings.copy(homeAnimation = false)
                     manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today))
+                    renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
             }
         }
         scheduleMidnight(context)
+        if (settings.style == WidgetStyle.SIMPLE) ClockTicker.scheduleNext(context) else ClockTicker.cancel(context)
+    }
+
+    /**
+     * Nová minúta: jednoduchý dizajn dostane iba nový obrázok času (čiastočná aktualizácia).
+     * Widget, ktorý sa medzitým zmenil (alebo ho tento proces ešte nevykreslil), sa prekreslí celý.
+     */
+    suspend fun tick(context: Context) {
+        val ids = widgetIds(context)
+        if (ids.isEmpty()) {
+            ClockTicker.cancel(context)
+            return
+        }
+        val app = context.applicationContext as FlipWeatherApp
+        val settings = app.container.settingsStore.settings.first()
+        if (settings.style != WidgetStyle.SIMPLE) {
+            ClockTicker.cancel(context)
+            return
+        }
+        val snapshot = app.container.repository.snapshot.first()
+        val manager = AppWidgetManager.getInstance(context)
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val stale = mutableListOf<Int>()
+        withContext(Dispatchers.Default) {
+            for (id in ids) {
+                runCatching {
+                    val partial = HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, renderedSizes[id])
+                    if (partial == null) stale += id else manager.partiallyUpdateAppWidget(id, partial)
+                }.onFailure {
+                    Log.w(TAG, "Čas widgetu $id sa nepodarilo obnoviť", it)
+                    stale += id
+                }
+            }
+        }
+        if (stale.isNotEmpty()) update(context, stale.toIntArray()) else ClockTicker.scheduleNext(context)
+    }
+
+    /** Pre BroadcastReceiver: obnoví čas na pozadí a potom uvoľní [pending]. */
+    fun tickAsync(context: Context, pending: BroadcastReceiver.PendingResult) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                tick(appContext)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 
     /** Pre BroadcastReceiver: prácu dokončí na pozadí a potom uvoľní [pending]. */

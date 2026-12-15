@@ -86,7 +86,6 @@
     <string name="widget_no_weather">Otvor aplikáciu a nastav polohu</string>
     <string name="settings_home_widget">Widget na ploche</string>
     <string name="home_widget_hint">Widget sa prispôsobí svojej veľkosti: 2 riadky = Kompakt, 3 riadky = Štandard, 4 riadky = Max. Čas prekresľuje priamo systém, takže ide presne aj bez spustenej aplikácie.</string>
-    <string name="home_widget_custom_font">Vlastný súbor fontu launcher načítať nevie – widget na ploche použije Anton so zvoleným zúžením.</string>
     <string name="home_widget_add">Pridať widget na plochu</string>
 
     <!-- Animácia pri odomknutí -->

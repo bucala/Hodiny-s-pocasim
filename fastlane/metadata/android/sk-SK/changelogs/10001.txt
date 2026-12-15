@@ -1,0 +1,3 @@
+• Oprava widgetu na ploche: čas, deň, dátum a teplota sú vo zvolenom fonte a rozložené presne ako v náhľade.
+• Na widgete funguje aj vlastný súbor fontu.
+• Čas sa obnovuje raz za minútu iba pri zapnutom displeji.

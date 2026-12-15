@@ -21,10 +21,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.homewidget.HomeWidgets
-import sk.bucala.flipweather.homewidget.WidgetFonts
 import sk.bucala.flipweather.overlay.UnlockOverlay
 import sk.bucala.flipweather.settings.WidgetSettings
-import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.overlay.OverlayScene
 
 private val HintColor = Color(0xB3FFFFFF)
@@ -44,9 +42,6 @@ internal fun HomeWidgetSection(
             update { it.copy(homeAnimation = enabled) }
         }
         Text(stringResource(R.string.home_animation_hint), color = HintColor)
-        if (settings.style == WidgetStyle.SIMPLE && WidgetFonts.usesFallback(settings.clockFont)) {
-            Text(stringResource(R.string.home_widget_custom_font), color = WarningColor)
-        }
         if (manager.isRequestPinAppWidgetSupported) {
             TextButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
                 Text(stringResource(R.string.home_widget_add))

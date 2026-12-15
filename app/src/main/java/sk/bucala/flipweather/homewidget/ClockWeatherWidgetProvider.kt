@@ -11,6 +11,8 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            ClockTicker.ACTION_TICK -> HomeWidgets.tickAsync(context, goAsync())
+
             HomeWidgets.ACTION_REFRESH,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
@@ -36,7 +38,7 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        // Posledný widget odstránený → zruší aj polnočný budík.
+        // Posledný widget odstránený → zruší aj polnočný a minútový budík.
         HomeWidgets.updateAsync(context, goAsync())
     }
 }

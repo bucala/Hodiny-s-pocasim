@@ -2,29 +2,16 @@
 """
 Generuje XML layouty widgetu na ploche (app/src/main/res/layout/widget_*.xml).
 
-RemoteViews nevedia meniť font ani orientáciu LinearLayoutu za behu, preto má každý pribalený
-font vlastný layout a tablet (hodiny vľavo, doplnky vpravo) vlastnú „_wide" variantu – všetky
-s rovnakými ID. Spustenie z koreňa repozitára:  python3 tools/generate_widget_layouts.py
+RemoteViews nevedia meniť orientáciu LinearLayoutu za behu, preto má tablet (hodiny vľavo,
+doplnky vpravo) vlastnú „_wide" variantu s rovnakými ID. Čas a teplotu jednoduchého dizajnu
+kreslí aplikácia do bitmáp (launcher by font z aplikácie nahradil systémovým), v layoute sú
+preto ImageView. Spustenie z koreňa repozitára:  python3 tools/generate_widget_layouts.py
 """
 from pathlib import Path
 
 RES = Path(__file__).resolve().parent.parent / "app/src/main/res/layout"
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->\n'
 NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
-
-FONTS = {
-    "anton": 'android:fontFamily="@font/anton_regular"',
-    "bebas": 'android:fontFamily="@font/bebas_neue_regular"',
-    "league": 'android:fontFamily="@font/league_gothic"',
-    "shoulders": 'android:fontFamily="@font/big_shoulders_black"',
-    "condensed": 'android:fontFamily="sans-serif-condensed"\n            android:textStyle="bold"',
-    "oswald": 'android:fontFamily="@font/oswald_bold"',
-    "teko": 'android:fontFamily="@font/teko_semibold"',
-    "barlow": 'android:fontFamily="@font/barlow_condensed_bold"',
-    "saira": 'android:fontFamily="@font/saira_extra_condensed_bold"',
-    "orbitron": 'android:fontFamily="@font/orbitron_black"',
-}
-
 
 def weather_anim(extra=""):
     """Animovaná ikona: snímky (widget_anim_frame) pridáva HomeWidgetRenderer, prelínajú sa."""
@@ -40,16 +27,7 @@ def weather_anim(extra=""):
     android:visibility="gone" />"""
 
 
-def clock(id_, font, fmt, extra=""):
-    return f"""<TextClock
-            android:id="@+id/{id_}"
-            style="@style/WidgetClockText"
-            {font}
-            android:format12Hour="{fmt}"
-            android:format24Hour="{fmt}"{extra} />"""
-
-
-def simple(font, wide=False):
+def simple(wide=False):
     fc = "\n".join(
         f"""
         <LinearLayout
@@ -83,7 +61,7 @@ def simple(font, wide=False):
         </LinearLayout>"""
         for i, g in enumerate(["start", "center_horizontal", "end"])
     )
-    clock_block = f"""
+    clock_block = """
     <LinearLayout
         android:id="@+id/clock_block"
         android:layout_width="wrap_content"
@@ -91,15 +69,15 @@ def simple(font, wide=False):
         android:gravity="start"
         android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/clock_row"
+        <!-- Čas (hodiny, minúty, AM/PM, deň a dátum) ako jedna bitmapa vo zvolenom fonte. -->
+        <FrameLayout
+            android:id="@+id/clock_frame"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
-            {clock("clock_hours", font, "HH")}
+            <ImageView
+                android:id="@+id/clock_image"
+                style="@style/WidgetImage" />
 
             <!-- Dvojbodka; pri animáciách na ploche bliká (launcher ju zastaví pri zhasnutom displeji). -->
             <ViewFlipper
@@ -110,45 +88,16 @@ def simple(font, wide=False):
                 android:flipInterval="2147483647"
                 android:visibility="gone">
 
-                <TextView
+                <ImageView
                     android:id="@+id/clock_separator"
-                    style="@style/WidgetClockText"
-                    {font}
-                    android:text=":" />
+                    style="@style/WidgetImage" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/clock_separator_off"
-                    style="@style/WidgetClockText"
-                    {font}
-                    android:alpha="0"
-                    android:text=":" />
+                    style="@style/WidgetImage"
+                    android:alpha="0" />
             </ViewFlipper>
-
-            {clock("clock_minutes", font, "mm")}
-
-            <TextClock
-                android:id="@+id/clock_ampm"
-                style="@style/WidgetShadowText"
-                android:layout_gravity="bottom"
-                android:format12Hour="a"
-                android:format24Hour="a"
-                android:visibility="gone" />
-
-            <LinearLayout
-                android:id="@+id/date_column"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                {clock("clock_day", font, "EEEE", chr(10) + '                android:textAllCaps="true"')}
-
-                {clock("clock_date", font, "d. M.")}
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Minúty pod hodinami (rozloženie „pod sebou"). -->
-        {clock("clock_minutes_stacked", font, "mm", chr(10) + '            android:visibility="gone"')}
+        </FrameLayout>
     </LinearLayout>"""
 
     extras = f"""
@@ -170,10 +119,9 @@ def simple(font, wide=False):
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
+            <ImageView
                 android:id="@+id/weather_temp"
-                style="@style/WidgetClockText"
-                {font} />
+                style="@style/WidgetImage" />
 
             <TextView
                 android:id="@+id/weather_label"
@@ -473,9 +421,10 @@ ANIM_FRAME = f"""{HEADER}<!-- Jeden snímok animovanej ikony počasia (dieťa Vi
 
 def main():
     RES.mkdir(parents=True, exist_ok=True)
-    for name, font in FONTS.items():
-        (RES / f"widget_simple_{name}.xml").write_text(reindent(simple(font)), encoding="utf-8")
-        (RES / f"widget_simple_{name}_wide.xml").write_text(reindent(simple(font, wide=True)), encoding="utf-8")
+    for old in RES.glob("widget_simple_*.xml"):
+        old.unlink()
+    (RES / "widget_simple.xml").write_text(reindent(simple()), encoding="utf-8")
+    (RES / "widget_simple_wide.xml").write_text(reindent(simple(wide=True)), encoding="utf-8")
     (RES / "widget_flip.xml").write_text(reindent(flip()), encoding="utf-8")
     (RES / "widget_flip_wide.xml").write_text(reindent(flip(wide=True)), encoding="utf-8")
     (RES / "widget_anim_frame.xml").write_text(reindent(ANIM_FRAME), encoding="utf-8")

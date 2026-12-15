@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
@@ -26,8 +28,11 @@ import sk.bucala.flipweather.data.model.WeatherSnapshot
 import sk.bucala.flipweather.settings.ClockAlignment
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
+import sk.bucala.flipweather.ui.homewidget.ClockImageLayout
+import sk.bucala.flipweather.ui.homewidget.FontMetricsEm
 import sk.bucala.flipweather.ui.homewidget.HomeAnimation
 import sk.bucala.flipweather.ui.homewidget.HomeWidgetSpecs
+import sk.bucala.flipweather.ui.homewidget.SimpleHomeSpec
 import sk.bucala.flipweather.ui.homewidget.WidgetArrangement
 import sk.bucala.flipweather.ui.homewidget.WidgetContent
 import sk.bucala.flipweather.ui.homewidget.arrangementFor
@@ -44,7 +49,10 @@ import sk.bucala.flipweather.ui.homewidget.widgetLayoutForHeight
 import sk.bucala.flipweather.ui.theme.WidgetPalettes
 import sk.bucala.flipweather.ui.widget.WidgetLayout
 import sk.bucala.flipweather.ui.widget.labelRes
+import sk.bucala.flipweather.ui.widget.timeParts
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -73,6 +81,11 @@ internal object HomeWidgetRenderer {
     ): RemoteViews {
         val options = manager.getAppWidgetOptions(appWidgetId)
         val sizes = sizesDp(options)
+        if (settings.style == WidgetStyle.SIMPLE) {
+            // Čas sa každú minútu obnovuje čiastočnou aktualizáciou ([clockTick]), ktorá sa spoľahlivo
+            // zlúči iba s jednoduchým RemoteViews → jedno rozloženie pre aktuálnu orientáciu.
+            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context))
+        }
         val budget = bitmapBudgetBytes(context) / sizes.size
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.size > 1) {
             return RemoteViews(sizes.associateWith { build(context, settings, snapshot, today, it, budget) })
@@ -85,6 +98,36 @@ internal object HomeWidgetRenderer {
             )
         }
         return build(context, settings, snapshot, today, sizes.first(), budget)
+    }
+
+    /**
+     * Čiastočná aktualizácia jednoduchého dizajnu s novým časom (volá sa každú minútu).
+     * Null, ak widget nemá jednoduchý dizajn alebo sa medzitým zmenila jeho veľkosť/orientácia
+     * oproti poslednému úplnému vykresleniu – vtedy treba widget prekresliť celý.
+     */
+    fun clockTick(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        settings: WidgetSettings,
+        snapshot: WeatherSnapshot?,
+        today: LocalDate,
+        renderedSize: SizeF?,
+    ): RemoteViews? {
+        if (settings.style != WidgetStyle.SIMPLE) return null
+        val size = currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
+        if (size != renderedSize) return null
+        return renderContext(context, settings, snapshot, today, size, 0L).simpleClockOnly(size)
+    }
+
+    /** Veľkosť, pre ktorú [build] vykreslí jednoduchý dizajn. */
+    fun renderedSize(context: Context, manager: AppWidgetManager, appWidgetId: Int): SizeF =
+        currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
+
+    /** Na výšku najužšia, na šírku najširšia z veľkostí, ktoré launcher hlási. */
+    private fun currentSize(context: Context, sizes: List<SizeF>): SizeF {
+        val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        return if (landscape) sizes.maxBy { it.width / it.height } else sizes.minBy { it.width / it.height }
     }
 
     /** Veľkosti widgetu v dp. Prvá = na výšku. */
@@ -124,20 +167,26 @@ internal object HomeWidgetRenderer {
         sizeDp: SizeF,
         budgetBytes: Long,
     ): RemoteViews {
+        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes)
+        return when (settings.style) {
+            WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
+            WidgetStyle.FLIP -> ctx.flip(sizeDp)
+        }
+    }
+
+    private fun renderContext(
+        context: Context,
+        settings: WidgetSettings,
+        snapshot: WeatherSnapshot?,
+        today: LocalDate,
+        sizeDp: SizeF,
+        budgetBytes: Long,
+    ): RenderContext {
         val dm = context.resources.displayMetrics
-        val widthPx = sizeDp.width * dm.density
-        val heightPx = sizeDp.height * dm.density
         val config = context.resources.configuration
         val tablet = isTablet(settings.deviceMode, config.smallestScreenWidthDp)
-        val layout = widgetLayoutForHeight(sizeDp.height, tablet)
-        val content = settings.contentFor(layout)
-        val arrangement = arrangementFor(tablet, sizeDp.width, sizeDp.height, content)
         val locale = config.locales[0] ?: Locale.getDefault()
-        val ctx = RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density)
-        return when (settings.style) {
-            WidgetStyle.SIMPLE -> ctx.simple(widthPx, heightPx, layout, content, arrangement)
-            WidgetStyle.FLIP -> ctx.flip(widthPx, heightPx, layout, content, arrangement)
-        }
+        return RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density, tablet)
     }
 
     private class RenderContext(
@@ -148,6 +197,7 @@ internal object HomeWidgetRenderer {
         val locale: Locale,
         val budgetBytes: Long,
         val minTextPx: Float,
+        val tablet: Boolean,
     ) {
         val density = Density(context.resources.displayMetrics.density)
         val densityDpi = context.resources.displayMetrics.densityDpi
@@ -158,9 +208,23 @@ internal object HomeWidgetRenderer {
 
         // ------------------------------------------------------------------------- jednoduchý
 
-        fun simple(widthPx: Float, heightPx: Float, layout: WidgetLayout, content: WidgetContent, arrangement: WidgetArrangement): RemoteViews {
+        private class SimpleFrame(
+            val spec: SimpleHomeSpec,
+            val layout: WidgetLayout,
+            val widthPx: Float,
+            val metrics: FontMetricsEm,
+            val datePattern: String,
+        )
+
+        private fun simpleFrame(sizeDp: SizeF): SimpleFrame {
+            val dm = context.resources.displayMetrics
+            val widthPx = sizeDp.width * dm.density
+            val heightPx = sizeDp.height * dm.density
+            val layout = widgetLayoutForHeight(sizeDp.height, tablet)
+            val content = settings.contentFor(layout)
+            val arrangement = arrangementFor(tablet, sizeDp.width, sizeDp.height, content)
             val datePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dM")
-            val canCrop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val metrics = WidgetFonts.simpleMetrics(context, settings.clockFont, settings.customFontPath, locale, datePattern)
             val spec = HomeWidgetSpecs.simple(
                 widthPx = widthPx,
                 heightPx = heightPx,
@@ -168,17 +232,75 @@ internal object HomeWidgetRenderer {
                 alignment = settings.alignment,
                 showSeparator = settings.showSeparator,
                 widthScale = settings.fontWidth,
-                metrics = WidgetFonts.simpleMetrics(context, settings.clockFont, locale, datePattern),
-                canCrop = canCrop,
+                metrics = metrics,
+                // Čas je bitmapa orezaná na výšku číslic na každej verzii Androidu.
+                canCrop = true,
                 minTextPx = minTextPx,
                 content = content,
                 arrangement = arrangement,
                 clockSize = settings.clockSize,
             )
+            return SimpleFrame(spec, layout, widthPx, metrics, datePattern)
+        }
+
+        /** Iba nový čas (čiastočná aktualizácia každú minútu). */
+        fun simpleClockOnly(sizeDp: SizeF): RemoteViews {
+            val frame = simpleFrame(sizeDp)
+            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW))
+            clockImage(rv, frame)
+            return rv
+        }
+
+        /** Čas, deň a dátum ako bitmapy; dvojbodka zvlášť vo ViewFlipperi (blikanie). */
+        private fun clockImage(rv: RemoteViews, frame: SimpleFrame) {
+            val spec = frame.spec
+            val now = LocalDateTime.now()
+            val time = timeParts(now.toLocalTime(), settings.use24h, secondsDemo = false)
+            val texts = ClockImages.ClockTexts(
+                hours = time.left,
+                minutes = time.right,
+                amPm = time.amPm,
+                day = now.dayOfWeek.getDisplayName(TextStyle.FULL, locale).uppercase(locale),
+                date = now.format(DateTimeFormatter.ofPattern(frame.datePattern, locale)),
+            )
+            val rendered = ClockImages.clock(
+                spec = spec,
+                typeface = WidgetFonts.simpleTypeface(context, settings.clockFont, settings.customFontPath),
+                capHeightEm = frame.metrics.capHeight,
+                texts = texts,
+                hourColor = settings.hourColor.toInt(),
+                minuteColor = settings.minuteColor.toInt(),
+                showSeparator = settings.showSeparator,
+                center = settings.alignment == ClockAlignment.CENTER,
+            )
+            val l = rendered.layout
+            rv.bitmapExact(R.id.clock_image, rendered.clock)
+            // Okraje bitmapy (tieň, diakritika) presahujú do okolia → obsah zaberá presne výšku hodín.
+            val crop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            if (crop) rv.margins(R.id.clock_image, -l.padStart, -l.padTop, -l.padEnd, -l.padBottom)
+
+            val separator = rendered.separator
+            val blink = separator != null && settings.homeAnimation
+            rv.setViewVisibility(R.id.clock_separator_blink, if (separator != null) View.VISIBLE else View.GONE)
+            if (separator != null && l.separatorX != null) {
+                rv.bitmapExact(R.id.clock_separator, separator)
+                rv.bitmapExact(R.id.clock_separator_off, separator)
+                val left = l.separatorX - ClockImageLayout.SHADOW_PAD - if (crop) l.padStart else 0f
+                rv.setViewPadding(R.id.clock_separator_blink, left.roundToInt().coerceAtLeast(0), 0, 0, 0)
+                if (crop) rv.margins(R.id.clock_separator_blink, 0f, -l.padTop, 0f, -l.padBottom)
+            }
+            // Bez animácií sú obe kópie viditeľné, takže ani oneskorené prepnutie nič nezmení.
+            rv.setFloat(R.id.clock_separator_off, "setAlpha", if (blink) 0f else 1f)
+            rv.setInt(R.id.clock_separator_blink, "setFlipInterval", if (blink) HomeAnimation.BLINK_MS else HomeAnimation.NEVER_MS)
+        }
+
+        fun simple(sizeDp: SizeF): RemoteViews {
+            val frame = simpleFrame(sizeDp)
+            val spec = frame.spec
+            val layout = frame.layout
+            val widthPx = frame.widthPx
             val row = spec.arrangement == WidgetArrangement.ROW
-            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(settings.clockFont, wide = row))
-            val hourColor = settings.hourColor.toInt()
-            val minuteColor = settings.minuteColor.toInt()
+            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = row))
             val center = settings.alignment == ClockAlignment.CENTER
             val horizontal = if (center) Gravity.CENTER_HORIZONTAL else Gravity.START
 
@@ -191,61 +313,31 @@ internal object HomeWidgetRenderer {
                 rv.setInt(R.id.clock_block, "setMinimumWidth", spec.clockColumnPx.roundToInt())
                 rv.setViewPadding(R.id.extras_column, spec.columnGapPx.roundToInt(), 0, 0, 0)
             }
-
-            // Čas: hodiny a minúty vo vlastnej farbe, rovnaké zúženie ako v aplikácii.
-            val minutesId = if (spec.stacked) R.id.clock_minutes_stacked else R.id.clock_minutes
-            rv.clock(R.id.clock_hours, hourPattern)
-            rv.clock(minutesId, "mm")
-            val clockViews = listOf(
-                R.id.clock_hours to hourColor,
-                R.id.clock_separator to hourColor,
-                R.id.clock_separator_off to hourColor,
-                minutesId to minuteColor,
-            )
-            for ((id, color) in clockViews) {
-                rv.textPx(id, spec.fontPx)
-                rv.setTextColor(id, color)
-                rv.setFloat(id, "setTextScaleX", spec.widthScale)
-                rv.crop(id, spec.cropTopPx, spec.cropBottomPx)
-            }
-            rv.setViewVisibility(R.id.clock_minutes, if (spec.stacked) View.GONE else View.VISIBLE)
-            rv.setViewVisibility(R.id.clock_minutes_stacked, if (spec.stacked) View.VISIBLE else View.GONE)
-            if (spec.stacked) rv.setViewPadding(R.id.clock_minutes_stacked, 0, spec.stackGapPx.roundToInt(), 0, 0)
-            separator(rv, settings.showSeparator && !spec.stacked)
-            rv.setViewVisibility(R.id.clock_ampm, if (settings.use24h) View.GONE else View.VISIBLE)
-            rv.clock(R.id.clock_ampm, "a")
-            rv.textPx(R.id.clock_ampm, spec.fontPx * 0.22f)
-            rv.setTextColor(R.id.clock_ampm, minuteColor)
-
-            // Deň a dátum vpravo od času (dva riadky = výška číslic).
-            rv.setViewVisibility(R.id.date_column, if (spec.dateVisible) View.VISIBLE else View.GONE)
-            if (spec.dateVisible) {
-                rv.setViewPadding(R.id.date_column, spec.dateGapPx.roundToInt(), 0, 0, 0)
-                rv.clock(R.id.clock_day, "EEEE")
-                rv.clock(R.id.clock_date, datePattern)
-                for (id in listOf(R.id.clock_day, R.id.clock_date)) {
-                    rv.textPx(id, spec.dateLinePx)
-                    rv.setTextColor(id, hourColor)
-                    rv.setFloat(id, "setTextScaleX", spec.widthScale)
-                    rv.crop(id, spec.cropTopPx * spec.dateLinePx / spec.fontPx, spec.cropBottomPx * spec.dateLinePx / spec.fontPx)
-                }
-                rv.setViewPadding(R.id.clock_date, 0, spec.dateLineGapPx.roundToInt(), 0, 0)
-            }
+            clockImage(rv, frame)
+            rv.setDisplayedChild(R.id.clock_separator_blink, 0)
             rv.setOnClickPendingIntent(R.id.clock_block, clockIntent())
 
             // Aktuálne počasie.
             rv.setViewVisibility(R.id.weather_row, if (spec.weatherVisible) View.VISIBLE else View.GONE)
             if (spec.weatherVisible) {
                 rv.setViewPadding(R.id.weather_row, 0, spec.weatherTopPx.roundToInt(), 0, 0)
-                rv.textPx(R.id.weather_temp, spec.tempPx)
-                rv.setFloat(R.id.weather_temp, "setTextScaleX", spec.widthScale)
-                rv.crop(R.id.weather_temp, spec.cropTopPx * spec.tempPx / spec.fontPx, spec.cropBottomPx * spec.tempPx / spec.fontPx)
                 rv.textPx(R.id.weather_label, spec.labelPx)
                 val current = snapshot?.current
                 if (current != null) {
                     rv.weatherIcon(spec.iconPx, current.condition, current.isDay, right = (spec.iconPx * 0.12f).roundToInt())
-                    rv.setViewVisibility(R.id.weather_temp, View.VISIBLE)
-                    rv.setTextViewText(R.id.weather_temp, "${current.temperatureC.roundToInt()}°C")
+                    val (temp, tempLayout) = ClockImages.text(
+                        "${current.temperatureC.roundToInt()}°C",
+                        WidgetFonts.simpleTypeface(context, settings.clockFont, settings.customFontPath),
+                        spec.tempPx,
+                        spec.widthScale,
+                        frame.metrics.capHeight,
+                        Color.WHITE,
+                    )
+                    rv.bitmapExact(R.id.weather_temp, temp)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val p = tempLayout.pad
+                        rv.margins(R.id.weather_temp, -p, -p, -p, -p)
+                    }
                     rv.setTextViewText(R.id.weather_label, "${context.getString(current.condition.labelRes())} · ${placeName()}")
                 } else {
                     rv.noWeatherIcon()
@@ -263,8 +355,9 @@ internal object HomeWidgetRenderer {
                     val day = upcoming.getOrNull(i)
                     rv.setViewVisibility(ids.column, if (day != null) View.VISIBLE else View.INVISIBLE)
                     if (day == null) return@forEachIndexed
-                    rv.image(ids.icon, spec.forecastIconPx, spec.forecastIconPx) { drawStaticWeather(day.condition, isDay = true) }
-                    rv.setViewPadding(ids.icon, 0, 0, (spec.forecastIconPx * 0.1f).roundToInt(), 0)
+                    rv.image(ids.icon, spec.forecastIconPx, spec.forecastIconPx, padEnd = (spec.forecastIconPx * 0.1f).roundToInt()) {
+                        drawStaticWeather(day.condition, isDay = true)
+                    }
                     rv.setTextViewText(ids.day, shortDay(day))
                     rv.setTextViewText(ids.temp, dayTemperature(day, layout))
                     rv.textPx(ids.day, spec.forecastTextPx)
@@ -278,7 +371,13 @@ internal object HomeWidgetRenderer {
 
         // ------------------------------------------------------------------------- preklápací
 
-        fun flip(widthPx: Float, heightPx: Float, layout: WidgetLayout, content: WidgetContent, arrangement: WidgetArrangement): RemoteViews {
+        fun flip(sizeDp: SizeF): RemoteViews {
+            val scale = context.resources.displayMetrics.density
+            val widthPx = sizeDp.width * scale
+            val heightPx = sizeDp.height * scale
+            val layout = widgetLayoutForHeight(sizeDp.height, tablet)
+            val content = settings.contentFor(layout)
+            val arrangement = arrangementFor(tablet, sizeDp.width, sizeDp.height, content)
             val spec = HomeWidgetSpecs.flip(widthPx, heightPx, layout, WidgetFonts.flipMetrics(locale), content, arrangement, settings.clockSize)
             val row = spec.dockRows
             val rv = RemoteViews(context.packageName, if (row) R.layout.widget_flip_wide else R.layout.widget_flip)
@@ -381,8 +480,9 @@ internal object HomeWidgetRenderer {
                     rv.setViewVisibility(ids.column, if (day != null) View.VISIBLE else View.INVISIBLE)
                     if (day == null) return@forEachIndexed
                     rv.setTextViewText(ids.day, shortDay(day))
-                    rv.image(ids.icon, spec.dockIconPx, spec.dockIconPx) { drawStaticWeather(day.condition, isDay = true) }
-                    rv.setViewPadding(ids.icon, 0, 0, (spec.dockIconPx * 0.08f).roundToInt(), 0)
+                    rv.image(ids.icon, spec.dockIconPx, spec.dockIconPx, padEnd = (spec.dockIconPx * 0.08f).roundToInt()) {
+                        drawStaticWeather(day.condition, isDay = true)
+                    }
                     rv.setTextViewText(ids.temp, dayTemperature(day, layout))
                     rv.textPx(ids.day, spec.dockTextPx)
                     rv.textPx(ids.temp, spec.dockTextPx * 1.15f)
@@ -404,8 +504,7 @@ internal object HomeWidgetRenderer {
             val frames = if (settings.homeAnimation) HomeAnimation.framesFor(sizePx, budgetBytes) else 0
             removeAllViews(R.id.weather_anim)
             if (frames == 0) {
-                image(R.id.weather_icon, sizePx, sizePx) { drawStaticWeather(condition, isDay) }
-                setViewPadding(R.id.weather_icon, 0, top, right, 0)
+                image(R.id.weather_icon, sizePx, sizePx, padTop = top, padEnd = right) { drawStaticWeather(condition, isDay) }
                 setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
                 setViewVisibility(R.id.weather_anim, View.GONE)
                 return
@@ -427,18 +526,6 @@ internal object HomeWidgetRenderer {
             removeAllViews(R.id.weather_anim)
             setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
             setViewVisibility(R.id.weather_anim, View.GONE)
-        }
-
-        /**
-         * Dvojbodka: ViewFlipper s viditeľnou a priehľadnou kópiou – pri animáciách bliká raz
-         * za sekundu. Bez animácií sú obe kópie viditeľné, takže ani oneskorené prepnutie nič nezmení.
-         */
-        private fun separator(rv: RemoteViews, visible: Boolean) {
-            val blink = visible && settings.homeAnimation
-            rv.setViewVisibility(R.id.clock_separator_blink, if (visible) View.VISIBLE else View.GONE)
-            rv.setFloat(R.id.clock_separator_off, "setAlpha", if (blink) 0f else 1f)
-            rv.setInt(R.id.clock_separator_blink, "setFlipInterval", if (blink) HomeAnimation.BLINK_MS else HomeAnimation.NEVER_MS)
-            rv.setDisplayedChild(R.id.clock_separator_blink, 0)
         }
 
         private fun details(
@@ -483,12 +570,55 @@ internal object HomeWidgetRenderer {
                 block,
             ).asAndroidBitmap().also { it.density = (densityDpi * scale).roundToInt().coerceAtLeast(1) }
 
-        fun RemoteViews.image(@IdRes id: Int, widthPx: Float, heightPx: Float, scale: Float = 1f, block: DrawScope.() -> Unit) {
+        fun RemoteViews.image(
+            @IdRes id: Int,
+            widthPx: Float,
+            heightPx: Float,
+            scale: Float = 1f,
+            padTop: Int = 0,
+            padEnd: Int = 0,
+            block: DrawScope.() -> Unit,
+        ) {
             setImageViewBitmap(id, bitmap(widthPx, heightPx, scale, block))
-            // Istota presného rozmeru aj pri zníženom rozlíšení (ImageView má scaleType fitXY).
-            setInt(id, "setMinimumWidth", widthPx.roundToInt())
-            setInt(id, "setMinimumHeight", heightPx.roundToInt())
+            // Rozmer view zahŕňa odsadenie, obrázok tak ostane presne widthPx × heightPx.
+            setViewPadding(id, 0, padTop, padEnd, 0)
+            exactSize(id, widthPx + padEnd, heightPx + padTop)
             setViewVisibility(id, View.VISIBLE)
+        }
+
+        /** Bitmapa zobrazená 1:1 v pixeloch displeja (bez ohľadu na hustotu, ktorú používa launcher). */
+        fun RemoteViews.bitmapExact(@IdRes id: Int, bitmap: Bitmap) {
+            bitmap.density = densityDpi
+            setImageViewBitmap(id, bitmap)
+            exactSize(id, bitmap.width.toFloat(), bitmap.height.toFloat())
+            setViewVisibility(id, View.VISIBLE)
+        }
+
+        /**
+         * Presný rozmer ImageView v px. Nespolieha sa na prepočet hustoty bitmapy v launcheri
+         * (niektoré launchery majú vlastnú hustotu → obrázky by boli väčšie či menšie).
+         */
+        fun RemoteViews.exactSize(@IdRes id: Int, widthPx: Float, heightPx: Float) {
+            val w = widthPx.roundToInt().coerceAtLeast(1)
+            val h = heightPx.roundToInt().coerceAtLeast(1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setViewLayoutWidth(id, w.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+                setViewLayoutHeight(id, h.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+            }
+            setBoolean(id, "setAdjustViewBounds", true)
+            setInt(id, "setMinimumWidth", w)
+            setInt(id, "setMinimumHeight", h)
+            setInt(id, "setMaxWidth", w)
+            setInt(id, "setMaxHeight", h)
+        }
+
+        /** Okraje v px (API 31+; záporné „orežú" priehľadný okraj bitmapy). */
+        fun RemoteViews.margins(@IdRes id: Int, left: Float, top: Float, right: Float, bottom: Float) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+            setViewLayoutMargin(id, RemoteViews.MARGIN_LEFT, left, TypedValue.COMPLEX_UNIT_PX)
+            setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, top, TypedValue.COMPLEX_UNIT_PX)
+            setViewLayoutMargin(id, RemoteViews.MARGIN_RIGHT, right, TypedValue.COMPLEX_UNIT_PX)
+            setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, bottom, TypedValue.COMPLEX_UNIT_PX)
         }
 
         fun RemoteViews.clock(@IdRes id: Int, pattern: String) {
@@ -499,13 +629,6 @@ internal object HomeWidgetRenderer {
 
         fun RemoteViews.textPx(@IdRes id: Int, px: Float) =
             setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, px.coerceAtLeast(1f))
-
-        /** Oreže prázdny priestor nad a pod číslicami (záporné okraje; API 31+). */
-        fun RemoteViews.crop(@IdRes id: Int, topPx: Float, bottomPx: Float) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-            setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, topPx, TypedValue.COMPLEX_UNIT_PX)
-            setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, bottomPx, TypedValue.COMPLEX_UNIT_PX)
-        }
 
         fun appIntent(): PendingIntent = PendingIntent.getActivity(
             context,

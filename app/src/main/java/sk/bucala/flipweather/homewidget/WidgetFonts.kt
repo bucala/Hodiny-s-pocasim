@@ -8,6 +8,7 @@ import androidx.annotation.LayoutRes
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.settings.ClockFont
 import sk.bucala.flipweather.ui.homewidget.FontMetricsEm
+import java.io.File
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -16,31 +17,18 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Fonty widgetu na ploche.
  *
- * RemoteViews nevedia zmeniť font za behu (setTypeface nie je „remotable"), font sa preto
- * určuje v XML layoute cez `android:fontFamily`. Pre každý pribalený font existuje jeden
- * layout s rovnakými ID (plus „_wide" variant pre tablet; generuje ich `tools/generate_widget_layouts.py`). Zúženie písma
- * (`setTextScaleX`), veľkosť a farby sa nastavujú za behu.
- *
- * Vlastný súbor fontu launcher načítať nevie (nie je to resource aplikácie) – widget vtedy
- * použije Anton so zúžením z nastavení.
+ * Launcher nafukuje RemoteViews v obmedzenom kontexte, v ktorom TextView nenačíta font
+ * z resources aplikácie (`android:fontFamily="@font/…"` by skončil systémovým písmom).
+ * Čas a teplota jednoduchého dizajnu sa preto kreslia do bitmáp ([ClockImages]) priamo
+ * v aplikácii – zvoleným fontom vrátane vlastného súboru .ttf/.otf.
  */
 object WidgetFonts {
 
-    private enum class Face(@LayoutRes val layout: Int, @LayoutRes val wideLayout: Int) {
-        ANTON(R.layout.widget_simple_anton, R.layout.widget_simple_anton_wide),
-        BEBAS(R.layout.widget_simple_bebas, R.layout.widget_simple_bebas_wide),
-        LEAGUE(R.layout.widget_simple_league, R.layout.widget_simple_league_wide),
-        SHOULDERS(R.layout.widget_simple_shoulders, R.layout.widget_simple_shoulders_wide),
-        CONDENSED(R.layout.widget_simple_condensed, R.layout.widget_simple_condensed_wide),
-        OSWALD(R.layout.widget_simple_oswald, R.layout.widget_simple_oswald_wide),
-        TEKO(R.layout.widget_simple_teko, R.layout.widget_simple_teko_wide),
-        BARLOW(R.layout.widget_simple_barlow, R.layout.widget_simple_barlow_wide),
-        SAIRA(R.layout.widget_simple_saira, R.layout.widget_simple_saira_wide),
-        ORBITRON(R.layout.widget_simple_orbitron, R.layout.widget_simple_orbitron_wide),
-    }
+    private enum class Face { ANTON, BEBAS, LEAGUE, SHOULDERS, CONDENSED, OSWALD, TEKO, BARLOW, SAIRA, ORBITRON, CUSTOM }
 
-    private fun face(font: ClockFont): Face = when (font) {
-        ClockFont.LOCKSCREEN, ClockFont.ANTON, ClockFont.CUSTOM -> Face.ANTON
+    private fun face(font: ClockFont, customPath: String?): Face = when (font) {
+        ClockFont.CUSTOM -> if (customPath != null && File(customPath).exists()) Face.CUSTOM else Face.ANTON
+        ClockFont.LOCKSCREEN, ClockFont.ANTON -> Face.ANTON
         ClockFont.BEBAS_NEUE -> Face.BEBAS
         ClockFont.LEAGUE_GOTHIC -> Face.LEAGUE
         ClockFont.BIG_SHOULDERS -> Face.SHOULDERS
@@ -54,18 +42,24 @@ object WidgetFonts {
 
     /** @param wide tablet: hodiny vľavo, doplnky vpravo */
     @LayoutRes
-    fun simpleLayout(font: ClockFont, wide: Boolean = false): Int = face(font).let { if (wide) it.wideLayout else it.layout }
-
-    /** True, ak widget nevie zobraziť presne zvolený font (vlastný súbor). */
-    fun usesFallback(font: ClockFont): Boolean = font == ClockFont.CUSTOM
+    fun simpleLayout(wide: Boolean = false): Int = if (wide) R.layout.widget_simple_wide else R.layout.widget_simple
 
     private val metricsCache = ConcurrentHashMap<String, FontMetricsEm>()
 
-    fun simpleMetrics(context: Context, font: ClockFont, locale: Locale, datePattern: String): FontMetricsEm {
-        val face = face(font)
-        return metricsCache.getOrPut("${face.name}|${locale.toLanguageTag()}|$datePattern") {
-            measure(typeface(context, face), locale, datePattern)
+    private val typefaceCache = ConcurrentHashMap<String, Typeface>()
+
+    fun simpleMetrics(context: Context, font: ClockFont, customPath: String?, locale: Locale, datePattern: String): FontMetricsEm {
+        val face = face(font, customPath)
+        return metricsCache.getOrPut("${face.name}|${customPath.takeIf { face == Face.CUSTOM }}|${locale.toLanguageTag()}|$datePattern") {
+            measure(simpleTypeface(context, font, customPath), locale, datePattern)
         }
+    }
+
+    /** Font času jednoduchého dizajnu (vlastný súbor, ak existuje; inak Anton). */
+    fun simpleTypeface(context: Context, font: ClockFont, customPath: String?): Typeface {
+        val face = face(font, customPath)
+        val key = if (face == Face.CUSTOM) "CUSTOM|$customPath" else face.name
+        return typefaceCache.getOrPut(key) { typeface(context, face, customPath) }
     }
 
     /** Číslice preklápacích kariet: systémový úzky tučný font (Roboto Condensed Bold). */
@@ -75,7 +69,10 @@ object WidgetFonts {
 
     private fun condensedBold(): Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
 
-    private fun typeface(context: Context, face: Face): Typeface {
+    private fun typeface(context: Context, face: Face, customPath: String?): Typeface {
+        if (face == Face.CUSTOM) {
+            return runCatching { Typeface.createFromFile(customPath) }.getOrNull() ?: typeface(context, Face.ANTON, null)
+        }
         val res = when (face) {
             Face.ANTON -> R.font.anton_regular
             Face.BEBAS -> R.font.bebas_neue_regular
@@ -87,6 +84,7 @@ object WidgetFonts {
             Face.BARLOW -> R.font.barlow_condensed_bold
             Face.SAIRA -> R.font.saira_extra_condensed_bold
             Face.ORBITRON -> R.font.orbitron_black
+            Face.CUSTOM -> R.font.anton_regular
         }
         return runCatching { context.resources.getFont(res) }.getOrDefault(Typeface.DEFAULT_BOLD)
     }

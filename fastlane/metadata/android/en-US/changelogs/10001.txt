@@ -1,0 +1,3 @@
+• Home screen widget fix: time, day, date and temperature now use the chosen font and match the in-app preview.
+• Custom font files now work on the widget too.
+• The time refreshes once a minute, only while the screen is on.
