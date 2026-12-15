@@ -1,0 +1,5 @@
+• Obsah widgetu: počasie, predpoveď, detaily zap./vyp.
+• Iba hodiny a veľkosť hodín, rozloženie pod sebou
+• Režim telefón / tablet, 5 nových fontov
+• Animácie aj na ploche, ťuknutie skryje animáciu odomknutia
+• Nižšia spotreba batérie

@@ -1,0 +1,4 @@
+MY Clock & Weather 1.0.0
+• Nový názov aplikácie
+• Podpísané APK v GitHub Releases
+• Ak sa animovaný widget nezmestí do pamäte launchera, zobrazí sa statický

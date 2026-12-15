@@ -1,8 +1,10 @@
 name: Android build
 
-# Zostaví debug APK a spustí JVM testy pri každom pushi; APK je na stiahnutie v záložke Actions.
+# Pri každom pushi: JVM testy, debug + release APK (release podpísané debug kľúčom), lint.
+# APK je na stiahnutie v záložke Actions → beh → Artifacts. Vydanie: release.yml.
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
@@ -27,8 +29,8 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
-      - name: Debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Debug and release APK
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
 
       - name: Lint
         run: ./gradlew --no-daemon :app:lintDebug
@@ -37,8 +39,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hodiny-s-pocasim-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: MY-Clock-Weather-apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

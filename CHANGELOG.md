@@ -1,0 +1,94 @@
+# Changelog – MY Clock & Weather
+
+Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https://keepachangelog.com/sk/1.1.0/),
+verzie z [Semantic Versioning](https://semver.org/lang/cs/).
+`versionCode` = major·10000 + minor·100 + patch.
+
+## [1.0.0] – 2026-12-15
+
+Prvé verejné vydanie pod názvom **MY Clock & Weather**.
+
+### Pridané
+- Proces na zostavenie APK: GitHub Actions zostaví a otestuje aplikáciu pri každom pushi
+  a pri značke `v*` vytvorí GitHub Release s podpísaným APK a poznámkami z tohto súboru.
+- Skript `tools/build_apk.sh` na lokálne zostavenie (debug aj release).
+- Podpis vydania cez premenné prostredia / GitHub Secrets; bez nich sa APK podpíše debug kľúčom.
+- Interaktívne README (obsah, rozbaľovacie sekcie, diagram architektúry, návod na inštaláciu).
+- Changelogy pre obchody (`fastlane/metadata/android/*/changelogs/`).
+- Verzia aplikácie v spodnej časti nastavení.
+
+### Zmenené
+- Názov aplikácie: **MY Clock & Weather** (predtým „Hodiny s počasím“ / „Flip Clock Weather“).
+- Release build zmenšuje aj nepoužité zdroje (`shrinkResources`).
+- Názov súboru APK: `MY-Clock-Weather-<verzia>-<typ>.apk`.
+
+### Opravené
+- Ak launcher odmietne widget s animovanými snímkami (limit pamäte), vykreslí sa statický widget
+  namiesto prázdneho.
+
+## [0.5.0] – 2026-12-15
+
+### Pridané
+- **Obsah widgetu:** Počasie, Predpoveď a Detaily – *Auto / Zobraziť / Skryť* v každej veľkosti
+  a v oboch štýloch, aj na ploche.
+- **Iba hodiny:** hodiny vyplnia celý widget; posuvník **Veľkosť hodín** (40–100 %).
+- Rozloženie času **Pod sebou** (hodiny nad minútami).
+- **Režim telefón / tablet** (Auto podľa displeja ≥ 600 dp): väčšie písmo, na širokom widgete
+  hodiny vľavo a doplnky vpravo; preklápací štýl s dockom predpovede vedľa skla.
+- Náhľad v skutočnom pomere bunky widgetu, na širokom displeji delená obrazovka.
+- Fonty hodín **Oswald, Teko, Barlow Condensed, Saira Extra Condensed, Orbitron** (SIL OFL).
+- **Animácie na ploche:** slučka 18 snímok ikony počasia (bez švu) a blikajúca dvojbodka;
+  launcher ich zastaví, keď plocha nie je na displeji.
+- Animácia pri odomknutí: **prvé ťuknutie ju do 0,4 s plynulo skryje**, dotyk prejde ďalej.
+- Testy obsahu widgetu, rozložení, animácií a obnovy pri zhasnutom displeji (46 testov).
+
+### Zmenené
+- Náhľad v aplikácii a widget na ploche počítajú rozmery jedným kódom (`HomeWidgetSpecs`).
+- Min / max v predpovedi vo formáte „x° / y°“.
+
+### Výkon a batéria
+- Animácie a tikanie času v aplikácii bežia iba pri viditeľnom okne.
+- Pri zhasnutom displeji worker nesťahuje počasie, kým nie je staršie ako 90 min;
+  po odomknutí sa zastarané dáta (> 20 min) obnovia hneď.
+
+## [0.4.0] – 2026-12-15
+
+### Pridané
+- **Widget na ploche** (App Widget, RemoteViews): Compact 4×2 / Standard 4×3 / Max 4×4 podľa výšky,
+  presné rozloženie pre každú veľkosť (Android 12+), čas cez systémový `TextClock`.
+- Každý font má vlastný layout (`tools/generate_widget_layouts.py`).
+- **Fullscreen animácia počasia pri odomknutí** (3,4 s): slnko, mesiac, oblaky, hmla, mrholenie,
+  dážď s kvapkami na skle, búrka, sneženie; okno priehľadné pre dotyky.
+- Služba v popredí s tichou notifikáciou, štart po reštarte, tipy pre Xiaomi / HyperOS.
+
+## [0.3.0] – 2026-12-15
+
+### Pridané
+- Konfiguračná obrazovka so živým náhľadom; všetky zmeny sa hneď ukladajú.
+- **Jednoduchý štýl** bez skla a kariet, font v štýle zamykacej obrazovky, tieň pre čitateľnosť.
+- Fonty Anton, Bebas Neue, League Gothic, Big Shoulders, systémový úzky a vlastný súbor .ttf/.otf.
+- Šírka písma 45–100 %, samostatná farba hodín a minút, voliteľná dvojbodka.
+- Rozloženie času: na stred · vľavo · vľavo + deň a dátum.
+
+## [0.2.0] – 2026-12-14
+
+### Pridané
+- Dátová vrstva: Open-Meteo (bez kľúča) s fallbackom na OpenWeatherMap.
+- Cache v DataStore – widget funguje aj offline.
+- WorkManager obnova každých 15–30 min iba so sieťou, s opakovaním.
+- Poloha na úrovni mesta (bez polohy na pozadí), vyhľadávanie miest, nedávne mestá.
+
+## [0.1.0] – 2026-12-14
+
+### Pridané
+- Jadro widgetu: preklápacie karty s bočnými pántmi, štrbinou a 3D preklopením s doklepnutím.
+- Sklenený layout s hero ikonou počasia prekrývajúcou spodnú tretinu kariet.
+- Procedurálna animovaná grafika počasia, 3-dňová predpoveď v docku.
+- Témy Svetlá / Tmavá / Sklo, rozloženia Compact / Standard / Max.
+
+[1.0.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.0
+[0.5.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/c511c60
+[0.4.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/e374584
+[0.3.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/eca8177
+[0.2.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/c5b9018
+[0.1.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/d228cae

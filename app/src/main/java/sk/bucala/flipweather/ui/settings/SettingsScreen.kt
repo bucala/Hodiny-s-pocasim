@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import sk.bucala.flipweather.BuildConfig
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.data.RefreshResult
 import sk.bucala.flipweather.data.SampleWeather
@@ -254,6 +255,13 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         )
                         Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
                     }
+
+                    Text(
+                        stringResource(R.string.app_version, stringResource(R.string.app_name), BuildConfig.VERSION_NAME),
+                        color = Color(0x66FFFFFF),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
                 }
             }
 

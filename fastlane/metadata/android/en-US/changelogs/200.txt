@@ -1,0 +1,3 @@
+• Weather from Open-Meteo, OpenWeatherMap fallback
+• Works offline (cache)
+• Refresh every 15–30 min, city-level location, city search

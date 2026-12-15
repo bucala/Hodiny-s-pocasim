@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Flip Clock Weather</string>
 
     <string name="condition_clear">Clear</string>
     <string name="condition_partly_cloudy">Partly cloudy</string>
@@ -129,4 +128,5 @@
     <string name="device_hint">Tablet: larger text, and on a wide widget the clock sits on the left with weather and forecast on the right. Auto decides from the display (600 dp and up).</string>
     <string name="home_animation_toggle">Animations on the home screen too</string>
     <string name="home_animation_hint">A live weather icon and a blinking colon in the widget. The launcher only plays them while the home screen is on the display – with the screen off or in another app they stop and use nothing.</string>
+    <string name="app_version">%1$s · version %2$s</string>
 </resources>

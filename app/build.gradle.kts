@@ -7,6 +7,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Jediné miesto s verziou – pri vydaní stačí zmeniť toto a doplniť CHANGELOG.md.
+val appVersion = "1.0.0"
+val (vMajor, vMinor, vPatch) = appVersion.split(".").map { it.toInt() }
+
+// Názov APK: MY-Clock-Weather-1.0.0-release.apk
+base.archivesName.set("MY-Clock-Weather-$appVersion")
+
 android {
     namespace = "sk.bucala.flipweather"
     compileSdk = 35
@@ -15,8 +22,9 @@ android {
         applicationId = "sk.bucala.flipweather"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.2.0"
+        // versionCode = major·10000 + minor·100 + patch (1.0.0 → 10000)
+        versionCode = vMajor * 10000 + vMinor * 100 + vPatch
+        versionName = appVersion
 
         // Voliteľný fallback OpenWeatherMap: do local.properties pridaj `owm.apiKey=...`
         val localProps = Properties().apply {
@@ -25,10 +33,26 @@ android {
         buildConfigField("String", "OWM_API_KEY", "\"${localProps.getProperty("owm.apiKey", "")}\"")
     }
 
+    // Podpis vydania: keystore z premenných prostredia (GitHub Secrets alebo lokálne),
+    // inak debug kľúč – APK sa dá nainštalovať, ale nie je na zverejnenie v obchode.
+    val releaseKeystore = System.getenv("SIGNING_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

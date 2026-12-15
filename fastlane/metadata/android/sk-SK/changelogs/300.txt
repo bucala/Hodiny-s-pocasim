@@ -1,0 +1,3 @@
+• Nastavenia so živým náhľadom
+• Jednoduchý štýl s fontom zamykacej obrazovky
+• Fonty, šírka písma, farby hodín a minút, rozloženie času

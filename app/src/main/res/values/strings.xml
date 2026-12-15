@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hodiny s počasím</string>
+    <string name="app_name" translatable="false">MY Clock &amp; Weather</string>
 
     <string name="condition_clear">Jasno</string>
     <string name="condition_partly_cloudy">Polojasno</string>
@@ -129,4 +129,5 @@
     <string name="device_hint">Tablet: väčšie písmo a na širokom widgete hodiny vľavo, počasie a predpoveď vpravo. Auto rozhodne podľa displeja (od 600 dp).</string>
     <string name="home_animation_toggle">Animácie aj na ploche</string>
     <string name="home_animation_hint">Živá ikona počasia a blikajúca dvojbodka vo widgete. Launcher ich prehráva iba kým je plocha na displeji – pri zhasnutom displeji alebo v inej aplikácii stoja a nespotrebúvajú nič.</string>
+    <string name="app_version">%1$s · verzia %2$s</string>
 </resources>
