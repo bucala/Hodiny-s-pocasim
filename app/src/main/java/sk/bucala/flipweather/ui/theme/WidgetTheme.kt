@@ -2,6 +2,7 @@ package sk.bucala.flipweather.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+@kotlinx.serialization.Serializable
 enum class WidgetThemeMode { LIGHT, DARK, GLASS }
 
 /** Farby jednej preklápacej karty. */

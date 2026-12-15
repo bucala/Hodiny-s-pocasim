@@ -18,7 +18,7 @@ Android modul (Kotlin + Jetpack Compose) so skeuomorfnými **preklápacími hodi
 | 2 | Flip karta s pántmi, štrbinou, 3D flip; sklenený layout s hero ikonou | ✅ |
 | 3 | Compact 4×2 / Standard 4×3 / Max Area 4×4 | ✅ v Compose · ⏳ napojenie na App Widget |
 | 4 | Fullscreen overlay pri odomknutí (`ACTION_USER_PRESENT`) | ⏳ |
-| 5 | Nastavenia (téma, overlay, manuálna poloha), pauza animácií pri zhasnutom displeji | ⏳ (`rememberAnimationClock(running)` je pripravený) |
+| 5 | Nastavenia (štýl, veľkosť, téma, font, farby, rozloženie času, poloha, interval) | ✅ · ⏳ prepínač overlayu, pauza animácií pri zhasnutom displeji |
 
 ## Štruktúra
 
@@ -29,18 +29,22 @@ app/src/main/java/sk/bucala/flipweather/
 ├── data/
 │   ├── WeatherRepository.kt        # jediný zdroj pravdy: cache → UI, sieť ju len aktualizuje
 │   ├── SampleWeather.kt            # ukážkové dáta (bez siete)
+│   └── local/WidgetSettingsStore.kt # uložené nastavenia vzhľadu
 │   ├── model/                      # WeatherSnapshot, CurrentWeather, DailyForecast, GeoLocation, LocationSettings
 │   ├── remote/                     # HttpFetcher, OpenMeteoClient, OpenWeatherMapClient, GeocodingClient
 │   ├── local/                      # WeatherStore (rozhranie), DataStoreWeatherStore, SnapshotCodec (JSON + verzia)
 │   └── location/                   # DeviceLocationSource, FusedDeviceLocationSource (+ Geocoder na názov mesta)
+├── settings/WidgetSettings.kt     # štýl, font, šírka, farby, rozloženie času, interval
 ├── work/                           # WeatherRefreshWorker, RefreshScheduler (15–30 min, iba so sieťou)
 └── ui/
-    ├── WeatherViewModel.kt         # stav pre obrazovku: snapshot, obnovenie, vyhľadávanie s debounce
+    ├── WeatherViewModel.kt         # stav pre obrazovku: snapshot, nastavenia, obnovenie, vyhľadávanie
+    ├── settings/                   # SettingsScreen (náhľad + nastavenia), ColorPicker, ClockFonts
     ├── theme/WidgetTheme.kt        # palety Light / Dark / Glass
     ├── flipclock/                  # FlipCard (jadro split-flap karty), FlipClock
     ├── weather/                    # procedurálna animovaná grafika počasia
-    └── widget/                     # ClockWeatherWidget, ForecastDock, GlassPanel, WidgetLayout
-app/src/test/java/…                 # 22 JVM testov dátovej vrstvy (bez Androidu)
+    └── widget/                     # WeatherClockWidget (výber štýlu), SimpleClockWeatherWidget,
+                                    # ClockWeatherWidget, ForecastDock, GlassPanel, WidgetLayout
+app/src/test/java/…                 # 25 JVM testov dátovej vrstvy a nastavení (bez Androidu)
 ```
 
 ## Dáta a aktualizácie (fáza 1)
@@ -57,6 +61,26 @@ app/src/test/java/…                 # 22 JVM testov dátovej vrstvy (bez Andro
   worker použije poslednú známu polohu, inak poslednú uloženú.
 - **Ručná poloha:** vyhľadávanie cez Open-Meteo Geocoding; vybrané mestá sa ukladajú do
   zoznamu nedávnych (max 8) a sú dostupné offline.
+
+## Štýly widgetu a nastavenia
+
+Aplikácia sa otvára ako konfiguračná obrazovka so živým náhľadom hore; každá zmena sa hneď
+uloží (DataStore) a prejaví.
+
+- **Preklápacie karty** – pôvodný skeuomorfný dizajn so sklenenou doskou (témy Svetlá / Tmavá / Sklo).
+- **Jednoduchý** (predvolený) – bez skla a kariet. Veľký čas vo fonte v štýle zamykacej
+  obrazovky, počasie priamo na tapete, čitateľnosť drží jemný tieň.
+  - **Font:** „Zamykacia obrazovka" (Anton zúžený na 58 %), Anton, Bebas Neue, League Gothic,
+    Big Shoulders, systémový úzky alebo **vlastný súbor .ttf/.otf**. Systémový font zamykacej
+    obrazovky (napr. HyperOS) aplikácie nemôžu načítať – presný font sa dá pridať ako vlastný súbor.
+  - **Šírka písma:** posuvník 45–100 % (zúženie cez layout, funguje s každým fontom).
+  - **Farby:** samostatne pre hodiny a minúty (predvoľby + odtieň/sýtosť/jas).
+  - **Rozloženie času:** na stred · vľavo · vľavo + vpravo menším písmom deň a dátum.
+  - Voliteľná dvojbodka medzi hodinami a minútami.
+- Spoločné: veľkosť (4×2 / 4×3 / 4×4), 24 h formát, poloha (zariadenie / vyhľadané mesto),
+  interval aktualizácie (15 / 20 / 30 min).
+
+Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri `third_party/fonts/`.
 
 ## Ako funguje preklopenie
 

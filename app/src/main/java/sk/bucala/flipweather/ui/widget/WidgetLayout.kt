@@ -1,6 +1,7 @@
 package sk.bucala.flipweather.ui.widget
 
 /** Responzívne rozloženia podľa počtu riadkov domovskej obrazovky. */
+@kotlinx.serialization.Serializable
 enum class WidgetLayout {
     /** 4×2 – iba sklenená karta s hodinami, ikonou, mestom a teplotou. */
     COMPACT,

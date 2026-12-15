@@ -15,9 +15,11 @@ import kotlinx.coroutines.launch
 import sk.bucala.flipweather.AppContainer
 import sk.bucala.flipweather.data.RefreshResult
 import sk.bucala.flipweather.data.WeatherRepository
+import sk.bucala.flipweather.data.local.WidgetSettingsStore
 import sk.bucala.flipweather.data.model.GeoLocation
 import sk.bucala.flipweather.data.model.LocationSettings
 import sk.bucala.flipweather.data.model.WeatherSnapshot
+import sk.bucala.flipweather.settings.WidgetSettings
 
 sealed interface SearchState {
     data object Idle : SearchState
@@ -26,7 +28,17 @@ sealed interface SearchState {
     data class Error(val message: String) : SearchState
 }
 
-class WeatherViewModel(private val repository: WeatherRepository) : ViewModel() {
+class WeatherViewModel(
+    private val repository: WeatherRepository,
+    private val settingsStore: WidgetSettingsStore,
+) : ViewModel() {
+
+    val widgetSettings: StateFlow<WidgetSettings> =
+        settingsStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, WidgetSettings())
+
+    fun updateWidgetSettings(transform: (WidgetSettings) -> WidgetSettings) {
+        viewModelScope.launch { settingsStore.update(transform) }
+    }
 
     val snapshot: StateFlow<WeatherSnapshot?> =
         repository.snapshot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -98,7 +110,7 @@ class WeatherViewModel(private val repository: WeatherRepository) : ViewModel() 
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { WeatherViewModel(container.repository) }
+            initializer { WeatherViewModel(container.repository, container.settingsStore) }
         }
     }
 }
