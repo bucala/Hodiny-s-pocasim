@@ -1,0 +1,3 @@
+• Split-flap cards with hinges and 3D flip
+• Glass layout with an animated weather icon
+• 3-day forecast, Light / Dark / Glass themes

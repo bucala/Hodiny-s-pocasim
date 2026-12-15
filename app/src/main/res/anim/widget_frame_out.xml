@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starý snímok ostane krytý, kým nový takmer naplno nenabehne – bez „presvitania" tapety. -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="110"
+    android:fromAlpha="1"
+    android:interpolator="@android:anim/linear_interpolator"
+    android:startOffset="250"
+    android:toAlpha="0" />

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="condition_clear">Clear</string>
+    <string name="condition_partly_cloudy">Partly cloudy</string>
+    <string name="condition_cloudy">Cloudy</string>
+    <string name="condition_fog">Fog</string>
+    <string name="condition_drizzle">Drizzle</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_thunderstorm">Thunderstorm</string>
+    <string name="condition_snow">Snow</string>
+
+    <string name="detail_feels_like">Feels like %1$d°</string>
+    <string name="detail_wind">Wind %1$d km/h</string>
+    <string name="detail_humidity">Humidity %1$d%%</string>
+
+    <string name="demo_layout">Preview size</string>
+    <string name="demo_layout_compact">Compact 4×2</string>
+    <string name="demo_layout_standard">Standard 4×3</string>
+    <string name="demo_layout_max">Max 4×4</string>
+    <string name="demo_theme">Theme</string>
+    <string name="demo_theme_light">Light</string>
+    <string name="demo_theme_dark">Dark</string>
+    <string name="demo_theme_glass">Glass</string>
+    <string name="demo_condition">Weather</string>
+    <string name="demo_24h">24-hour format</string>
+    <string name="demo_seconds">Demo: flip every second (MM:SS)</string>
+    <string name="demo_night">Night</string>
+    <string name="current_location">Current location</string>
+    <string name="data_sample">Sample data</string>
+    <string name="data_live">Live weather</string>
+    <string name="location_device">Device location</string>
+    <string name="location_search_hint">Search city…</string>
+    <string name="location_recent">Recent cities</string>
+    <string name="location_permission_needed">Allow approximate location for automatic mode, or pick a city manually.</string>
+    <string name="refresh">Refresh</string>
+    <string name="status_updated">Updated %1$d min ago · %2$s</string>
+    <string name="status_updated_now">Updated just now · %1$s</string>
+    <string name="status_no_data">No data yet</string>
+    <string name="status_no_location">Location unavailable – pick a city.</string>
+    <string name="status_failed_cached">Update failed, showing saved data.</string>
+    <string name="status_failed">Update failed: %1$s</string>
+    <string name="search_no_results">No results</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_style">Style</string>
+    <string name="style_simple">Simple</string>
+    <string name="style_flip">Flip cards</string>
+    <string name="settings_flip">Flip cards</string>
+    <string name="settings_clock">Clock</string>
+    <string name="settings_alignment">Time layout</string>
+    <string name="align_center">Centered</string>
+    <string name="align_start">Left</string>
+    <string name="align_start_date">Left + day and date</string>
+    <string name="settings_font">Font</string>
+    <string name="font_lockscreen">Lock screen</string>
+    <string name="font_anton">Anton</string>
+    <string name="font_bebas">Bebas Neue</string>
+    <string name="font_league_gothic">League Gothic</string>
+    <string name="font_big_shoulders">Big Shoulders</string>
+    <string name="font_system">System condensed</string>
+    <string name="font_oswald">Oswald</string>
+    <string name="font_teko">Teko</string>
+    <string name="font_barlow">Barlow Condensed</string>
+    <string name="font_saira">Saira Condensed</string>
+    <string name="font_orbitron">Orbitron (digital)</string>
+    <string name="font_custom">Custom file…</string>
+    <string name="font_pick_file">Pick another font file (.ttf / .otf)</string>
+    <string name="font_invalid">The file could not be loaded as a font.</string>
+    <string name="font_lockscreen_hint">Apps cannot read the system lock screen font. \"Lock screen\" is the closest match (condensed Anton); add the exact font as a custom file.</string>
+    <string name="settings_font_width">Font width: %1$d%%</string>
+    <string name="settings_separator">Colon between hours and minutes</string>
+    <string name="settings_hour_color">Hour color</string>
+    <string name="settings_minute_color">Minute color</string>
+    <string name="color_hue">Hue</string>
+    <string name="color_saturation">Saturation</string>
+    <string name="color_brightness">Brightness</string>
+    <string name="settings_location">Weather and location</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_refresh_interval">Refresh weather every</string>
+    <string name="minutes_value">%1$d min</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Lock-screen style clock or flip cards, current weather and a 3-day forecast.</string>
+    <string name="widget_no_weather">Open the app and set a location</string>
+    <string name="settings_home_widget">Home screen widget</string>
+    <string name="home_widget_hint">The widget adapts to its size: 2 rows = Compact, 3 rows = Standard, 4 rows = Max. The time is drawn by the system itself, so it stays exact even when the app is not running.</string>
+    <string name="home_widget_custom_font">The launcher cannot load a custom font file – the home screen widget uses Anton with your chosen width.</string>
+    <string name="home_widget_add">Add widget to home screen</string>
+
+    <!-- Unlock animation -->
+    <string name="settings_unlock">Unlock animation</string>
+    <string name="unlock_toggle">Fullscreen weather animation after unlock</string>
+    <string name="unlock_hint">After you unlock the phone, a 3–4 second animation of the current weather plays over the whole screen. The window lets touches through, so you can use your icons right away.</string>
+    <string name="unlock_permission_missing">The “Display over other apps” permission is missing.</string>
+    <string name="unlock_grant">Grant permission</string>
+    <string name="unlock_battery_hint">On Xiaomi / HyperOS also allow Autostart and set battery usage to “No restrictions”, otherwise the system stops the background service.</string>
+    <string name="unlock_battery">Battery settings</string>
+    <string name="unlock_try">Try a scene</string>
+    <string name="unlock_channel_name">Unlock animation</string>
+    <string name="unlock_channel_description">Silent notification of the service waiting for unlock. You can hide it.</string>
+    <string name="unlock_notification_title">Weather unlock animation is on</string>
+    <string name="unlock_notification_text">Tap for settings</string>
+    <string name="scene_sun">Sun</string>
+    <string name="scene_moon">Clear night</string>
+    <string name="scene_clouds">Clouds</string>
+    <string name="scene_fog">Fog</string>
+    <string name="scene_drizzle">Drizzle</string>
+    <string name="scene_rain">Rain</string>
+    <string name="scene_storm">Thunderstorm</string>
+    <string name="scene_snow">Snow</string>
+    <!-- Widget content, clock size, phone / tablet -->
+    <string name="settings_content">Widget content</string>
+    <string name="content_clock_only">Clock only</string>
+    <string name="content_weather">Weather (icon, temperature, place)</string>
+    <string name="content_forecast">3-day forecast</string>
+    <string name="content_details">Details (feels like, wind, humidity)</string>
+    <string name="content_auto_hint">Auto = based on the widget size (Compact: weather only, Standard: + forecast, Max: + details). Applies to both styles and to the home-screen widget.</string>
+    <string name="visibility_auto">Auto</string>
+    <string name="visibility_show">Show</string>
+    <string name="visibility_hide">Hide</string>
+    <string name="settings_clock_size">Clock size: %1$d%%</string>
+    <string name="align_stacked">Stacked</string>
+    <string name="settings_device">Device</string>
+    <string name="device_auto">Auto</string>
+    <string name="device_phone">Phone</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_hint">Tablet: larger text, and on a wide widget the clock sits on the left with weather and forecast on the right. Auto decides from the display (600 dp and up).</string>
+    <string name="home_animation_toggle">Animations on the home screen too</string>
+    <string name="home_animation_hint">A live weather icon and a blinking colon in the widget. The launcher only plays them while the home screen is on the display – with the screen off or in another app they stop and use nothing.</string>
+    <string name="app_version">%1$s · version %2$s</string>
+</resources>

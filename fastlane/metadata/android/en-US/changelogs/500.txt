@@ -1,0 +1,5 @@
+• Widget content: weather, forecast, details on/off
+• Clock only and clock size, stacked layout
+• Phone / tablet mode, 5 new fonts
+• Animations on the home screen, a tap hides the unlock animation
+• Lower battery use

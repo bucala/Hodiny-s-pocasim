@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:gravity="center_vertical|start"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/clock_block"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="start"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/clock_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextClock
+                android:id="@+id/clock_hours"
+                style="@style/WidgetClockText"
+                android:fontFamily="@font/teko_semibold"
+                android:format12Hour="HH"
+                android:format24Hour="HH" />
+
+            <!-- Dvojbodka; pri animáciách na ploche bliká (launcher ju zastaví pri zhasnutom displeji). -->
+            <ViewFlipper
+                android:id="@+id/clock_separator_blink"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:autoStart="true"
+                android:flipInterval="2147483647"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/clock_separator"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/teko_semibold"
+                    android:text=":" />
+
+                <TextView
+                    android:id="@+id/clock_separator_off"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/teko_semibold"
+                    android:alpha="0"
+                    android:text=":" />
+            </ViewFlipper>
+
+            <TextClock
+                android:id="@+id/clock_minutes"
+                style="@style/WidgetClockText"
+                android:fontFamily="@font/teko_semibold"
+                android:format12Hour="mm"
+                android:format24Hour="mm" />
+
+            <TextClock
+                android:id="@+id/clock_ampm"
+                style="@style/WidgetShadowText"
+                android:layout_gravity="bottom"
+                android:format12Hour="a"
+                android:format24Hour="a"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/date_column"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextClock
+                    android:id="@+id/clock_day"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/teko_semibold"
+                    android:format12Hour="EEEE"
+                    android:format24Hour="EEEE"
+                    android:textAllCaps="true" />
+
+                <TextClock
+                    android:id="@+id/clock_date"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/teko_semibold"
+                    android:format12Hour="d. M."
+                    android:format24Hour="d. M." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Minúty pod hodinami (rozloženie „pod sebou"). -->
+        <TextClock
+            android:id="@+id/clock_minutes_stacked"
+            style="@style/WidgetClockText"
+            android:fontFamily="@font/teko_semibold"
+            android:format12Hour="mm"
+            android:format24Hour="mm"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/extras_column"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="start"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/weather_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/weather_icon"
+                style="@style/WidgetImage" />
+
+            <ViewFlipper
+                android:id="@+id/weather_anim"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:autoStart="true"
+                android:flipInterval="2147483647"
+                android:inAnimation="@anim/widget_frame_in"
+                android:outAnimation="@anim/widget_frame_out"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/weather_temp"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/teko_semibold" />
+
+                <TextView
+                    android:id="@+id/weather_label"
+                    style="@style/WidgetShadowText"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/forecast_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <LinearLayout
+                android:id="@+id/forecast_0"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="start|center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/forecast_0_icon"
+                    style="@style/WidgetImage" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/forecast_0_day"
+                        style="@style/WidgetShadowText"
+                        android:textColor="#EEFFFFFF"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/forecast_0_temp"
+                        style="@style/WidgetShadowText"
+                        android:textColor="#FFFFFFFF" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/forecast_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal|center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/forecast_1_icon"
+                    style="@style/WidgetImage" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/forecast_1_day"
+                        style="@style/WidgetShadowText"
+                        android:textColor="#EEFFFFFF"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/forecast_1_temp"
+                        style="@style/WidgetShadowText"
+                        android:textColor="#FFFFFFFF" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/forecast_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/forecast_2_icon"
+                    style="@style/WidgetImage" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/forecast_2_day"
+                        style="@style/WidgetShadowText"
+                        android:textColor="#EEFFFFFF"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/forecast_2_temp"
+                        style="@style/WidgetShadowText"
+                        android:textColor="#FFFFFFFF" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/details_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/detail_feels"
+                style="@style/WidgetShadowText"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:gravity="start"
+                android:textColor="#EEFFFFFF" />
+
+            <TextView
+                android:id="@+id/detail_wind"
+                style="@style/WidgetShadowText"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:textColor="#EEFFFFFF" />
+
+            <TextView
+                android:id="@+id/detail_humidity"
+                style="@style/WidgetShadowText"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:textColor="#EEFFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

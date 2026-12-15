@@ -1,0 +1,3 @@
+• Počasie z Open-Meteo, záloha OpenWeatherMap
+• Funguje offline (cache)
+• Obnova každých 15–30 min, poloha na úrovni mesta, vyhľadávanie miest

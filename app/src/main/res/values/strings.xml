@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MY Clock &amp; Weather</string>
+
+    <string name="condition_clear">Jasno</string>
+    <string name="condition_partly_cloudy">Polojasno</string>
+    <string name="condition_cloudy">Oblačno</string>
+    <string name="condition_fog">Hmla</string>
+    <string name="condition_drizzle">Mrholenie</string>
+    <string name="condition_rain">Dážď</string>
+    <string name="condition_thunderstorm">Búrka</string>
+    <string name="condition_snow">Sneženie</string>
+
+    <string name="detail_feels_like">Pocitovo %1$d°</string>
+    <string name="detail_wind">Vietor %1$d km/h</string>
+    <string name="detail_humidity">Vlhkosť %1$d %%</string>
+
+    <string name="demo_layout">Veľkosť náhľadu</string>
+    <string name="demo_layout_compact">Kompakt 4×2</string>
+    <string name="demo_layout_standard">Štandard 4×3</string>
+    <string name="demo_layout_max">Max 4×4</string>
+    <string name="demo_theme">Téma</string>
+    <string name="demo_theme_light">Svetlá</string>
+    <string name="demo_theme_dark">Tmavá</string>
+    <string name="demo_theme_glass">Sklo</string>
+    <string name="demo_condition">Počasie</string>
+    <string name="demo_24h">24-hodinový formát</string>
+    <string name="demo_seconds">Demo: preklápať každú sekundu (MM:SS)</string>
+    <string name="demo_night">Noc</string>
+    <string name="current_location">Aktuálna poloha</string>
+    <string name="data_sample">Ukážkové dáta</string>
+    <string name="data_live">Reálne počasie</string>
+    <string name="location_device">Poloha zariadenia</string>
+    <string name="location_search_hint">Hľadať mesto…</string>
+    <string name="location_recent">Nedávne mestá</string>
+    <string name="location_permission_needed">Na automatickú polohu povoľ prístup k približnej polohe, alebo vyber mesto ručne.</string>
+    <string name="refresh">Obnoviť</string>
+    <string name="status_updated">Aktualizované pred %1$d min · %2$s</string>
+    <string name="status_updated_now">Aktualizované práve teraz · %1$s</string>
+    <string name="status_no_data">Zatiaľ žiadne dáta</string>
+    <string name="status_no_location">Poloha nie je dostupná – vyber mesto.</string>
+    <string name="status_failed_cached">Aktualizácia zlyhala, zobrazujem uložené dáta.</string>
+    <string name="status_failed">Aktualizácia zlyhala: %1$s</string>
+    <string name="search_no_results">Nič sa nenašlo</string>
+    <string name="settings_appearance">Vzhľad</string>
+    <string name="settings_style">Štýl</string>
+    <string name="style_simple">Jednoduchý</string>
+    <string name="style_flip">Preklápacie karty</string>
+    <string name="settings_flip">Preklápacie karty</string>
+    <string name="settings_clock">Hodiny</string>
+    <string name="settings_alignment">Rozloženie času</string>
+    <string name="align_center">Na stred</string>
+    <string name="align_start">Vľavo</string>
+    <string name="align_start_date">Vľavo + deň a dátum</string>
+    <string name="settings_font">Font</string>
+    <string name="font_lockscreen">Zamykacia obrazovka</string>
+    <string name="font_anton">Anton</string>
+    <string name="font_bebas">Bebas Neue</string>
+    <string name="font_league_gothic">League Gothic</string>
+    <string name="font_big_shoulders">Big Shoulders</string>
+    <string name="font_system">Systémový úzky</string>
+    <string name="font_oswald">Oswald</string>
+    <string name="font_teko">Teko</string>
+    <string name="font_barlow">Barlow Condensed</string>
+    <string name="font_saira">Saira Condensed</string>
+    <string name="font_orbitron">Orbitron (digitálny)</string>
+    <string name="font_custom">Vlastný súbor…</string>
+    <string name="font_pick_file">Vybrať iný súbor fontu (.ttf / .otf)</string>
+    <string name="font_invalid">Súbor sa nepodarilo načítať ako font.</string>
+    <string name="font_lockscreen_hint">Systémový font zamykacej obrazovky aplikácie nevedia načítať. „Zamykacia obrazovka\" je čo najbližšia náhrada (zúžený Anton); presný font môžeš pridať ako vlastný súbor.</string>
+    <string name="settings_font_width">Šírka písma: %1$d %%</string>
+    <string name="settings_separator">Dvojbodka medzi hodinami a minútami</string>
+    <string name="settings_hour_color">Farba hodín</string>
+    <string name="settings_minute_color">Farba minút</string>
+    <string name="color_hue">Odtieň</string>
+    <string name="color_saturation">Sýtosť</string>
+    <string name="color_brightness">Jas</string>
+    <string name="settings_location">Počasie a poloha</string>
+    <string name="settings_updates">Aktualizácie</string>
+    <string name="settings_refresh_interval">Aktualizovať počasie každých</string>
+    <string name="minutes_value">%1$d min</string>
+
+    <!-- Widget na ploche -->
+    <string name="widget_name" translatable="false">MY Clock &amp; Weather</string>
+    <string name="widget_description">Čas vo fonte zamykacej obrazovky alebo preklápacie karty, aktuálne počasie a predpoveď na 3 dni.</string>
+    <string name="widget_no_weather">Otvor aplikáciu a nastav polohu</string>
+    <string name="settings_home_widget">Widget na ploche</string>
+    <string name="home_widget_hint">Widget sa prispôsobí svojej veľkosti: 2 riadky = Kompakt, 3 riadky = Štandard, 4 riadky = Max. Čas prekresľuje priamo systém, takže ide presne aj bez spustenej aplikácie.</string>
+    <string name="home_widget_custom_font">Vlastný súbor fontu launcher načítať nevie – widget na ploche použije Anton so zvoleným zúžením.</string>
+    <string name="home_widget_add">Pridať widget na plochu</string>
+
+    <!-- Animácia pri odomknutí -->
+    <string name="settings_unlock">Animácia pri odomknutí</string>
+    <string name="unlock_toggle">Fullscreen animácia počasia po odomknutí</string>
+    <string name="unlock_hint">Po odomknutí sa na 3 – 4 sekundy cez celú obrazovku prehrá animácia aktuálneho počasia. Okno je priepustné pre dotyk, ikony pod ním sa dajú hneď ovládať.</string>
+    <string name="unlock_permission_missing">Chýba povolenie „Zobrazovať cez iné aplikácie“.</string>
+    <string name="unlock_grant">Udeliť povolenie</string>
+    <string name="unlock_battery_hint">Na Xiaomi / HyperOS povoľ aplikácii aj Automatické spúšťanie a nastav batériu na „Bez obmedzení“, inak systém službu na pozadí ukončí.</string>
+    <string name="unlock_battery">Nastavenia batérie</string>
+    <string name="unlock_try">Vyskúšať scénu</string>
+    <string name="unlock_channel_name">Animácia pri odomknutí</string>
+    <string name="unlock_channel_description">Tichá notifikácia služby, ktorá čaká na odomknutie. Môžeš ju skryť.</string>
+    <string name="unlock_notification_title">Animácia počasia pri odomknutí je zapnutá</string>
+    <string name="unlock_notification_text">Ťukni pre nastavenia</string>
+    <string name="scene_sun">Slnko</string>
+    <string name="scene_moon">Jasná noc</string>
+    <string name="scene_clouds">Oblaky</string>
+    <string name="scene_fog">Hmla</string>
+    <string name="scene_drizzle">Mrholenie</string>
+    <string name="scene_rain">Dážď</string>
+    <string name="scene_storm">Búrka</string>
+    <string name="scene_snow">Sneženie</string>
+    <!-- Obsah widgetu, veľkosť hodín, telefón / tablet -->
+    <string name="settings_content">Obsah widgetu</string>
+    <string name="content_clock_only">Iba hodiny</string>
+    <string name="content_weather">Počasie (ikona, teplota, miesto)</string>
+    <string name="content_forecast">Predpoveď na 3 dni</string>
+    <string name="content_details">Detaily (pocitová teplota, vietor, vlhkosť)</string>
+    <string name="content_auto_hint">Auto = podľa veľkosti widgetu (Kompakt: iba počasie, Štandard: + predpoveď, Max: + detaily). Platí pre oba štýly aj pre widget na ploche.</string>
+    <string name="visibility_auto">Auto</string>
+    <string name="visibility_show">Zobraziť</string>
+    <string name="visibility_hide">Skryť</string>
+    <string name="settings_clock_size">Veľkosť hodín: %1$d %%</string>
+    <string name="align_stacked">Pod sebou</string>
+    <string name="settings_device">Zariadenie</string>
+    <string name="device_auto">Auto</string>
+    <string name="device_phone">Telefón</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_hint">Tablet: väčšie písmo a na širokom widgete hodiny vľavo, počasie a predpoveď vpravo. Auto rozhodne podľa displeja (od 600 dp).</string>
+    <string name="home_animation_toggle">Animácie aj na ploche</string>
+    <string name="home_animation_hint">Živá ikona počasia a blikajúca dvojbodka vo widgete. Launcher ich prehráva iba kým je plocha na displeji – pri zhasnutom displeji alebo v inej aplikácii stoja a nespotrebúvajú nič.</string>
+    <string name="app_version">%1$s · verzia %2$s</string>
+</resources>

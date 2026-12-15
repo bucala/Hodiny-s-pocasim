@@ -1,0 +1,4 @@
+MY Clock & Weather 1.0.0
+• New app and widget name
+• Signed APK on GitHub Releases
+• If the animated widget does not fit the launcher memory, a static one is shown

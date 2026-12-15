@@ -1,0 +1,3 @@
+• Settings with a live preview
+• Simple style with a lock-screen font
+• Fonts, font width, hour and minute colours, time layout
