@@ -18,7 +18,7 @@ Prvé verejné vydanie pod názvom **MY Clock & Weather**.
 - Verzia aplikácie v spodnej časti nastavení.
 
 ### Zmenené
-- Názov aplikácie: **MY Clock & Weather** (predtým „Hodiny s počasím“ / „Flip Clock Weather“).
+- Názov aplikácie aj widgetu: **MY Clock & Weather** (predtým „Hodiny s počasím“ / „Hodiny a počasie“).
 - Release build zmenšuje aj nepoužité zdroje (`shrinkResources`).
 - Názov súboru APK: `MY-Clock-Weather-<verzia>-<typ>.apk`.
 

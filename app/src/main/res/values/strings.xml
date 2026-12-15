@@ -81,7 +81,7 @@
     <string name="minutes_value">%1$d min</string>
 
     <!-- Widget na ploche -->
-    <string name="widget_name">Hodiny a počasie</string>
+    <string name="widget_name" translatable="false">MY Clock &amp; Weather</string>
     <string name="widget_description">Čas vo fonte zamykacej obrazovky alebo preklápacie karty, aktuálne počasie a predpoveď na 3 dni.</string>
     <string name="widget_no_weather">Otvor aplikáciu a nastav polohu</string>
     <string name="settings_home_widget">Widget na ploche</string>

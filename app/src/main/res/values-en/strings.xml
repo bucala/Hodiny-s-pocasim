@@ -80,7 +80,6 @@
     <string name="minutes_value">%1$d min</string>
 
     <!-- Home screen widget -->
-    <string name="widget_name">Clock &amp; weather</string>
     <string name="widget_description">Lock-screen style clock or flip cards, current weather and a 3-day forecast.</string>
     <string name="widget_no_weather">Open the app and set a location</string>
     <string name="settings_home_widget">Home screen widget</string>

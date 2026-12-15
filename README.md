@@ -43,7 +43,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
    → posledný beh → **Artifacts** → `MY-Clock-Weather-apk`.
 2. Otvor APK v telefóne a povoľ inštaláciu z tohto zdroja.
 3. Spusti **MY Clock & Weather**, povoľ približnú polohu (alebo vyhľadaj mesto) a nastav vzhľad.
-4. Pridaj widget: dlhé podržanie plochy → *Widgety* → **Hodiny a počasie**
+4. Pridaj widget: dlhé podržanie plochy → *Widgety* → **MY Clock & Weather**
    (alebo tlačidlo *Pridať widget na plochu* v aplikácii).
 
 </details>
