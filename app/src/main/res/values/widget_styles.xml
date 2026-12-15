@@ -38,4 +38,12 @@
         <item name="android:scaleType">fitXY</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
+    <!-- Priehľadné okno pre detail počasia: plocha ostane viditeľná pod stmavením. -->
+    <style name="Theme.FlipWeather.Popup" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+    </style>
 </resources>

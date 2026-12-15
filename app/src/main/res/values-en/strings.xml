@@ -127,4 +127,30 @@
     <string name="home_animation_toggle">Animations on the home screen too</string>
     <string name="home_animation_hint">A live weather icon and a blinking colon in the widget. The launcher only plays them while the home screen is on the display – with the screen off or in another app they stop and use nothing.</string>
     <string name="app_version">%1$s · version %2$s</string>
+    <!-- Weather detail popup (tap on the weather in the widget). -->
+    <string name="detail_tab_today">Today</string>
+    <string name="detail_tab_tomorrow">Tomorrow</string>
+    <string name="detail_tab_week">7 days</string>
+    <string name="detail_day_night">Day %1$d°  Night %2$d°</string>
+    <string name="detail_label_wind">Wind</string>
+    <string name="detail_label_gusts">Gusts</string>
+    <string name="detail_label_humidity">Humidity</string>
+    <string name="detail_label_pressure">Pressure</string>
+    <string name="detail_label_uv">UV index</string>
+    <string name="detail_label_precipitation">Precipitation</string>
+    <string name="detail_label_precipitation_sum">Rain total</string>
+    <string name="detail_label_sunrise">Sunrise</string>
+    <string name="detail_label_sunset">Sunset</string>
+    <string name="detail_section_hourly">Hourly</string>
+    <string name="detail_section_details">Details</string>
+    <string name="detail_no_hourly">The hourly forecast will be available after the next update.</string>
+    <string name="detail_close">Close</string>
+    <string name="detail_updated_now">updated just now</string>
+    <string name="detail_updated_ago">updated %1$d min ago</string>
+    <string-array name="detail_compass">
+        <item>N</item><item>NE</item><item>E</item><item>SE</item><item>S</item><item>SW</item><item>W</item><item>NW</item>
+    </string-array>
+    <string name="fun_walker_toggle">Hourly surprise – Ferko</string>
+    <string name="fun_walker_hint">Once an hour, Ferko strolls through the empty space of the widget: he snaps his fingers, tips his hat and walks off into the distance. It only plays while the screen is on and lasts a few seconds.</string>
+    <string name="fun_walker_play">Play now on the home screen</string>
 </resources>

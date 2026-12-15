@@ -286,4 +286,15 @@
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
+
+    <ViewFlipper
+        android:id="@+id/fun_anim"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:autoStart="true"
+        android:clickable="false"
+        android:focusable="false"
+        android:flipInterval="2147483647"
+        android:visibility="gone" />
 </FrameLayout>

@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.settings.WidgetStyle
+import sk.bucala.flipweather.ui.homewidget.FunWalker
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -36,6 +37,10 @@ object HomeWidgets {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Do kedy (epoch ms) práve hrá hodinové prekvapenie; 0 = nehrá. */
+    @Volatile
+    private var funUntilMs = 0L
+
     /** Veľkosť, pre ktorú bol widget naposledy celý vykreslený (iba v pamäti procesu). */
     private val renderedSizes = ConcurrentHashMap<Int, SizeF>()
 
@@ -50,6 +55,7 @@ object HomeWidgets {
         if (ids.isEmpty()) {
             cancelMidnight(context)
             ClockTicker.cancel(context)
+            FunScheduler.cancel(context)
             renderedSizes.clear()
             return
         }
@@ -62,25 +68,67 @@ object HomeWidgets {
         val snapshot = app.container.repository.snapshot.first()
         val manager = AppWidgetManager.getInstance(context)
         val today = LocalDate.now(ZoneId.systemDefault())
+        val funNow = settings.funWalker && System.currentTimeMillis() < funUntilMs
         withContext(Dispatchers.Default) {
             for (id in ids) {
                 renderedSizes.remove(id)
                 runCatching {
-                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today))
+                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow))
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.recoverCatching { error ->
                     // Snímky animácie môžu prekročiť limit launchera/Binderu → aspoň statický widget.
-                    if (!settings.homeAnimation) throw error
+                    if (!settings.homeAnimation && !funNow) throw error
                     Log.w(TAG, "Widget $id s animáciou sa nezmestil, kreslím statický", error)
                     val still = settings.copy(homeAnimation = false)
-                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today))
+                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today, funActive = false))
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
             }
         }
         scheduleMidnight(context)
         if (settings.style == WidgetStyle.SIMPLE) ClockTicker.scheduleNext(context) else ClockTicker.cancel(context)
+        if (settings.funWalker) FunScheduler.scheduleNextHour(context) else FunScheduler.cancel(context)
     }
+
+    /**
+     * Hodinové prekvapenie: [start] = prekreslí widgety so snímkami postavičky (iba pri svietiacom
+     * displeji, ak nejde o [force] z aplikácie) a naplánuje koniec; inak widgety vráti do pokoja.
+     */
+    suspend fun playFun(context: Context, start: Boolean, force: Boolean = false) {
+        val app = context.applicationContext as FlipWeatherApp
+        val settings = app.container.settingsStore.settings.first()
+        if (start && settings.funWalker && (force || FunScheduler.screenOn(context))) {
+            val now = System.currentTimeMillis()
+            // Koniec tesne po poslednej snímke; prázdny chvost pokryje prípadné meškanie budíka.
+            funUntilMs = now + (FunWalker.DURATION_S * 1000).toLong() + FUN_END_MARGIN_MS
+            updateAll(context)
+            FunScheduler.scheduleEnd(context, funUntilMs)
+        } else {
+            val wasPlaying = funUntilMs != 0L || !start
+            funUntilMs = 0L
+            if (wasPlaying) updateAll(context) else if (settings.funWalker) FunScheduler.scheduleNextHour(context)
+        }
+    }
+
+    /** Pre BroadcastReceiver (budíky [FunScheduler]). */
+    fun funAsync(context: Context, pending: BroadcastReceiver.PendingResult, start: Boolean) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                playFun(appContext, start)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    /** Tlačidlo „Prehrať teraz" v nastaveniach – aplikácia je v popredí. */
+    fun playFunNow(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch { playFun(appContext, start = true, force = true) }
+    }
+
+    private const val FUN_END_MARGIN_MS = 400L
 
     /**
      * Nová minúta: jednoduchý dizajn dostane iba nový obrázok času (čiastočná aktualizácia).

@@ -112,6 +112,11 @@ data class WidgetSettings(
      * Beží iba kým je plocha na displeji – launcher ich pri zhasnutí sám zastaví.
      */
     val homeAnimation: Boolean = false,
+    /**
+     * Hodinové prekvapenie: raz za hodinu prejde voľným miestom widgetu postavička Ferko.
+     * Prehráva sa iba pri zapnutom displeji (krátka slučka snímok vo ViewFlipperi).
+     */
+    val funWalker: Boolean = true,
 ) {
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)

@@ -4,6 +4,27 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.1.0] – 2026-12-15
+
+### Pridané
+- **Okno s kompletným počasím:** ťuk na počasie alebo predpoveď vo widgete už neotvára
+  nastavenia, ale vyskakovacie okno na 75 % výšky displeja so záložkami *Dnes / Zajtra / 7 dní*.
+  Veľká teplota s animovanou ikonou, pocitová teplota, deň/noc, graf teplôt po hodinách
+  s pravdepodobnosťou zrážok a dlaždice s vetrom (aj smer a nárazy), vlhkosťou, tlakom,
+  UV indexom, zrážkami a východom/západom slnka. Farba pozadia sa mení podľa počasia a dňa/noci.
+  Ťuk mimo okna alebo na × ho zavrie; ťuk na čas stále otvára budíky.
+- **Hodinové prekvapenie – Ferko:** raz za hodinu prejde voľným miestom widgetu vlastná
+  postavička aplikácie (oranžový účes, tyrkysové sako, okrúhle okuliare, klobúčik). Príde
+  z okraja, lúskne prstami so zábleskom, smekne klobúčik, poskočí a odkráča do diaľky.
+  Hrá sa iba pri svietiacom displeji (nebudiaci budík), trvá ~7 s; prepínač a tlačidlo
+  „Prehrať teraz na ploche" sú v nastaveniach widgetu.
+
+### Zmenené
+- Predpoveď sa sťahuje podrobnejšie (Open-Meteo: 48 h po hodinách, 7 dní, UV, zrážky,
+  východ/západ slnka, tlak, smer a nárazy vetra; OpenWeatherMap: 3-hodinové kroky a 5 dní).
+  Staršia cache bez týchto údajov sa načíta naďalej – okno zobrazí, čo má, a doplní sa
+  po najbližšej aktualizácii.
+
 ## [1.0.1] – 2026-12-15
 
 ### Opravené
@@ -100,6 +121,7 @@ Prvé verejné vydanie pod názvom **MY Clock & Weather**.
 - Procedurálna animovaná grafika počasia, 3-dňová predpoveď v docku.
 - Témy Svetlá / Tmavá / Sklo, rozloženia Compact / Standard / Max.
 
+[1.1.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.1.0
 [1.0.1]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.1
 [1.0.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.0
 [0.5.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/c511c60

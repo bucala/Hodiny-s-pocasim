@@ -12,6 +12,8 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ClockTicker.ACTION_TICK -> HomeWidgets.tickAsync(context, goAsync())
+            FunScheduler.ACTION_START -> HomeWidgets.funAsync(context, goAsync(), start = true)
+            FunScheduler.ACTION_END -> HomeWidgets.funAsync(context, goAsync(), start = false)
 
             HomeWidgets.ACTION_REFRESH,
             Intent.ACTION_TIME_CHANGED,

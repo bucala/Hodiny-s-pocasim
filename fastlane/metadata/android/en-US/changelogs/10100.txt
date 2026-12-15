@@ -1,0 +1,3 @@
+• Tapping the weather on the widget opens a full weather popup: Today / Tomorrow / 7 days, hourly chart, wind, pressure, UV, precipitation, sunrise and sunset.
+• Hourly surprise: once an hour Ferko strolls across the widget, snaps his fingers, tips his hat and walks off (only while the screen is on).
+• More detailed forecast (48 h hourly, 7 days).

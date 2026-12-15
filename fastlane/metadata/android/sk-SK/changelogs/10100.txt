@@ -1,0 +1,3 @@
+• Ťuk na počasie vo widgete otvorí okno s kompletným počasím: Dnes / Zajtra / 7 dní, graf po hodinách, vietor, tlak, UV, zrážky, východ a západ slnka.
+• Hodinové prekvapenie: postavička Ferko raz za hodinu prejde widgetom, lúskne prstami, smekne klobúčik a odkráča (iba pri zapnutom displeji).
+• Podrobnejšia predpoveď (48 h po hodinách, 7 dní).

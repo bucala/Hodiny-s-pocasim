@@ -18,9 +18,11 @@ import android.widget.RemoteViews
 import androidx.annotation.IdRes
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import sk.bucala.flipweather.MainActivity
+import sk.bucala.flipweather.WeatherDetailActivity
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.data.model.DailyForecast
 import sk.bucala.flipweather.data.model.WeatherCondition
@@ -30,6 +32,7 @@ import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.ClockImageLayout
 import sk.bucala.flipweather.ui.homewidget.FontMetricsEm
+import sk.bucala.flipweather.ui.homewidget.FunWalker
 import sk.bucala.flipweather.ui.homewidget.HomeAnimation
 import sk.bucala.flipweather.ui.homewidget.HomeWidgetSpecs
 import sk.bucala.flipweather.ui.homewidget.SimpleHomeSpec
@@ -56,6 +59,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Zostaví RemoteViews widgetu pre všetky veľkosti, ktoré launcher môže použiť.
@@ -78,26 +82,27 @@ internal object HomeWidgetRenderer {
         settings: WidgetSettings,
         snapshot: WeatherSnapshot?,
         today: LocalDate,
+        funActive: Boolean = false,
     ): RemoteViews {
         val options = manager.getAppWidgetOptions(appWidgetId)
         val sizes = sizesDp(options)
         if (settings.style == WidgetStyle.SIMPLE) {
             // Čas sa každú minútu obnovuje čiastočnou aktualizáciou ([clockTick]), ktorá sa spoľahlivo
             // zlúči iba s jednoduchým RemoteViews → jedno rozloženie pre aktuálnu orientáciu.
-            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context))
+            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive)
         }
         val budget = bitmapBudgetBytes(context) / sizes.size
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.size > 1) {
-            return RemoteViews(sizes.associateWith { build(context, settings, snapshot, today, it, budget) })
+            return RemoteViews(sizes.associateWith { build(context, settings, snapshot, today, it, budget, funActive) })
         }
         if (sizes.size == 2) {
             // Pred API 31: konštruktor (na šírku, na výšku).
             return RemoteViews(
-                build(context, settings, snapshot, today, sizes[1], budget),
-                build(context, settings, snapshot, today, sizes[0], budget),
+                build(context, settings, snapshot, today, sizes[1], budget, funActive),
+                build(context, settings, snapshot, today, sizes[0], budget, funActive),
             )
         }
-        return build(context, settings, snapshot, today, sizes.first(), budget)
+        return build(context, settings, snapshot, today, sizes.first(), budget, funActive)
     }
 
     /**
@@ -166,8 +171,9 @@ internal object HomeWidgetRenderer {
         today: LocalDate,
         sizeDp: SizeF,
         budgetBytes: Long,
+        funActive: Boolean,
     ): RemoteViews {
-        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes)
+        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes, funActive)
         return when (settings.style) {
             WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
             WidgetStyle.FLIP -> ctx.flip(sizeDp)
@@ -181,12 +187,13 @@ internal object HomeWidgetRenderer {
         today: LocalDate,
         sizeDp: SizeF,
         budgetBytes: Long,
+        funActive: Boolean = false,
     ): RenderContext {
         val dm = context.resources.displayMetrics
         val config = context.resources.configuration
         val tablet = isTablet(settings.deviceMode, config.smallestScreenWidthDp)
         val locale = config.locales[0] ?: Locale.getDefault()
-        return RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density, tablet)
+        return RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density, tablet, funActive)
     }
 
     private class RenderContext(
@@ -198,6 +205,8 @@ internal object HomeWidgetRenderer {
         val budgetBytes: Long,
         val minTextPx: Float,
         val tablet: Boolean,
+        /** Práve prebieha hodinové prekvapenie (Ferko) → pridať jeho snímky. */
+        val funActive: Boolean,
     ) {
         val density = Density(context.resources.displayMetrics.density)
         val densityDpi = context.resources.displayMetrics.densityDpi
@@ -366,6 +375,10 @@ internal object HomeWidgetRenderer {
             }
             details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx)
             rv.setOnClickPendingIntent(R.id.widget_root, appIntent())
+            rv.funWalker(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density, spec.totalHeightPx)
+            // Ťuk na počasie / predpoveď otvorí okno s kompletným počasím.
+            rv.setOnClickPendingIntent(R.id.weather_row, weatherIntent())
+            rv.setOnClickPendingIntent(R.id.forecast_row, weatherIntent())
             return rv
         }
 
@@ -491,6 +504,9 @@ internal object HomeWidgetRenderer {
                 }
             }
             rv.setOnClickPendingIntent(R.id.widget_root, appIntent())
+            rv.funWalker(widthPx, heightPx, spec.totalHeightPx)
+            rv.setOnClickPendingIntent(R.id.info_right, weatherIntent())
+            rv.setOnClickPendingIntent(R.id.dock, weatherIntent())
             return rv
         }
 
@@ -519,6 +535,41 @@ internal object HomeWidgetRenderer {
             setViewPadding(R.id.weather_anim, 0, top, right, 0)
             setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.frameMs(frames))
             setViewVisibility(R.id.weather_anim, View.VISIBLE)
+        }
+
+        /**
+         * Hodinové prekvapenie: postavička Ferko prejde dolným voľným miestom widgetu.
+         * Každá snímka je malý sprite posunutý odsadením rámu; na konci sú prázdne snímky,
+         * aby sa slučka ViewFlipperu nezopakovala, kým príde koncová aktualizácia.
+         */
+        private fun RemoteViews.funWalker(widthPx: Float, heightPx: Float, contentHeightPx: Float) {
+            removeAllViews(R.id.fun_anim)
+            if (!funActive) {
+                setInt(R.id.fun_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
+                setViewVisibility(R.id.fun_anim, View.GONE)
+                return
+            }
+            val bandH = FunWalker.band(heightPx, contentHeightPx, minPx = 64f * density.density).height
+            val spriteW = bandH * FunWalker.SPRITE_ASPECT
+            // Najviac ~20 % pamäťového limitu launchera (ikona počasia a sklo majú prednosť).
+            val fullBytes = spriteW * bandH * 4f * FunWalker.FRAMES
+            val scale = sqrt((budgetBytes * 0.2f / fullBytes).coerceAtMost(1f)).coerceIn(0.35f, 1f)
+            for (i in 0 until FunWalker.FRAMES) {
+                val pose = FunWalker.pose(i / (FunWalker.FRAMES - 1f))
+                val wanted = pose.x * widthPx - spriteW / 2
+                val left = wanted.coerceIn(0f, (widthPx - spriteW).coerceAtLeast(0f))
+                val frame = RemoteViews(context.packageName, R.layout.widget_fun_frame)
+                // Pri vstupe/odchode za okraj sa postavička posunie v rámci spritu (inak by ju rám zmenšil).
+                frame.image(R.id.fun_sprite, spriteW, bandH, scale) {
+                    translate(left = (wanted - left) * scale) { with(FunWalker) { drawFunWalker(pose) } }
+                }
+                frame.setViewPadding(R.id.fun_holder, left.roundToInt(), 0, 0, 0)
+                addView(R.id.fun_anim, frame)
+            }
+            repeat(FunWalker.TAIL_FRAMES) { addView(R.id.fun_anim, RemoteViews(context.packageName, R.layout.widget_fun_frame)) }
+            setInt(R.id.fun_anim, "setFlipInterval", FunWalker.frameMs())
+            setDisplayedChild(R.id.fun_anim, 0)
+            setViewVisibility(R.id.fun_anim, View.VISIBLE)
         }
 
         private fun RemoteViews.noWeatherIcon() {
@@ -637,6 +688,15 @@ internal object HomeWidgetRenderer {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+        /** Ťuk na počasie: vyskakovacie okno s kompletným počasím (nie nastavenia aplikácie). */
+        fun weatherIntent(): PendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_WEATHER,
+            Intent(context, WeatherDetailActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
         /** Ťuk na čas otvorí budíky (ako systémové hodiny); ak ich nič nevie zobraziť, aplikáciu. */
         fun clockIntent(): PendingIntent {
             val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -660,4 +720,5 @@ internal object HomeWidgetRenderer {
 
     private const val REQUEST_APP = 1
     private const val REQUEST_ALARMS = 2
+    private const val REQUEST_WEATHER = 3
 }

@@ -42,6 +42,15 @@ internal fun HomeWidgetSection(
             update { it.copy(homeAnimation = enabled) }
         }
         Text(stringResource(R.string.home_animation_hint), color = HintColor)
+        Toggle(stringResource(R.string.fun_walker_toggle), settings.funWalker) { enabled ->
+            update { it.copy(funWalker = enabled) }
+        }
+        Text(stringResource(R.string.fun_walker_hint), color = HintColor)
+        if (settings.funWalker) {
+            TextButton(onClick = { HomeWidgets.playFunNow(context) }) {
+                Text(stringResource(R.string.fun_walker_play))
+            }
+        }
         if (manager.isRequestPinAppWidgetSupported) {
             TextButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
                 Text(stringResource(R.string.home_widget_add))
