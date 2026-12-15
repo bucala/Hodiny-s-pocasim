@@ -1,7 +1,7 @@
 name: Release APK
 
-# Vydanie: push značky v<verzia> (napr. v1.0.0) → podpísané APK + GitHub Release s poznámkami
-# z CHANGELOG.md. Verzia v značke sa musí zhodovať s appVersion v app/build.gradle.kts.
+# Vydanie: značka v<verzia> (napr. v1.0.0) – pushnutá gitom alebo vytvorená na webe pri
+# „Draft a new release“ → podpísané APK + GitHub Release s poznámkami z CHANGELOG.md. Verzia v značke sa musí zhodovať s appVersion v app/build.gradle.kts.
 #
 # Podpis (voliteľné GitHub Secrets): SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD,
 # SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD. Bez nich sa APK podpíše debug kľúčom.
@@ -68,6 +68,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
-            --title "MY Clock & Weather ${{ steps.version.outputs.version }}" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+          title="MY Clock & Weather ${{ steps.version.outputs.version }}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Release vytvorený ručne na webe: doplní APK, názov a poznámky.
+            gh release upload "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
+              --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
