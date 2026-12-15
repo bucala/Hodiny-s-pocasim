@@ -1,43 +1,45 @@
 package sk.bucala.flipweather.ui.widget
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import sk.bucala.flipweather.R
-import sk.bucala.flipweather.data.model.WeatherCondition
+import sk.bucala.flipweather.data.model.DailyForecast
 import sk.bucala.flipweather.data.model.WeatherSnapshot
-import sk.bucala.flipweather.ui.flipclock.FLIP_CARD_ASPECT
 import sk.bucala.flipweather.ui.flipclock.FlipClock
+import sk.bucala.flipweather.ui.homewidget.FlipHomeSpec
+import sk.bucala.flipweather.ui.homewidget.drawGlassPanel
 import sk.bucala.flipweather.ui.theme.WidgetPalette
 import sk.bucala.flipweather.ui.weather.WeatherHeroIcon
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle as DateTextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Vrstvený layout widgetu:
+ * Vrstvený layout preklápacieho dizajnu:
  *
  *  ┌──────────── sklenená doska ────────────┐
  *  │  ┌──────┐                 ┌──────┐     │
@@ -47,164 +49,153 @@ import kotlin.math.roundToInt
  *  │ Oblačno          ☁☁☁           Pondelok │
  *  │                                    9°C │
  *  └────────────────────────────────────────┘
- *  ┌──── dock: UT · ST · ŠT ────┐  (Standard / Max Area)
+ *  ┌──── dock: UT · ST · ŠT ────┐  (pod doskou; na tablete vpravo od nej)
  *
- * Všetky rozmery sa odvodzujú zo šírky, takže widget plynulo škáluje.
+ * Rozmery dáva [FlipHomeSpec] – rovnaký výpočet ako widget na ploche. V aplikácii sa navyše
+ * karty preklápajú a ikona počasia je animovaná.
  */
 @Composable
 fun ClockWeatherWidget(
+    spec: FlipHomeSpec,
     time: LocalTime,
     date: LocalDate,
     weather: WeatherSnapshot,
-    layout: WidgetLayout,
     palette: WidgetPalette,
     modifier: Modifier = Modifier,
     use24h: Boolean = true,
     animate: Boolean = true,
     secondsDemo: Boolean = false,
 ) {
-    val density = LocalDensity.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val g = palette.glass
-    val isMax = layout == WidgetLayout.MAX_AREA
+    val c = weather.current
+    val upcoming = weather.forecast.filter { it.date.isAfter(date) }.take(3)
+    val showMinMax = spec.layout == WidgetLayout.MAX_AREA
 
-    BoxWithConstraints(modifier) {
-        val w = maxWidth
-        val pad = w * 0.045f
-        val cardGap = w * if (isMax) 0.075f else 0.065f
-        val cardW = (w - pad * 2 - cardGap) / 2
-        val cardH = cardW / FLIP_CARD_ASPECT
-        val heroSize = cardH * if (isMax) 1.28f else 1.1f
-        // Hero ikona začína v ~polovici kariet → prekrýva ich spodnú tretinu.
-        val heroTop = pad + cardH * 0.56f
-        val infoTop = pad + cardH + pad * 0.35f
-        val infoH = cardH * 0.78f
-        val detailsH = if (isMax) cardH * 0.26f else 0.dp
-        val glassH = max(heroTop + heroSize, infoTop + infoH) + detailsH + pad * 0.55f
-        // Textové stĺpce môžu zasahovať pod okraj oblaku – drop shadow drží čitateľnosť.
-        val sideColumnW = (w - pad * 2) * 0.42f
-
-        fun sp(dp: Dp) = with(density) { dp.toSp() }
-
-        Column {
-            GlassPanel(g, Modifier.fillMaxWidth().height(glassH), cornerRadius = w * 0.06f) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(px(spec.totalHeightPx))) {
+            // Sklenená doska s kartami, ikonou a textami.
+            Box(Modifier.offset(x = px(spec.glassLeft)).size(px(spec.glassW), px(spec.glassH))) {
+                Canvas(Modifier.fillMaxSize()) { drawGlassPanel(g, spec.glassCorner) }
                 FlipClock(
                     time = time,
                     colors = palette.card,
-                    cardWidth = cardW,
-                    spacing = cardGap,
+                    cardWidth = px(spec.cardW),
+                    spacing = px(spec.cardGap),
                     use24h = use24h,
                     secondsDemo = secondsDemo,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = pad),
+                    modifier = Modifier.offset(px(spec.cardsLeft), px(spec.pad)),
                 )
 
-                // Hero vrstva – kreslená PO kartách (prekrýva ich), texty idú až nad ňu.
-                WeatherHeroIcon(
-                    condition = weather.current.condition,
-                    isDay = weather.current.isDay,
-                    animate = animate,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = heroTop)
-                        .size(heroSize),
-                )
-
-                // Ľavý stĺpec: mesto + stav
-                Column(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .offset(x = pad, y = infoTop + infoH * 0.12f)
-                        .width(sideColumnW),
-                ) {
-                    AutoShrinkText(
-                        weather.locationName.ifBlank { stringResource(R.string.current_location) },
-                        style = shadowed(sp(cardH * 0.15f), g.secondaryText, g.textShadow, FontWeight.Medium),
-                    )
-                    AutoShrinkText(
-                        stringResource(weather.current.condition.labelRes()),
-                        style = shadowed(sp(cardH * 0.2f), g.text, g.textShadow, FontWeight.SemiBold),
-                    )
-                }
-
-                // Pravý stĺpec: dátum, deň, teplota
-                Column(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = -pad, y = infoTop)
-                        .width(sideColumnW),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    AutoShrinkText(
-                        date.format(DateTimeFormatter.ofPattern("d. MMMM", locale)),
-                        style = shadowed(sp(cardH * 0.13f), g.secondaryText, g.textShadow),
-                    )
-                    Text(
-                        date.format(DateTimeFormatter.ofPattern("EEEE", locale))
-                            .replaceFirstChar { it.titlecase(locale) },
-                        style = shadowed(sp(cardH * 0.13f), g.secondaryText, g.textShadow),
-                        maxLines = 1,
-                    )
-                    Text(
-                        "${weather.current.temperatureC.roundToInt()}°C",
-                        style = shadowed(sp(cardH * 0.36f), g.text, g.textShadow, FontWeight.Bold, condensed = true),
-                        maxLines = 1,
-                        textAlign = TextAlign.End,
-                    )
-                }
-
-                if (isMax) {
-                    DetailsRow(
-                        weather = weather,
-                        palette = palette,
-                        textSize = sp(cardH * 0.12f),
+                if (spec.heroVisible) {
+                    // Hero vrstva – kreslená PO kartách (prekrýva ich spodnú tretinu).
+                    WeatherHeroIcon(
+                        condition = c.condition,
+                        isDay = c.isDay,
+                        animate = animate,
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = pad)
-                            .padding(bottom = pad * 0.5f)
-                            .height(detailsH),
+                            .offset(px((spec.glassW - spec.heroSize) / 2f), px(spec.heroTop))
+                            .size(px(spec.heroSize)),
                     )
+                    // Ľavý stĺpec: mesto + stav.
+                    Column(
+                        Modifier
+                            .offset(px(spec.pad), px(spec.infoTop + spec.cardH * 0.06f))
+                            .widthIn(max = px(spec.sideColumnW)),
+                    ) {
+                        AutoShrinkText(
+                            weather.locationName.ifBlank { stringResource(R.string.current_location) },
+                            style = shadowed(pxSp(spec.cityPx), g.secondaryText, g.textShadow, FontWeight.Medium),
+                        )
+                        AutoShrinkText(
+                            stringResource(c.condition.labelRes()),
+                            style = shadowed(pxSp(spec.conditionPx), g.text, g.textShadow, FontWeight.Bold),
+                        )
+                    }
+                    // Pravý stĺpec: dátum, deň, teplota.
+                    Column(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(px(-spec.pad), px(spec.infoTop))
+                            .widthIn(max = px(spec.sideColumnW)),
+                        horizontalAlignment = Alignment.End,
+                    ) {
+                        AutoShrinkText(
+                            date.format(DateTimeFormatter.ofPattern("d. MMMM", locale)),
+                            style = shadowed(pxSp(spec.datePx), g.secondaryText, g.textShadow),
+                        )
+                        AutoShrinkText(
+                            date.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) },
+                            style = shadowed(pxSp(spec.datePx), g.secondaryText, g.textShadow),
+                        )
+                        Text(
+                            "${c.temperatureC.roundToInt()}°C",
+                            style = shadowed(pxSp(spec.tempPx), g.text, g.textShadow, FontWeight.Bold, condensed = true),
+                            maxLines = 1,
+                            textAlign = TextAlign.End,
+                        )
+                    }
+                }
+
+                if (spec.detailsVisible) {
+                    val style = shadowed(pxSp(spec.detailsPx), g.secondaryText, g.textShadow)
+                    Row(
+                        Modifier
+                            .offset(y = px(spec.detailsTop))
+                            .fillMaxWidth()
+                            .padding(horizontal = px(spec.pad)),
+                    ) {
+                        Text(stringResource(R.string.detail_feels_like, c.apparentTemperatureC.roundToInt()), style = style, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.detail_wind, c.windSpeedKmh.roundToInt()), style = style, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.detail_humidity, c.humidityPercent), style = style, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    }
                 }
             }
 
-            if (layout != WidgetLayout.COMPACT) {
-                Spacer(Modifier.height(pad * 0.6f))
-                ForecastDock(
-                    forecast = weather.forecast,
-                    palette = palette,
-                    height = cardH * if (isMax) 0.95f else 0.78f,
-                    locale = locale,
-                    showMinMax = isMax,
-                )
+            // Dock s 3-dňovou predpoveďou: pod doskou, na tablete vpravo od nej (riadky pod sebou).
+            if (spec.dockVisible && upcoming.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .offset(px(spec.dockLeft), px(spec.dockTop))
+                        .size(px(spec.dockW), px(spec.dockH)),
+                ) {
+                    Canvas(Modifier.fillMaxSize()) { drawGlassPanel(g, spec.glassCorner * 0.8f) }
+                    val item: @Composable (Modifier, DailyForecast?) -> Unit = { mod, day ->
+                        Row(mod, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            if (day != null) DockDay(spec, palette, day, locale, showMinMax)
+                        }
+                    }
+                    if (spec.dockRows) {
+                        Column(Modifier.fillMaxSize().padding(vertical = px(spec.pad))) {
+                            for (i in 0 until 3) item(Modifier.weight(1f).fillMaxWidth(), upcoming.getOrNull(i))
+                        }
+                    } else {
+                        Row(Modifier.fillMaxSize()) {
+                            for (i in 0 until 3) item(Modifier.weight(1f).fillMaxHeight(), upcoming.getOrNull(i))
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DetailsRow(
-    weather: WeatherSnapshot,
-    palette: WidgetPalette,
-    textSize: androidx.compose.ui.unit.TextUnit,
-    modifier: Modifier = Modifier,
-) {
+private fun DockDay(spec: FlipHomeSpec, palette: WidgetPalette, day: DailyForecast, locale: Locale, showMinMax: Boolean) {
     val g = palette.glass
-    val c = weather.current
-    val style = shadowed(textSize, g.secondaryText, g.textShadow)
-    Row(modifier, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.detail_feels_like, c.apparentTemperatureC.roundToInt()), style = style)
-        Text(stringResource(R.string.detail_wind, c.windSpeedKmh.roundToInt()), style = style)
-        Text(stringResource(R.string.detail_humidity, c.humidityPercent), style = style)
+    WeatherHeroIcon(day.condition, isDay = true, modifier = Modifier.size(px(spec.dockIconPx)), animate = false, timeOffset = 0.35f)
+    Spacer(Modifier.width(px(spec.dockIconPx * 0.08f)))
+    Column {
+        Text(
+            day.date.dayOfWeek.getDisplayName(DateTextStyle.SHORT, locale).trimEnd('.').uppercase(locale),
+            style = shadowed(pxSp(spec.dockTextPx), g.secondaryText, g.textShadow, FontWeight.Medium),
+            maxLines = 1,
+        )
+        Text(
+            if (showMinMax) "${day.minC.roundToInt()}° / ${day.maxC.roundToInt()}°" else "${day.maxC.roundToInt()}°C",
+            style = shadowed(pxSp(spec.dockTextPx * 1.15f), g.text, g.textShadow, FontWeight.Bold, condensed = true),
+            maxLines = 1,
+            softWrap = false,
+        )
     }
-}
-
-fun WeatherCondition.labelRes(): Int = when (this) {
-    WeatherCondition.CLEAR -> R.string.condition_clear
-    WeatherCondition.PARTLY_CLOUDY -> R.string.condition_partly_cloudy
-    WeatherCondition.CLOUDY -> R.string.condition_cloudy
-    WeatherCondition.FOG -> R.string.condition_fog
-    WeatherCondition.DRIZZLE -> R.string.condition_drizzle
-    WeatherCondition.RAIN -> R.string.condition_rain
-    WeatherCondition.THUNDERSTORM -> R.string.condition_thunderstorm
-    WeatherCondition.SNOW -> R.string.condition_snow
 }

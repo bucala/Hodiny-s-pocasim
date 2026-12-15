@@ -8,64 +8,97 @@
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/clock_row"
+        android:id="@+id/clock_block"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:gravity="start"
+        android:orientation="vertical">
 
+        <LinearLayout
+            android:id="@+id/clock_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextClock
+                android:id="@+id/clock_hours"
+                style="@style/WidgetClockText"
+                android:fontFamily="@font/league_gothic"
+                android:format12Hour="HH"
+                android:format24Hour="HH" />
+
+            <!-- Dvojbodka; pri animáciách na ploche bliká (launcher ju zastaví pri zhasnutom displeji). -->
+            <ViewFlipper
+                android:id="@+id/clock_separator_blink"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:autoStart="true"
+                android:flipInterval="2147483647"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/clock_separator"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/league_gothic"
+                    android:text=":" />
+
+                <TextView
+                    android:id="@+id/clock_separator_off"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/league_gothic"
+                    android:alpha="0"
+                    android:text=":" />
+            </ViewFlipper>
+
+            <TextClock
+                android:id="@+id/clock_minutes"
+                style="@style/WidgetClockText"
+                android:fontFamily="@font/league_gothic"
+                android:format12Hour="mm"
+                android:format24Hour="mm" />
+
+            <TextClock
+                android:id="@+id/clock_ampm"
+                style="@style/WidgetShadowText"
+                android:layout_gravity="bottom"
+                android:format12Hour="a"
+                android:format24Hour="a"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/date_column"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextClock
+                    android:id="@+id/clock_day"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/league_gothic"
+                    android:format12Hour="EEEE"
+                    android:format24Hour="EEEE"
+                    android:textAllCaps="true" />
+
+                <TextClock
+                    android:id="@+id/clock_date"
+                    style="@style/WidgetClockText"
+                    android:fontFamily="@font/league_gothic"
+                    android:format12Hour="d. M."
+                    android:format24Hour="d. M." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Minúty pod hodinami (rozloženie „pod sebou"). -->
         <TextClock
-            android:id="@+id/clock_hours"
-            style="@style/WidgetClockText"
-            android:fontFamily="@font/league_gothic"
-            android:format12Hour="HH"
-            android:format24Hour="HH" />
-
-        <TextView
-            android:id="@+id/clock_separator"
-            style="@style/WidgetClockText"
-            android:fontFamily="@font/league_gothic"
-            android:text=":"
-            android:visibility="gone" />
-
-        <TextClock
-            android:id="@+id/clock_minutes"
+            android:id="@+id/clock_minutes_stacked"
             style="@style/WidgetClockText"
             android:fontFamily="@font/league_gothic"
             android:format12Hour="mm"
-            android:format24Hour="mm" />
-
-        <TextClock
-            android:id="@+id/clock_ampm"
-            style="@style/WidgetShadowText"
-            android:layout_gravity="bottom"
-            android:format12Hour="a"
-            android:format24Hour="a"
+            android:format24Hour="mm"
             android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/date_column"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextClock
-            android:id="@+id/clock_day"
-            style="@style/WidgetClockText"
-            android:fontFamily="@font/league_gothic"
-            android:format12Hour="EEEE"
-            android:format24Hour="EEEE"
-            android:textAllCaps="true" />
-
-            <TextClock
-            android:id="@+id/clock_date"
-            style="@style/WidgetClockText"
-            android:fontFamily="@font/league_gothic"
-            android:format12Hour="d. M."
-            android:format24Hour="d. M." />
-        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -78,6 +111,16 @@
         <ImageView
             android:id="@+id/weather_icon"
             style="@style/WidgetImage" />
+
+        <ViewFlipper
+            android:id="@+id/weather_anim"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:autoStart="true"
+            android:flipInterval="2147483647"
+            android:inAnimation="@anim/widget_frame_in"
+            android:outAnimation="@anim/widget_frame_out"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="wrap_content"

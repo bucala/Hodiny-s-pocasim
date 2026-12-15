@@ -44,6 +44,56 @@ fun DrawScope.drawStaticWeather(condition: WeatherCondition, isDay: Boolean) =
 
 private const val STILL_FRAME_TIME = 0.35f
 
+/**
+ * Animácia ikony na ploche: sada snímok, ktorú prehráva ViewFlipper v launcheri.
+ * Launcher snímky strieda iba kým je jeho okno viditeľné – pri zhasnutom displeji,
+ * zamknutí alebo otvorenej aplikácii sa ViewFlipper sám zastaví (žiadne budíky ani služba).
+ */
+object HomeAnimation {
+    /** Dĺžka slučky – frekvencie v [drawWeather] sa na ňu zaokrúhlia, takže je bez švu. */
+    const val LOOP_S = 6f
+    const val FRAMES = 18
+
+    /** Menej snímok už nevyzerá ako pohyb – vtedy radšej statická ikona. */
+    const val MIN_FRAMES = 8
+
+    /** Podiel pamäťového limitu bitmáp, ktorý smie zabrať animácia (zvyšok sklo, karty…). */
+    const val BUDGET_SHARE = 0.5f
+
+    /** Interval prepínania pri [frames] snímkach (slučka má vždy [LOOP_S]). */
+    fun frameMs(frames: Int): Int = (LOOP_S * 1000 / frames).toInt()
+
+    /** Koľko snímok sa zmestí do [budgetBytes] pri ikone [sizePx] (0 = bez animácie). */
+    fun framesFor(sizePx: Float, budgetBytes: Long): Int {
+        val side = sizePx * frameScale(sizePx)
+        val perFrame = side * side * 4f
+        if (perFrame <= 0f) return 0
+        val fit = (budgetBytes * BUDGET_SHARE / perFrame).toInt()
+        return if (fit < MIN_FRAMES) 0 else minOf(FRAMES, fit)
+    }
+
+    /** Strop rozmeru jednej snímky (launcher ju zväčší). 18 snímok ≈ 1,2 MB. */
+    const val MAX_FRAME_PX = 128
+
+    /** Interval blikania dvojbodky v hodinách. */
+    const val BLINK_MS = 1000
+
+    /** „Nikdy" pre statický režim (ViewFlipper beží stále, prepnutie sa však nikdy nestane). */
+    const val NEVER_MS = Int.MAX_VALUE
+
+    /** Mierka snímky, aby jej väčší rozmer nepresiahol [MAX_FRAME_PX]. */
+    fun frameScale(sizePx: Float): Float = if (sizePx <= MAX_FRAME_PX) 1f else MAX_FRAME_PX / sizePx
+}
+
+/** Snímok [frame] z [frames] slučky animovanej ikony. */
+fun DrawScope.drawWeatherLoopFrame(condition: WeatherCondition, isDay: Boolean, frame: Int, frames: Int = HomeAnimation.FRAMES) =
+    drawWeather(
+        condition,
+        isDay,
+        t = STILL_FRAME_TIME + frame * HomeAnimation.LOOP_S / frames,
+        loopPeriod = HomeAnimation.LOOP_S,
+    )
+
 private fun cardCorner(cardH: Float, density: Float) =
     (cardH * 0.12f).coerceIn(minOf(10f * density, cardH * 0.2f), 18f * density)
 

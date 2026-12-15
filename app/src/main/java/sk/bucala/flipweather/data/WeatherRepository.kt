@@ -48,14 +48,19 @@ class WeatherRepository(
     /**
      * @param force ignoruje [minRefreshIntervalMs] (manuálne obnovenie, zmena mesta).
      * @param foreground true = smieme si vyžiadať čerstvú polohu zariadenia.
+     * @param minIntervalMs dáta mladšie ako toto sa neobnovujú (pri zhasnutom displeji dlhší interval).
      */
-    suspend fun refresh(force: Boolean = false, foreground: Boolean = true): RefreshResult = refreshMutex.withLock {
+    suspend fun refresh(
+        force: Boolean = false,
+        foreground: Boolean = true,
+        minIntervalMs: Long = minRefreshIntervalMs,
+    ): RefreshResult = refreshMutex.withLock {
         val settings = store.locationSettings.first()
         val cached = store.snapshot.first()
         val location = resolveLocation(settings, foreground) ?: return@withLock RefreshResult.NoLocation
 
         if (!force && cached != null &&
-            cached.ageMs(now()) < minRefreshIntervalMs &&
+            cached.ageMs(now()) < minIntervalMs &&
             cached.location.distanceKmTo(location) < SAME_PLACE_KM
         ) {
             return@withLock RefreshResult.UpToDate

@@ -2,6 +2,16 @@ package sk.bucala.flipweather.ui.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.graphicsLayer
+import sk.bucala.flipweather.settings.DeviceMode
+import sk.bucala.flipweather.settings.ExtraVisibility
+import sk.bucala.flipweather.ui.homewidget.CellSizeDp
+import sk.bucala.flipweather.ui.homewidget.isTablet
+import sk.bucala.flipweather.ui.homewidget.previewCellDp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -73,6 +83,9 @@ import sk.bucala.flipweather.ui.widget.WeatherClockWidget
 import sk.bucala.flipweather.ui.widget.WidgetLayout
 import sk.bucala.flipweather.ui.widget.labelRes
 import java.time.LocalDate
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import java.time.LocalTime
 
 /**
@@ -103,119 +116,156 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(Color(0xFF0E1116))) {
-            // Náhľad ostáva hore, nastavenia sa posúvajú pod ním.
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .wallpaper()
-                    .statusBarsPadding()
-                    .padding(16.dp),
-            ) {
-                WeatherClockWidget(
-                    settings = settings,
-                    clockFont = font.family,
-                    clockFontWeight = font.weight,
-                    digitHeightEm = font.digitHeightEm,
-                    time = now,
-                    date = LocalDate.now(),
-                    weather = weather,
-                    secondsDemo = secondsDemo,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Section(stringResource(R.string.settings_appearance)) {
-                    Label(stringResource(R.string.settings_style))
-                    ChipRow(
-                        WidgetStyle.entries,
-                        selected = settings.style,
-                        label = {
-                            stringResource(if (it == WidgetStyle.SIMPLE) R.string.style_simple else R.string.style_flip)
-                        },
-                        onSelect = { s -> update { it.copy(style = s) } },
-                    )
-                    Label(stringResource(R.string.demo_layout))
-                    ChipRow(
-                        WidgetLayout.entries,
-                        selected = settings.layout,
-                        label = {
-                            when (it) {
-                                WidgetLayout.COMPACT -> stringResource(R.string.demo_layout_compact)
-                                WidgetLayout.STANDARD -> stringResource(R.string.demo_layout_standard)
-                                WidgetLayout.MAX_AREA -> stringResource(R.string.demo_layout_max)
-                            }
-                        },
-                        onSelect = { l -> update { it.copy(layout = l) } },
-                    )
-                    Toggle(stringResource(R.string.demo_24h), settings.use24h) { v -> update { it.copy(use24h = v) } }
+            val configuration = LocalConfiguration.current
+            val tablet = isTablet(settings.deviceMode, configuration.smallestScreenWidthDp)
+            // Široký displej (tablet na šírku): náhľad vľavo, nastavenia vpravo.
+            val twoPane = configuration.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+            val preview: @Composable (Modifier) -> Unit = { modifier ->
+                Box(
+                    modifier
+                        .wallpaper()
+                        .statusBarsPadding()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    WidgetPreview(previewCellDp(settings.layout, tablet)) {
+                        WeatherClockWidget(
+                            settings = settings,
+                            clockFont = font.family,
+                            clockFontWeight = font.weight,
+                            digitHeightEm = font.digitHeightEm,
+                            time = now,
+                            date = LocalDate.now(),
+                            weather = weather,
+                            tablet = tablet,
+                            secondsDemo = secondsDemo,
+                            canCrop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
-
-                if (settings.style == WidgetStyle.SIMPLE) {
-                    SimpleClockSettings(settings, update)
-                } else {
-                    Section(stringResource(R.string.settings_flip)) {
-                        Label(stringResource(R.string.demo_theme))
+            }
+            val settingsColumn: @Composable (Modifier) -> Unit = { modifier ->
+                Column(
+                    modifier
+                        .verticalScroll(rememberScrollState())
+                        .then(if (twoPane) Modifier.statusBarsPadding() else Modifier)
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Section(stringResource(R.string.settings_appearance)) {
+                        Label(stringResource(R.string.settings_style))
                         ChipRow(
-                            WidgetThemeMode.entries,
-                            selected = settings.theme,
+                            WidgetStyle.entries,
+                            selected = settings.style,
+                            label = {
+                                stringResource(if (it == WidgetStyle.SIMPLE) R.string.style_simple else R.string.style_flip)
+                            },
+                            onSelect = { s -> update { it.copy(style = s) } },
+                        )
+                        Label(stringResource(R.string.demo_layout))
+                        ChipRow(
+                            WidgetLayout.entries,
+                            selected = settings.layout,
                             label = {
                                 when (it) {
-                                    WidgetThemeMode.LIGHT -> stringResource(R.string.demo_theme_light)
-                                    WidgetThemeMode.DARK -> stringResource(R.string.demo_theme_dark)
-                                    WidgetThemeMode.GLASS -> stringResource(R.string.demo_theme_glass)
+                                    WidgetLayout.COMPACT -> stringResource(R.string.demo_layout_compact)
+                                    WidgetLayout.STANDARD -> stringResource(R.string.demo_layout_standard)
+                                    WidgetLayout.MAX_AREA -> stringResource(R.string.demo_layout_max)
                                 }
                             },
-                            onSelect = { t -> update { it.copy(theme = t) } },
+                            onSelect = { l -> update { it.copy(layout = l) } },
                         )
-                    }
-                }
-
-                HomeWidgetSection(settings)
-
-                Section(stringResource(R.string.settings_location)) {
-                    ChipRow(
-                        listOf(true, false),
-                        selected = liveData,
-                        label = { stringResource(if (it) R.string.data_live else R.string.data_sample) },
-                        onSelect = { liveData = it },
-                    )
-                    if (liveData) {
-                        LiveDataControls(viewModel)
-                    } else {
+                        Toggle(stringResource(R.string.demo_24h), settings.use24h) { v -> update { it.copy(use24h = v) } }
+                        Label(stringResource(R.string.settings_device))
                         ChipRow(
-                            WeatherCondition.entries,
-                            selected = sampleCondition,
-                            label = { stringResource(it.labelRes()) },
-                            onSelect = { sampleCondition = it },
+                            DeviceMode.entries,
+                            selected = settings.deviceMode,
+                            label = {
+                                when (it) {
+                                    DeviceMode.AUTO -> stringResource(R.string.device_auto)
+                                    DeviceMode.PHONE -> stringResource(R.string.device_phone)
+                                    DeviceMode.TABLET -> stringResource(R.string.device_tablet)
+                                }
+                            },
+                            onSelect = { m -> update { it.copy(deviceMode = m) } },
                         )
+                        Text(stringResource(R.string.device_hint), color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
+                    }
+
+                    ContentSettings(settings, update)
+
+                    if (settings.style == WidgetStyle.SIMPLE) {
+                        SimpleClockSettings(settings, update)
+                    } else {
+                        Section(stringResource(R.string.settings_flip)) {
+                            Label(stringResource(R.string.demo_theme))
+                            ChipRow(
+                                WidgetThemeMode.entries,
+                                selected = settings.theme,
+                                label = {
+                                    when (it) {
+                                        WidgetThemeMode.LIGHT -> stringResource(R.string.demo_theme_light)
+                                        WidgetThemeMode.DARK -> stringResource(R.string.demo_theme_dark)
+                                        WidgetThemeMode.GLASS -> stringResource(R.string.demo_theme_glass)
+                                    }
+                                },
+                                onSelect = { t -> update { it.copy(theme = t) } },
+                            )
+                        }
+                    }
+
+                    HomeWidgetSection(settings, update)
+
+                    Section(stringResource(R.string.settings_location)) {
+                        ChipRow(
+                            listOf(true, false),
+                            selected = liveData,
+                            label = { stringResource(if (it) R.string.data_live else R.string.data_sample) },
+                            onSelect = { liveData = it },
+                        )
+                        if (liveData) {
+                            LiveDataControls(viewModel)
+                        } else {
+                            ChipRow(
+                                WeatherCondition.entries,
+                                selected = sampleCondition,
+                                label = { stringResource(it.labelRes()) },
+                                onSelect = { sampleCondition = it },
+                            )
+                        }
+                    }
+
+                    UnlockAnimationSection(
+                        settings = settings,
+                        update = update,
+                        currentScene = previewScene ?: OverlayScene.of(weather.current.condition, weather.current.isDay),
+                        onPreview = { previewScene = it },
+                    )
+
+                    Section(stringResource(R.string.settings_updates)) {
+                        Label(stringResource(R.string.settings_refresh_interval))
+                        ChipRow(
+                            WidgetSettings.REFRESH_INTERVALS,
+                            selected = settings.refreshIntervalMinutes,
+                            label = { stringResource(R.string.minutes_value, it) },
+                            onSelect = { m -> update { it.copy(refreshIntervalMinutes = m) } },
+                        )
+                        Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
                     }
                 }
+            }
 
-                UnlockAnimationSection(
-                    settings = settings,
-                    update = update,
-                    currentScene = previewScene ?: OverlayScene.of(weather.current.condition, weather.current.isDay),
-                    onPreview = { previewScene = it },
-                )
-
-                Section(stringResource(R.string.settings_updates)) {
-                    Label(stringResource(R.string.settings_refresh_interval))
-                    ChipRow(
-                        WidgetSettings.REFRESH_INTERVALS,
-                        selected = settings.refreshIntervalMinutes,
-                        label = { stringResource(R.string.minutes_value, it) },
-                        onSelect = { m -> update { it.copy(refreshIntervalMinutes = m) } },
-                    )
-                    Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
+            if (twoPane) {
+                Row(Modifier.fillMaxSize()) {
+                    preview(Modifier.weight(1f).fillMaxHeight())
+                    settingsColumn(Modifier.weight(1f).fillMaxHeight())
                 }
+            } else {
+                // Náhľad ostáva hore, nastavenia sa posúvajú pod ním.
+                preview(Modifier.fillMaxWidth())
+                settingsColumn(Modifier.fillMaxSize())
             }
         }
         // Prehranie animácie odomknutia priamo v aplikácii (rovnaká scéna ako systémový overlay).
@@ -250,6 +300,7 @@ private fun SimpleClockSettings(settings: WidgetSettings, update: ((WidgetSettin
                     ClockAlignment.CENTER -> stringResource(R.string.align_center)
                     ClockAlignment.START -> stringResource(R.string.align_start)
                     ClockAlignment.START_WITH_DATE -> stringResource(R.string.align_start_date)
+                    ClockAlignment.STACKED -> stringResource(R.string.align_stacked)
                 }
             },
             onSelect = { a -> update { it.copy(alignment = a) } },
@@ -292,6 +343,69 @@ private fun SimpleClockSettings(settings: WidgetSettings, update: ((WidgetSettin
     }
 }
 
+/**
+ * Obsah widgetu: čo je pod hodinami (počasie, predpoveď, detaily), režim „iba hodiny"
+ * a veľkosť hodín. Platí pre oba štýly aj pre widget na ploche.
+ */
+@Composable
+private fun ContentSettings(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
+    Section(stringResource(R.string.settings_content)) {
+        Toggle(stringResource(R.string.content_clock_only), settings.clockOnly) { v -> update { it.copy(clockOnly = v) } }
+        if (!settings.clockOnly) {
+            VisibilityRow(stringResource(R.string.content_weather), settings.showWeather) { v -> update { it.copy(showWeather = v) } }
+            VisibilityRow(stringResource(R.string.content_forecast), settings.showForecast) { v -> update { it.copy(showForecast = v) } }
+            VisibilityRow(stringResource(R.string.content_details), settings.showDetails) { v -> update { it.copy(showDetails = v) } }
+            Text(stringResource(R.string.content_auto_hint), color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
+        }
+        Label(stringResource(R.string.settings_clock_size, (settings.clockSize * 100).toInt()))
+        Slider(
+            value = settings.clockSize,
+            onValueChange = { v -> update { it.copy(clockSize = (v * 100).toInt() / 100f) } },
+            valueRange = WidgetSettings.MIN_CLOCK_SIZE..WidgetSettings.MAX_CLOCK_SIZE,
+        )
+    }
+}
+
+@Composable
+private fun VisibilityRow(title: String, value: ExtraVisibility, onChange: (ExtraVisibility) -> Unit) {
+    Label(title)
+    ChipRow(
+        ExtraVisibility.entries,
+        selected = value,
+        label = {
+            when (it) {
+                ExtraVisibility.AUTO -> stringResource(R.string.visibility_auto)
+                ExtraVisibility.SHOW -> stringResource(R.string.visibility_show)
+                ExtraVisibility.HIDE -> stringResource(R.string.visibility_hide)
+            }
+        },
+        onSelect = onChange,
+    )
+}
+
+/**
+ * Náhľad v skutočnom pomere bunky widgetu ([cell], dp). Ak je širší ako dostupné miesto,
+ * celý sa zmenší (graphicsLayer) – rozloženie vnútri ostáva presne ako na ploche.
+ */
+@Composable
+private fun WidgetPreview(cell: CellSizeDp, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val scale = minOf(1f, maxWidth.value / cell.width)
+        Box(Modifier.size((cell.width * scale).dp, (cell.height * scale).dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .requiredSize(cell.width.dp, cell.height.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            ) { content() }
+        }
+    }
+}
+
+private const val TWO_PANE_MIN_WIDTH_DP = 700
+
 private fun ClockFont.labelRes(): Int = when (this) {
     ClockFont.LOCKSCREEN -> R.string.font_lockscreen
     ClockFont.ANTON -> R.string.font_anton
@@ -299,6 +413,11 @@ private fun ClockFont.labelRes(): Int = when (this) {
     ClockFont.LEAGUE_GOTHIC -> R.string.font_league_gothic
     ClockFont.BIG_SHOULDERS -> R.string.font_big_shoulders
     ClockFont.SYSTEM_CONDENSED -> R.string.font_system
+    ClockFont.OSWALD -> R.string.font_oswald
+    ClockFont.TEKO -> R.string.font_teko
+    ClockFont.BARLOW_CONDENSED -> R.string.font_barlow
+    ClockFont.SAIRA_CONDENSED -> R.string.font_saira
+    ClockFont.ORBITRON -> R.string.font_orbitron
     ClockFont.CUSTOM -> R.string.font_custom
 }
 
@@ -428,14 +547,20 @@ private fun LocationPermissionEffect(enabled: Boolean, onResult: (Boolean) -> Un
     }
 }
 
-/** Aktuálny čas zarovnaný na celé sekundy (karty preklopia len pri zmene zobrazenej hodnoty). */
+/**
+ * Aktuálny čas zarovnaný na celé sekundy (karty preklopia len pri zmene zobrazenej hodnoty).
+ * Tiká iba pri viditeľnom okne – pri zhasnutom displeji sa korutina úplne uspí.
+ */
 @Composable
 private fun rememberTicker() = remember { mutableStateOf(LocalTime.now()) }.also { state ->
-    LaunchedEffect(Unit) {
-        while (true) {
-            val t = LocalTime.now()
-            state.value = t.withNano(0)
-            delay(1000L - t.nano / 1_000_000L)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val t = LocalTime.now()
+                state.value = t.withNano(0)
+                delay(1000L - t.nano / 1_000_000L)
+            }
         }
     }
 }

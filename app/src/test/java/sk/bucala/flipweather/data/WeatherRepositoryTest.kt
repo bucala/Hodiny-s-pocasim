@@ -80,6 +80,18 @@ class WeatherRepositoryTest {
     }
 
     @Test
+    fun `screen-off refresh keeps data up to the longer idle age`() = runTest {
+        val store = InMemoryStore(
+            snapshot = snapshot(BRATISLAVA, fetchedAt = clock - 45 * 60_000),
+            settings = LocationSettings(mode = LocationMode.MANUAL, manual = BRATISLAVA),
+        )
+        val repository = repo(store)
+        assertEquals(RefreshResult.UpToDate, repository.refresh(foreground = false, minIntervalMs = 90 * 60_000L))
+        assertTrue(primary.requested.isEmpty())
+        assertTrue(repository.refresh(foreground = false) is RefreshResult.Updated)
+    }
+
+    @Test
     fun `stale cache or a different place triggers a fetch`() = runTest {
         val stale = InMemoryStore(
             snapshot = snapshot(BRATISLAVA, fetchedAt = clock - 31 * 60_000),

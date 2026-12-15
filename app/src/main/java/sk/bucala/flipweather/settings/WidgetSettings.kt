@@ -26,6 +26,13 @@ enum class ClockFont(val defaultWidth: Float) {
     LEAGUE_GOTHIC(1f),
     BIG_SHOULDERS(1f),
     SYSTEM_CONDENSED(1f),
+    OSWALD(1f),
+    TEKO(1f),
+    BARLOW_CONDENSED(1f),
+    SAIRA_CONDENSED(1f),
+
+    /** Technický „digitálny" vzhľad – široký, preto predvolene zúžený. */
+    ORBITRON(0.8f),
 
     /** Vlastný súbor .ttf/.otf vybraný používateľom. */
     CUSTOM(1f),
@@ -41,6 +48,33 @@ enum class ClockAlignment {
 
     /** Čas vľavo, vpravo menším písmom deň a dátum. */
     START_WITH_DATE,
+
+    /** Hodiny nad minútami (vľavo), ako veľké hodiny na zamykacej obrazovke. */
+    STACKED,
+}
+
+/** Zobrazenie doplnku pod hodinami / pod počasím. */
+enum class ExtraVisibility {
+    /** Podľa veľkosti widgetu (4×2 / 4×3 / 4×4). */
+    AUTO,
+    SHOW,
+    HIDE;
+
+    fun resolve(auto: Boolean): Boolean = when (this) {
+        AUTO -> auto
+        SHOW -> true
+        HIDE -> false
+    }
+}
+
+/** Pre aké zariadenie sa widget rozvrhuje. */
+enum class DeviceMode {
+    /** Tablet, ak má displej najkratšiu stranu aspoň 600 dp. */
+    AUTO,
+    PHONE,
+
+    /** Široký widget: hodiny vľavo, počasie a predpoveď vpravo vedľa nich. */
+    TABLET,
 }
 
 @Serializable
@@ -62,6 +96,22 @@ data class WidgetSettings(
     val refreshIntervalMinutes: Int = 30,
     /** Fullscreen animácia počasia pri odomknutí (vyžaduje povolenie „Zobrazovať cez iné aplikácie"). */
     val unlockAnimation: Boolean = false,
+    /** Aktuálne počasie pod hodinami (ikona, teplota, stav, miesto). */
+    val showWeather: ExtraVisibility = ExtraVisibility.AUTO,
+    /** Predpoveď na 3 dni. */
+    val showForecast: ExtraVisibility = ExtraVisibility.AUTO,
+    /** Pocitová teplota, vietor, vlhkosť. */
+    val showDetails: ExtraVisibility = ExtraVisibility.AUTO,
+    /** Iba hodiny – skryje všetky doplnky, hodiny vyplnia celý widget. */
+    val clockOnly: Boolean = false,
+    /** Veľkosť hodín voči najväčšej, aká sa zmestí (0.4–1.0). */
+    val clockSize: Float = 1f,
+    val deviceMode: DeviceMode = DeviceMode.AUTO,
+    /**
+     * Animácie aj vo widgete na ploche: živá ikona počasia a blikajúca dvojbodka.
+     * Beží iba kým je plocha na displeji – launcher ich pri zhasnutí sám zastaví.
+     */
+    val homeAnimation: Boolean = false,
 ) {
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)
@@ -72,6 +122,8 @@ data class WidgetSettings(
         val REFRESH_INTERVALS = listOf(15, 20, 30)
         const val MIN_FONT_WIDTH = 0.45f
         const val MAX_FONT_WIDTH = 1f
+        const val MIN_CLOCK_SIZE = 0.4f
+        const val MAX_CLOCK_SIZE = 1f
 
         private val json = Json { ignoreUnknownKeys = true }
 

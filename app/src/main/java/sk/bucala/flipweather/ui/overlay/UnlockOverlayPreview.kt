@@ -1,6 +1,7 @@
 package sk.bucala.flipweather.ui.overlay
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,10 +12,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 
 /**
  * Prehrá animáciu odomknutia raz v rámci aplikácie (tlačidlo „Vyskúšať" v nastaveniach).
  * Kreslí presne tú istú scénu ako systémový overlay, ale nepotrebuje žiadne povolenie.
+ * Ťuknutie animáciu (rovnako ako na ploche) do 0,4 s plynulo ukončí.
  */
 @Composable
 fun UnlockOverlayPreview(
@@ -24,13 +27,19 @@ fun UnlockOverlayPreview(
     duration: Float = UnlockOverlayTiming.DURATION_S,
 ) {
     var time by remember(scene) { mutableFloatStateOf(0f) }
+    var tapAt by remember(scene) { mutableFloatStateOf(-1f) }
     val finished by rememberUpdatedState(onFinished)
+    val fade = if (tapAt < 0f) 1f else UnlockOverlayTiming.tapFade(time - tapAt)
     LaunchedEffect(scene) {
         val start = withFrameNanos { it }
-        while (time < duration) {
+        while (time < duration && (tapAt < 0f || time - tapAt < UnlockOverlayTiming.TAP_FADE_S)) {
             time = withFrameNanos { (it - start) / 1_000_000_000f }
         }
         finished()
     }
-    Canvas(modifier.fillMaxSize()) { drawUnlockOverlay(scene, time, duration) }
+    Canvas(
+        modifier
+            .fillMaxSize()
+            .pointerInput(scene) { detectTapGestures { if (tapAt < 0f) tapAt = time } },
+    ) { drawUnlockOverlay(scene, time, duration, alpha = fade) }
 }

@@ -22,8 +22,58 @@ import kotlin.math.sin
  * Procedurálna „3D" grafika počasia kreslená do štvorca [size].
  * Všetko je vektorové, takže ikona sa ostro škáluje od mini ikony v docku
  * až po veľký oblak v režime Max Area. [t] = čas v sekundách.
+ *
+ * [loopPeriod] > 0 zaokrúhli všetky frekvencie tak, aby sa animácia presne opakovala
+ * každých [loopPeriod] sekúnd – pre sadu snímok widgetu na ploche (ViewFlipper).
  */
-fun DrawScope.drawWeather(condition: WeatherCondition, isDay: Boolean, t: Float) {
+fun DrawScope.drawWeather(condition: WeatherCondition, isDay: Boolean, t: Float, loopPeriod: Float = 0f) {
+    val m = Motion(t, loopPeriod)
+    drawWeather(condition, isDay, m)
+}
+
+/**
+ * Čas animácie. Bez slučky vracia pôvodné frekvencie; so slučkou ich zaokrúhli na celé
+ * násobky periódy (sínusy, rotácia lúčov aj padanie kvapiek), takže snímok t = 0 a t = perióda sú zhodné.
+ */
+private class Motion(val t: Float, val period: Float) {
+    private val looped = period > 0f
+
+    /** sin(t·ω + phase) pre uhlovú frekvenciu [omega] (rad/s). */
+    fun sin(omega: Float, phase: Float = 0f): Float = kotlin.math.sin(t * angular(omega) + phase)
+
+    /** Fáza 0–1 periodického pohybu s [rate] cyklami za sekundu (padanie, blesky). */
+    fun cycle(rate: Float, offset: Float = 0f): Float = frac(t * cycles(rate) + offset)
+
+    /**
+     * Uhol rotácie v stupňoch pri [degPerS]. V slučke sa lúče namiesto stáleho otáčania jemne
+     * pohojdávajú tam a späť (rovnaká max. rýchlosť) – lúče majú rôzne dĺžky aj fázy pulzu,
+     * takže by sa po otočení o čokoľvek menej ako 360° nezhodovali.
+     */
+    fun rotation(degPerS: Float): Float {
+        if (!looped) return t * degPerS
+        return degPerS * period / TWO_PI * kotlin.math.sin(TWO_PI * t / period)
+    }
+
+    /** Posun času (napr. druhý oblak) – v slučke ako fázový posun, nie zmena frekvencie. */
+    fun shifted(dt: Float) = Motion(t + dt, period)
+
+    private fun angular(omega: Float): Float {
+        if (!looped) return omega
+        val k = maxOf(1f, kotlin.math.round(omega * period / TWO_PI))
+        return k * TWO_PI / period
+    }
+
+    private fun cycles(rate: Float): Float {
+        if (!looped) return rate
+        return maxOf(1f, kotlin.math.round(rate * period)) / period
+    }
+
+    private companion object {
+        const val TWO_PI = (2 * PI).toFloat()
+    }
+}
+
+private fun DrawScope.drawWeather(condition: WeatherCondition, isDay: Boolean, t: Motion) {
     val s = size.minDimension
     when (condition) {
         WeatherCondition.CLEAR ->
@@ -36,7 +86,7 @@ fun DrawScope.drawWeather(condition: WeatherCondition, isDay: Boolean, t: Float)
         }
 
         WeatherCondition.CLOUDY -> {
-            drawCloud(Offset(center.x - s * 0.12f, center.y - s * 0.08f), s * 0.5f, t + 3f, CloudTone.GREY)
+            drawCloud(Offset(center.x - s * 0.12f, center.y - s * 0.08f), s * 0.5f, t.shifted(3f), CloudTone.GREY)
             drawCloud(Offset(center.x + s * 0.05f, center.y + s * 0.06f), s * 0.66f, t, CloudTone.WHITE)
         }
 
@@ -70,8 +120,8 @@ fun DrawScope.drawWeather(condition: WeatherCondition, isDay: Boolean, t: Float)
 
 // ---------------------------------------------------------------- slnko / mesiac
 
-private fun DrawScope.drawSun(c: Offset, r: Float, t: Float) {
-    val pulse = 1f + 0.06f * sin(t * 1.6f)
+private fun DrawScope.drawSun(c: Offset, r: Float, t: Motion) {
+    val pulse = 1f + 0.06f * t.sin(1.6f)
     // Žiara
     drawCircle(
         Brush.radialGradient(
@@ -83,11 +133,11 @@ private fun DrawScope.drawSun(c: Offset, r: Float, t: Float) {
         center = c,
     )
     // Pomaly rotujúce lúče s pulzujúcou dĺžkou
-    rotate(degrees = t * 8f, pivot = c) {
+    rotate(degrees = t.rotation(8f), pivot = c) {
         val rays = 12
         for (i in 0 until rays) {
             val a = (i * 2 * PI / rays).toFloat()
-            val len = r * (if (i % 2 == 0) 0.62f else 0.42f) * (1f + 0.12f * sin(t * 2.2f + i))
+            val len = r * (if (i % 2 == 0) 0.62f else 0.42f) * (1f + 0.12f * t.sin(2.2f, i.toFloat()))
             val start = Offset(c.x + cos(a) * r * 1.18f, c.y + sin(a) * r * 1.18f)
             val end = Offset(c.x + cos(a) * (r * 1.18f + len), c.y + sin(a) * (r * 1.18f + len))
             drawLine(
@@ -111,7 +161,7 @@ private fun DrawScope.drawSun(c: Offset, r: Float, t: Float) {
     )
 }
 
-private fun DrawScope.drawMoon(c: Offset, r: Float, t: Float) {
+private fun DrawScope.drawMoon(c: Offset, r: Float, t: Motion) {
     drawCircle(
         Brush.radialGradient(listOf(Color(0x55B3C7FF), Color.Transparent), center = c, radius = r * 2f),
         radius = r * 2f,
@@ -129,7 +179,7 @@ private fun DrawScope.drawMoon(c: Offset, r: Float, t: Float) {
         ),
     )
     // Jemné trblietanie hviezdy
-    val twinkle = 0.5f + 0.5f * sin(t * 2.5f)
+    val twinkle = 0.5f + 0.5f * t.sin(2.5f)
     drawCircle(Color.White.copy(alpha = 0.4f + 0.5f * twinkle), r * 0.07f, Offset(c.x + r * 1.3f, c.y + r * 0.6f))
 }
 
@@ -146,9 +196,9 @@ private enum class CloudTone(val top: Color, val bottom: Color, val shadow: Colo
  * Nakreslí jemne sa vznášajúci oblak so stredom [c] a šírkou [w].
  * Vracia jeho hranice (po posune) – z dolnej hrany padajú kvapky/vločky.
  */
-private fun DrawScope.drawCloud(c: Offset, w: Float, t: Float, tone: CloudTone): Rect {
-    val drift = Offset(sin(t * 0.45f) * w * 0.035f, sin(t * 0.7f) * w * 0.015f)
-    val breathe = 1f + 0.018f * sin(t * 0.9f)
+private fun DrawScope.drawCloud(c: Offset, w: Float, t: Motion, tone: CloudTone): Rect {
+    val drift = Offset(t.sin(0.45f) * w * 0.035f, t.sin(0.7f) * w * 0.015f)
+    val breathe = 1f + 0.018f * t.sin(0.9f)
     val h = w * 0.58f
     val origin = c + drift
     val bounds = Rect(origin.x - w / 2f, origin.y - h / 2f, origin.x + w / 2f, origin.y + h / 2f)
@@ -196,12 +246,12 @@ private fun frac(x: Float) = x - floor(x)
 /** Deterministický pseudo-náhodný šum 0..1 pre index i. */
 private fun hash(i: Int): Float = frac(sin(i * 12.9898f) * 43758.547f)
 
-private fun DrawScope.drawRain(cloud: Rect, s: Float, t: Float, drops: Int, lengthFactor: Float, speed: Float) {
+private fun DrawScope.drawRain(cloud: Rect, s: Float, t: Motion, drops: Int, lengthFactor: Float, speed: Float) {
     val fall = s * 0.36f
     val len = s * lengthFactor
     for (i in 0 until drops) {
         val x0 = cloud.left + cloud.width * (0.18f + 0.64f * (i + 0.5f) / drops) + (hash(i) - 0.5f) * s * 0.03f
-        val phase = frac(t * speed + hash(i + 31))
+        val phase = t.cycle(speed, hash(i + 31))
         val y = cloud.bottom - s * 0.03f + phase * fall
         val slant = len * 0.25f
         val alpha = (1f - phase) * 0.9f
@@ -219,12 +269,12 @@ private fun DrawScope.drawRain(cloud: Rect, s: Float, t: Float, drops: Int, leng
     }
 }
 
-private fun DrawScope.drawSnow(cloud: Rect, s: Float, t: Float) {
+private fun DrawScope.drawSnow(cloud: Rect, s: Float, t: Motion) {
     val flakes = 9
     val fall = s * 0.38f
     for (i in 0 until flakes) {
-        val phase = frac(t * 0.35f + hash(i + 7))
-        val x = cloud.left + cloud.width * (0.15f + 0.7f * hash(i + 3)) + sin(t * 1.3f + i) * s * 0.025f
+        val phase = t.cycle(0.35f, hash(i + 7))
+        val x = cloud.left + cloud.width * (0.15f + 0.7f * hash(i + 3)) + t.sin(1.3f, i.toFloat()) * s * 0.025f
         val y = cloud.bottom - s * 0.02f + phase * fall
         val r = s * (0.012f + 0.014f * hash(i + 11))
         val alpha = if (phase < 0.8f) 1f else (1f - phase) / 0.2f
@@ -240,9 +290,9 @@ private fun DrawScope.drawSnow(cloud: Rect, s: Float, t: Float) {
     }
 }
 
-private fun DrawScope.drawLightning(cloud: Rect, s: Float, t: Float) {
+private fun DrawScope.drawLightning(cloud: Rect, s: Float, t: Motion) {
     // Dva rýchle záblesky každých ~3.4 s
-    val cycle = frac(t / 3.4f)
+    val cycle = t.cycle(1f / 3.4f)
     val on = cycle < 0.035f || (cycle > 0.07f && cycle < 0.1f)
     if (!on) return
     val x = cloud.center.x - s * 0.02f
@@ -265,11 +315,11 @@ private fun DrawScope.drawLightning(cloud: Rect, s: Float, t: Float) {
     drawPath(bolt, Brush.verticalGradient(listOf(Color(0xFFFFFDE7), Color(0xFFFFD54F)), y, y + s * 0.32f))
 }
 
-private fun DrawScope.drawFogBands(s: Float, t: Float) {
+private fun DrawScope.drawFogBands(s: Float, t: Motion) {
     for (i in 0 until 3) {
         val y = center.y + s * (0.14f + i * 0.085f)
         val w = s * (0.62f - i * 0.08f)
-        val dx = sin(t * 0.5f + i * 1.7f) * s * 0.06f
+        val dx = t.sin(0.5f, i * 1.7f) * s * 0.06f
         drawRoundRect(
             Brush.horizontalGradient(
                 listOf(Color(0x00FFFFFF), Color(0xCCECEFF4), Color(0x00FFFFFF)),

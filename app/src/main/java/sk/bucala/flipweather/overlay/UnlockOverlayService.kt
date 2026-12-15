@@ -26,6 +26,7 @@ import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.MainActivity
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.ui.overlay.OverlayScene
+import sk.bucala.flipweather.work.RefreshScheduler
 
 /**
  * Počúva odomknutie zariadenia a spustí fullscreen animáciu aktuálneho počasia.
@@ -88,6 +89,7 @@ class UnlockOverlayService : Service() {
     }
 
     private fun onUnlocked() {
+        refreshIfStale()
         val now = SystemClock.elapsedRealtime()
         if (now - lastShownAt < MIN_INTERVAL_MS || window.isShowing) return
         if (!UnlockOverlay.canDrawOverlays(this)) {
@@ -100,6 +102,20 @@ class UnlockOverlayService : Service() {
             val snapshot = app.container.repository.snapshot.first() ?: return@launch
             val scene = OverlayScene.of(snapshot.current.condition, snapshot.current.isDay)
             window.show(scene) {}
+        }
+    }
+
+    /**
+     * Pri zhasnutom displeji worker sieť šetrí – po odomknutí preto zastarané počasie hneď
+     * obnovíme (WorkManager, len so sieťou). Čerstvé dáta sa nechajú tak.
+     */
+    private fun refreshIfStale() {
+        val app = application as FlipWeatherApp
+        scope.launch {
+            val snapshot = app.container.repository.snapshot.first()
+            if (snapshot == null || snapshot.ageMs(System.currentTimeMillis()) > STALE_ON_UNLOCK_MS) {
+                RefreshScheduler.refreshSoon(this@UnlockOverlayService)
+            }
         }
     }
 
@@ -146,5 +162,8 @@ class UnlockOverlayService : Service() {
 
         /** Opakované odomknutia tesne po sebe animáciu nespúšťajú znova. */
         const val MIN_INTERVAL_MS = 4_000L
+
+        /** Po odomknutí sa obnovujú dáta staršie ako 20 min. */
+        const val STALE_ON_UNLOCK_MS = 20 * 60_000L
     }
 }

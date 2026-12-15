@@ -18,7 +18,7 @@ Android modul (Kotlin + Jetpack Compose) so skeuomorfnými **preklápacími hodi
 | 2 | Flip karta s pántmi, štrbinou, 3D flip; sklenený layout s hero ikonou | ✅ |
 | 3 | Widget na ploche (App Widget): Compact 4×2 / Standard 4×3 / Max Area 4×4 podľa výšky | ✅ |
 | 4 | Fullscreen animácia počasia pri odomknutí (`ACTION_USER_PRESENT`) | ✅ |
-| 5 | Nastavenia (štýl, veľkosť, téma, font, farby, rozloženie času, poloha, interval, animácia pri odomknutí) | ✅ · ⏳ pauza animácií v aplikácii pri zhasnutom displeji, doladenie |
+| 5 | Nastavenia (štýl, veľkosť, téma, font, farby, rozloženie času, obsah widgetu, iba hodiny, telefón / tablet, poloha, interval, animácie), šetrenie batérie | ✅ |
 
 ## Štruktúra
 
@@ -34,7 +34,7 @@ app/src/main/java/sk/bucala/flipweather/
 │   ├── remote/                     # HttpFetcher, OpenMeteoClient, OpenWeatherMapClient, GeocodingClient
 │   ├── local/                      # WeatherStore (rozhranie), DataStoreWeatherStore, SnapshotCodec (JSON + verzia)
 │   └── location/                   # DeviceLocationSource, FusedDeviceLocationSource (+ Geocoder na názov mesta)
-├── settings/WidgetSettings.kt     # štýl, font, šírka, farby, rozloženie času, interval
+├── settings/WidgetSettings.kt     # štýl, font, šírka, farby, rozloženie času, obsah, telefón/tablet, animácie
 ├── work/                           # WeatherRefreshWorker, RefreshScheduler (15–30 min, iba so sieťou)
 ├── homewidget/                     # App Widget: ClockWeatherWidgetProvider, HomeWidgets (aktualizácie),
 │                                   # HomeWidgetRenderer (RemoteViews), WidgetFonts (metriky fontov)
@@ -46,12 +46,13 @@ app/src/main/java/sk/bucala/flipweather/
     ├── theme/WidgetTheme.kt        # palety Light / Dark / Glass
     ├── flipclock/                  # FlipCard (jadro split-flap karty), FlipClock
     ├── weather/                    # procedurálna animovaná grafika počasia
-    ├── homewidget/                 # HomeWidgetSpecs (rozmery widgetu, čistý Kotlin), HomeWidgetArt (bitmapy)
+    ├── homewidget/                 # HomeWidgetSpecs (rozmery widgetu, čistý Kotlin), WidgetContent (obsah,
+    │                               # telefón/tablet), HomeWidgetArt (bitmapy, snímky animácie)
     ├── overlay/                    # UnlockOverlayScene (scény slnko/mesiac/oblaky/hmla/dážď/búrka/sneh), náhľad
     └── widget/                     # WeatherClockWidget (výber štýlu), SimpleClockWeatherWidget,
-                                    # ClockWeatherWidget, ForecastDock, GlassPanel, WidgetLayout
+                                    # ClockWeatherWidget, WidgetLayout – rozmery z HomeWidgetSpecs
 app/src/main/res/layout/widget_*.xml # vygenerované: tools/generate_widget_layouts.py
-app/src/test/java/…                 # 34 JVM testov (dáta, nastavenia, rozmery widgetu, scény overlayu)
+app/src/test/java/…                 # 46 JVM testov (dáta, nastavenia, obsah a rozmery widgetu, animácie, overlay)
 ```
 
 ## Dáta a aktualizácie (fáza 1)
@@ -77,15 +78,40 @@ uloží (DataStore) a prejaví.
 - **Preklápacie karty** – pôvodný skeuomorfný dizajn so sklenenou doskou (témy Svetlá / Tmavá / Sklo).
 - **Jednoduchý** (predvolený) – bez skla a kariet. Veľký čas vo fonte v štýle zamykacej
   obrazovky, počasie priamo na tapete, čitateľnosť drží jemný tieň.
-  - **Font:** „Zamykacia obrazovka" (Anton zúžený na 58 %), Anton, Bebas Neue, League Gothic,
-    Big Shoulders, systémový úzky alebo **vlastný súbor .ttf/.otf**. Systémový font zamykacej
+  - **Font hodín:** „Zamykacia obrazovka" (Anton zúžený na 58 %), Anton, Bebas Neue, League Gothic,
+    Big Shoulders, Oswald, Teko, Barlow Condensed, Saira Extra Condensed, Orbitron (digitálny),
+    systémový úzky alebo **vlastný súbor .ttf/.otf**. Systémový font zamykacej
     obrazovky (napr. HyperOS) aplikácie nemôžu načítať – presný font sa dá pridať ako vlastný súbor.
   - **Šírka písma:** posuvník 45–100 % (zúženie cez layout, funguje s každým fontom).
   - **Farby:** samostatne pre hodiny a minúty (predvoľby + odtieň/sýtosť/jas).
-  - **Rozloženie času:** na stred · vľavo · vľavo + vpravo menším písmom deň a dátum.
+  - **Rozloženie času:** na stred · vľavo · vľavo + vpravo menším písmom deň a dátum · pod sebou
+    (hodiny nad minútami).
   - Voliteľná dvojbodka medzi hodinami a minútami.
 - Spoločné: veľkosť (4×2 / 4×3 / 4×4), 24 h formát, poloha (zariadenie / vyhľadané mesto),
   interval aktualizácie (15 / 20 / 30 min).
+
+### Obsah widgetu a iba hodiny
+
+![Doplnky pod hodinami v rôznych kombináciách](docs/screenshots/widget-content.png)
+
+V sekcii *Obsah widgetu* sa pre **Počasie**, **Predpoveď** a **Detaily** volí *Auto / Zobraziť /
+Skryť* – v ľubovoľnej veľkosti a v oboch štýloch (aj na ploche). *Auto* = podľa veľkosti
+(Kompakt: počasie, Štandard: + predpoveď, Max: + detaily). Prepínač **Iba hodiny** skryje všetko
+ostatné a hodiny vyplnia celý widget; **Veľkosť hodín** (40–100 %) zmenší iba hodiny, doplnky
+ostanú rovnako veľké.
+
+![Iba hodiny a rozloženie pod sebou](docs/screenshots/clock-only.png)
+![Preklápací štýl s rôznym obsahom](docs/screenshots/flip-content.png)
+
+### Telefón / tablet
+
+![Tablet: hodiny vľavo, počasie a predpoveď vpravo](docs/screenshots/tablet.png)
+
+*Zariadenie: Auto / Telefón / Tablet* (Auto = najkratšia strana displeja ≥ 600 dp). V režime
+tablet má drobný text väčšie minimum (12 dp) a na širokom widgete (šírka ≥ 1,4 × výška) sú
+hodiny vľavo a počasie, predpoveď a detaily v stĺpci vpravo; preklápací štýl dá predpoveď do
+docku vedľa skla. Náhľad v aplikácii má skutočný pomer bunky danej veľkosti a na širokom displeji
+(≥ 700 dp) je obrazovka rozdelená: náhľad vľavo, nastavenia vpravo.
 
 Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri `third_party/fonts/`.
 
@@ -115,8 +141,21 @@ aplikácie. Widget preberá štýl, font, farby a rozloženie času z aplikácie
   aplikácia (`HomeWidgetArt`), rozmery počíta `HomeWidgetSpecs` (pokryté testami).
 - Ťuknutie na čas otvorí budíky, inde otvorí aplikáciu.
 
-**Obmedzenia launchera (RemoteViews):** widget na ploche nemôže spúšťať vlastné animácie,
-takže preklopenie kariet a pohyb oblakov sú len v aplikácii; na ploche je statický snímok.
+**Animácie na ploche** (prepínač v sekcii *Widget na ploche*, predvolene vypnuté):
+
+![Slučka snímok animovanej ikony (18 snímok, 6 s)](docs/screenshots/home-animation-frames.png)
+
+- Ikona počasia je slučka 18 snímok (6 s) vo `ViewFlipper`-i, ktoré sa prelínajú. Frekvencie
+  pohybu sú zaokrúhlené na dĺžku slučky, takže nemá šev (overené po pixeloch).
+- Dvojbodka v hodinách (ak je zapnutá) bliká raz za sekundu.
+- Prehráva ich **launcher sám a iba kým je plocha viditeľná** – `ViewFlipper` sa zastaví, keď
+  okno launchera nie je na displeji (zhasnutý displej, zamknutie, iná aplikácia). Aplikácia pri
+  tom nebeží, nemá budíky ani službu.
+- Snímky sú v nižšom rozlíšení (max. 128 px) a ich počet sa prispôsobí pamäťovému limitu
+  launchera; ak by sa nezmestilo aspoň 8 snímok, ikona ostane statická.
+
+**Obmedzenia launchera (RemoteViews):** vlastný kód sa na ploche nespúšťa, takže preklápanie
+kariet a plynulý pohyb ako v aplikácii tam nie sú – animácia je iba prepínanie hotových snímok.
 Font sa v RemoteViews nedá nastaviť z kódu, preto má každý pribalený font vlastný layout
 (`tools/generate_widget_layouts.py`). **Vlastný súbor fontu** sa na ploche použiť nedá – widget
 vtedy použije Anton s vašou šírkou písma.
@@ -130,6 +169,10 @@ Po odomknutí telefónu prebehne cez celú obrazovku 3,4 s animácia podľa aktu
 búrka s bleskami, sneženie) a plynulo zmizne. Okno je priehľadné pre dotyky a nezoberie fokus,
 takže telefón sa dá hneď ovládať. Scéna je čistá funkcia času, kreslí sa hardvérovo akcelerovane.
 
+**Prvé ťuknutie** (napr. na ikonu aplikácie) prejde normálne do launchera a animácia do 0,4 s
+plynulo zmizne. Ťuknutie zachytí neviditeľné okno 1 × 1 px (`FLAG_WATCH_OUTSIDE_TOUCH`), ktoré
+dostane iba správu „dotyk mimo" – dotyk nijako nezdrží ani nezablokuje.
+
 - Zapína sa v nastaveniach (*Animácia pri odomknutí*), kde sa dá aj vyskúšať každá scéna.
 - Vyžaduje oprávnenie **Zobrazenie cez iné aplikácie**.
 - `ACTION_USER_PRESENT` sa od Androidu 8 nedá prijímať z manifestu, preto beží nenápadná
@@ -137,6 +180,20 @@ takže telefón sa dá hneď ovládať. Scéna je čistá funkcia času, kreslí
   kanála). Po reštarte telefónu sa spustí sama.
 - **Xiaomi / HyperOS:** povoľte aplikácii *Autoštart* a batériu nastavte na *Bez obmedzení*,
   inak systém službu po čase ukončí.
+
+## Šetrenie batérie
+
+- **Pri zhasnutom displeji nebeží nič:** animácie v aplikácii (ikony, preklápanie, tikanie času)
+  bežia iba pri viditeľnom okne (lifecycle ≥ STARTED); animácie na ploche zastaví launcher;
+  animácia pri odomknutí sa pri zhasnutí displeja hneď ukončí.
+- **Žiadne wakelocky, budíky na minúty ani polling.** Čas na ploche prekresľuje systémový
+  `TextClock`; aplikácia sa budí iba pri novom počasí a raz o polnoci (nepresný budík).
+- **Sieť šetrne:** periodická práca (WorkManager, iba so sieťou) pri zhasnutom displeji
+  nesťahuje, kým nie sú dáta staršie ako 90 min. Po odomknutí sa zastarané (> 20 min) počasie
+  obnoví hneď (ak je zapnutá animácia pri odomknutí, inak pri ďalšom behu workera alebo pri
+  otvorení aplikácie).
+- Poloha iba na úrovni mesta (`BALANCED_POWER_ACCURACY`), na pozadí len posledná známa.
+- Služba pre animáciu pri odomknutí nerobí nič okrem čakania na `USER_PRESENT` / `SCREEN_OFF`.
 
 ## Build
 

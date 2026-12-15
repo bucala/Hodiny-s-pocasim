@@ -59,6 +59,11 @@
     <string name="font_league_gothic">League Gothic</string>
     <string name="font_big_shoulders">Big Shoulders</string>
     <string name="font_system">System condensed</string>
+    <string name="font_oswald">Oswald</string>
+    <string name="font_teko">Teko</string>
+    <string name="font_barlow">Barlow Condensed</string>
+    <string name="font_saira">Saira Condensed</string>
+    <string name="font_orbitron">Orbitron (digital)</string>
     <string name="font_custom">Custom file…</string>
     <string name="font_pick_file">Pick another font file (.ttf / .otf)</string>
     <string name="font_invalid">The file could not be loaded as a font.</string>
@@ -105,4 +110,23 @@
     <string name="scene_rain">Rain</string>
     <string name="scene_storm">Thunderstorm</string>
     <string name="scene_snow">Snow</string>
+    <!-- Widget content, clock size, phone / tablet -->
+    <string name="settings_content">Widget content</string>
+    <string name="content_clock_only">Clock only</string>
+    <string name="content_weather">Weather (icon, temperature, place)</string>
+    <string name="content_forecast">3-day forecast</string>
+    <string name="content_details">Details (feels like, wind, humidity)</string>
+    <string name="content_auto_hint">Auto = based on the widget size (Compact: weather only, Standard: + forecast, Max: + details). Applies to both styles and to the home-screen widget.</string>
+    <string name="visibility_auto">Auto</string>
+    <string name="visibility_show">Show</string>
+    <string name="visibility_hide">Hide</string>
+    <string name="settings_clock_size">Clock size: %1$d%%</string>
+    <string name="align_stacked">Stacked</string>
+    <string name="settings_device">Device</string>
+    <string name="device_auto">Auto</string>
+    <string name="device_phone">Phone</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_hint">Tablet: larger text, and on a wide widget the clock sits on the left with weather and forecast on the right. Auto decides from the display (600 dp and up).</string>
+    <string name="home_animation_toggle">Animations on the home screen too</string>
+    <string name="home_animation_hint">A live weather icon and a blinking colon in the widget. The launcher only plays them while the home screen is on the display – with the screen off or in another app they stop and use nothing.</string>
 </resources>

@@ -59,6 +59,11 @@
     <string name="font_league_gothic">League Gothic</string>
     <string name="font_big_shoulders">Big Shoulders</string>
     <string name="font_system">Systémový úzky</string>
+    <string name="font_oswald">Oswald</string>
+    <string name="font_teko">Teko</string>
+    <string name="font_barlow">Barlow Condensed</string>
+    <string name="font_saira">Saira Condensed</string>
+    <string name="font_orbitron">Orbitron (digitálny)</string>
     <string name="font_custom">Vlastný súbor…</string>
     <string name="font_pick_file">Vybrať iný súbor fontu (.ttf / .otf)</string>
     <string name="font_invalid">Súbor sa nepodarilo načítať ako font.</string>
@@ -105,4 +110,23 @@
     <string name="scene_rain">Dážď</string>
     <string name="scene_storm">Búrka</string>
     <string name="scene_snow">Sneženie</string>
+    <!-- Obsah widgetu, veľkosť hodín, telefón / tablet -->
+    <string name="settings_content">Obsah widgetu</string>
+    <string name="content_clock_only">Iba hodiny</string>
+    <string name="content_weather">Počasie (ikona, teplota, miesto)</string>
+    <string name="content_forecast">Predpoveď na 3 dni</string>
+    <string name="content_details">Detaily (pocitová teplota, vietor, vlhkosť)</string>
+    <string name="content_auto_hint">Auto = podľa veľkosti widgetu (Kompakt: iba počasie, Štandard: + predpoveď, Max: + detaily). Platí pre oba štýly aj pre widget na ploche.</string>
+    <string name="visibility_auto">Auto</string>
+    <string name="visibility_show">Zobraziť</string>
+    <string name="visibility_hide">Skryť</string>
+    <string name="settings_clock_size">Veľkosť hodín: %1$d %%</string>
+    <string name="align_stacked">Pod sebou</string>
+    <string name="settings_device">Zariadenie</string>
+    <string name="device_auto">Auto</string>
+    <string name="device_phone">Telefón</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_hint">Tablet: väčšie písmo a na širokom widgete hodiny vľavo, počasie a predpoveď vpravo. Auto rozhodne podľa displeja (od 600 dp).</string>
+    <string name="home_animation_toggle">Animácie aj na ploche</string>
+    <string name="home_animation_hint">Živá ikona počasia a blikajúca dvojbodka vo widgete. Launcher ich prehráva iba kým je plocha na displeji – pri zhasnutom displeji alebo v inej aplikácii stoja a nespotrebúvajú nič.</string>
 </resources>

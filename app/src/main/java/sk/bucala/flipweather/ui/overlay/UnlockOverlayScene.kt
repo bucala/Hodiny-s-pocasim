@@ -72,6 +72,12 @@ object UnlockOverlayTiming {
     const val FADE_IN_S = 0.35f
     const val FADE_OUT_S = 0.9f
 
+    /** Po prvom ťuknutí (napr. na ikonu aplikácie) animácia plynulo zmizne za tento čas. */
+    const val TAP_FADE_S = 0.4f
+
+    /** Násobok priehľadnosti [sinceTapS] sekúnd po ťuknutí (1 → 0). */
+    fun tapFade(sinceTapS: Float): Float = 1f - smoothstep(0f, TAP_FADE_S, sinceTapS)
+
     /** Obálka priehľadnosti celej scény: rýchly nábeh, plynulý fade-out na konci. */
     fun envelope(t: Float, duration: Float = DURATION_S): Float {
         if (t <= 0f || t >= duration) return 0f
@@ -81,9 +87,17 @@ object UnlockOverlayTiming {
     }
 }
 
-/** Nakreslí jeden snímok scény v čase [t] (sekundy od odomknutia). */
-fun DrawScope.drawUnlockOverlay(scene: OverlayScene, t: Float, duration: Float = UnlockOverlayTiming.DURATION_S) {
-    val env = UnlockOverlayTiming.envelope(t, duration)
+/**
+ * Nakreslí jeden snímok scény v čase [t] (sekundy od odomknutia).
+ * [alpha] je dodatočný násobok priehľadnosti (rýchle zmiznutie po ťuknutí).
+ */
+fun DrawScope.drawUnlockOverlay(
+    scene: OverlayScene,
+    t: Float,
+    duration: Float = UnlockOverlayTiming.DURATION_S,
+    alpha: Float = 1f,
+) {
+    val env = UnlockOverlayTiming.envelope(t, duration) * alpha.coerceIn(0f, 1f)
     if (env <= 0.001f) return
     val p = (t / duration).coerceIn(0f, 1f)
     when (scene) {

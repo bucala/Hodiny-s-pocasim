@@ -49,17 +49,10 @@ object ClockFonts {
                 FontWeight.Normal,
                 runCatching { digitHeightEm(Typeface.createFromFile(custom)) }.getOrDefault(0.72f),
             )
-            font == ClockFont.BIG_SHOULDERS -> ClockFontSpec(
-                FontFamily(
-                    Font(
-                        R.font.big_shoulders_display,
-                        FontWeight.Black,
-                        variationSettings = FontVariation.Settings(FontVariation.weight(900)),
-                    ),
-                ),
-                FontWeight.Black,
-                resourceDigitHeight(context, R.font.big_shoulders_display),
-            )
+            font == ClockFont.BIG_SHOULDERS -> variable(context, R.font.big_shoulders_display, 900)
+            font == ClockFont.OSWALD -> variable(context, R.font.oswald, 700)
+            font == ClockFont.TEKO -> variable(context, R.font.teko, 600)
+            font == ClockFont.ORBITRON -> variable(context, R.font.orbitron, 800)
             font == ClockFont.SYSTEM_CONDENSED -> ClockFontSpec(
                 FlipDigitFontFamily,
                 FontWeight.Bold,
@@ -69,6 +62,8 @@ object ClockFonts {
                 val res = when (font) {
                     ClockFont.BEBAS_NEUE -> R.font.bebas_neue_regular
                     ClockFont.LEAGUE_GOTHIC -> R.font.league_gothic
+                    ClockFont.BARLOW_CONDENSED -> R.font.barlow_condensed_bold
+                    ClockFont.SAIRA_CONDENSED -> R.font.saira_extra_condensed_bold
                     // LOCKSCREEN, ANTON a CUSTOM bez súboru
                     else -> R.font.anton_regular
                 }
@@ -76,6 +71,13 @@ object ClockFonts {
             }
         }
     }
+
+    /** Variabilný font s pevnou hrúbkou (rovnakou ako v XML fonte widgetu na ploche). */
+    private fun variable(context: Context, res: Int, weight: Int): ClockFontSpec = ClockFontSpec(
+        FontFamily(Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))),
+        FontWeight(weight),
+        resourceDigitHeight(context, res),
+    )
 
     private fun resourceDigitHeight(context: Context, res: Int): Float =
         ResourcesCompat.getFont(context, res)?.let(::digitHeightEm) ?: 0.72f

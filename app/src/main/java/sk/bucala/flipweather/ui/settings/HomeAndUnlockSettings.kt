@@ -32,11 +32,18 @@ private val WarningColor = Color(0xFFFFB38A)
 
 /** Widget na ploche: pripnutie a vysvetlenie, ako sa prispôsobí veľkosti. */
 @Composable
-internal fun HomeWidgetSection(settings: WidgetSettings) {
+internal fun HomeWidgetSection(
+    settings: WidgetSettings,
+    update: ((WidgetSettings) -> WidgetSettings) -> Unit,
+) {
     val context = LocalContext.current
     val manager = remember { AppWidgetManager.getInstance(context) }
     Section(stringResource(R.string.settings_home_widget)) {
         Text(stringResource(R.string.home_widget_hint), color = HintColor)
+        Toggle(stringResource(R.string.home_animation_toggle), settings.homeAnimation) { enabled ->
+            update { it.copy(homeAnimation = enabled) }
+        }
+        Text(stringResource(R.string.home_animation_hint), color = HintColor)
         if (settings.style == WidgetStyle.SIMPLE && WidgetFonts.usesFallback(settings.clockFont)) {
             Text(stringResource(R.string.home_widget_custom_font), color = WarningColor)
         }

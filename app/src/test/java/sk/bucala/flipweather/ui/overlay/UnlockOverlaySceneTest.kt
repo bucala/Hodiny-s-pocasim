@@ -44,4 +44,19 @@ class UnlockOverlaySceneTest {
         assertTrue(stormStrikeTimes.size in 1..2)
         assertTrue(stormStrikeTimes.all { it > 0f && it < UnlockOverlayTiming.DURATION_S - UnlockOverlayTiming.FADE_OUT_S })
     }
+
+    @Test
+    fun `first tap fades the animation out within 0,4 s`() {
+        assertEquals(0.4f, UnlockOverlayTiming.TAP_FADE_S, 0f)
+        assertEquals(1f, UnlockOverlayTiming.tapFade(0f), 0f)
+        assertEquals(0f, UnlockOverlayTiming.tapFade(UnlockOverlayTiming.TAP_FADE_S), 0f)
+        var previous = 1f
+        var t = 0f
+        while (t <= UnlockOverlayTiming.TAP_FADE_S) {
+            val f = UnlockOverlayTiming.tapFade(t)
+            assertTrue(f <= previous + 1e-6f)
+            previous = f
+            t += 0.02f
+        }
+    }
 }
