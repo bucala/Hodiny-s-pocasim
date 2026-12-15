@@ -4,9 +4,13 @@ import android.app.Application
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.work.RefreshScheduler
 
 class FlipWeatherApp : Application() {
@@ -26,5 +30,18 @@ class FlipWeatherApp : Application() {
                 .distinctUntilChanged()
                 .collect { RefreshScheduler.schedulePeriodic(this@FlipWeatherApp, it.toLong()) }
         }
+        // Widget na ploche sleduje nastavenia aj počasie (debounce – posuvníky menia hodnoty rýchlo).
+        appScope.launch {
+            combine(container.settingsStore.settings, container.repository.snapshot) { s, w -> s to w }
+                .distinctUntilChanged()
+                .collectLatest {
+                    delay(WIDGET_UPDATE_DEBOUNCE_MS)
+                    HomeWidgets.updateAll(this@FlipWeatherApp)
+                }
+        }
+    }
+
+    private companion object {
+        const val WIDGET_UPDATE_DEBOUNCE_MS = 400L
     }
 }

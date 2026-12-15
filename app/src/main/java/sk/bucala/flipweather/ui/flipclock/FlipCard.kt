@@ -293,7 +293,7 @@ private fun DrawScope.drawCardHalf(
     }
 }
 
-private fun DrawScope.drawSplitGap(colors: FlipCardColors, left: Float, cardW: Float, centerY: Float) {
+internal fun DrawScope.drawSplitGap(colors: FlipCardColors, left: Float, cardW: Float, centerY: Float) {
     val gap = (size.height * 0.014f).coerceIn(1.5f, 4f)
     drawRect(colors.splitGap, topLeft = Offset(left, centerY - gap / 2f), size = Size(cardW, gap))
     drawLine(
@@ -305,7 +305,7 @@ private fun DrawScope.drawSplitGap(colors: FlipCardColors, left: Float, cardW: F
 }
 
 /** Malý kovový valček pántu centrovaný na okraji karty v úrovni štrbiny. */
-private fun DrawScope.drawHinge(colors: FlipCardColors, centerX: Float, centerY: Float, cardW: Float, cardH: Float) {
+internal fun DrawScope.drawHinge(colors: FlipCardColors, centerX: Float, centerY: Float, cardW: Float, cardH: Float) {
     val w = cardW * 0.055f
     val h = cardH * 0.17f
     val topLeft = Offset(centerX - w / 2f, centerY - h / 2f)

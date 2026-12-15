@@ -15,7 +15,7 @@
     <string name="detail_wind">Wind %1$d km/h</string>
     <string name="detail_humidity">Humidity %1$d%%</string>
 
-    <string name="demo_layout">Layout</string>
+    <string name="demo_layout">Preview size</string>
     <string name="demo_layout_compact">Compact 4×2</string>
     <string name="demo_layout_standard">Standard 4×3</string>
     <string name="demo_layout_max">Max 4×4</string>
@@ -74,4 +74,35 @@
     <string name="settings_updates">Updates</string>
     <string name="settings_refresh_interval">Refresh weather every</string>
     <string name="minutes_value">%1$d min</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_name">Clock &amp; weather</string>
+    <string name="widget_description">Lock-screen style clock or flip cards, current weather and a 3-day forecast.</string>
+    <string name="widget_no_weather">Open the app and set a location</string>
+    <string name="settings_home_widget">Home screen widget</string>
+    <string name="home_widget_hint">The widget adapts to its size: 2 rows = Compact, 3 rows = Standard, 4 rows = Max. The time is drawn by the system itself, so it stays exact even when the app is not running.</string>
+    <string name="home_widget_custom_font">The launcher cannot load a custom font file – the home screen widget uses Anton with your chosen width.</string>
+    <string name="home_widget_add">Add widget to home screen</string>
+
+    <!-- Unlock animation -->
+    <string name="settings_unlock">Unlock animation</string>
+    <string name="unlock_toggle">Fullscreen weather animation after unlock</string>
+    <string name="unlock_hint">After you unlock the phone, a 3–4 second animation of the current weather plays over the whole screen. The window lets touches through, so you can use your icons right away.</string>
+    <string name="unlock_permission_missing">The “Display over other apps” permission is missing.</string>
+    <string name="unlock_grant">Grant permission</string>
+    <string name="unlock_battery_hint">On Xiaomi / HyperOS also allow Autostart and set battery usage to “No restrictions”, otherwise the system stops the background service.</string>
+    <string name="unlock_battery">Battery settings</string>
+    <string name="unlock_try">Try a scene</string>
+    <string name="unlock_channel_name">Unlock animation</string>
+    <string name="unlock_channel_description">Silent notification of the service waiting for unlock. You can hide it.</string>
+    <string name="unlock_notification_title">Weather unlock animation is on</string>
+    <string name="unlock_notification_text">Tap for settings</string>
+    <string name="scene_sun">Sun</string>
+    <string name="scene_moon">Clear night</string>
+    <string name="scene_clouds">Clouds</string>
+    <string name="scene_fog">Fog</string>
+    <string name="scene_drizzle">Drizzle</string>
+    <string name="scene_rain">Rain</string>
+    <string name="scene_storm">Thunderstorm</string>
+    <string name="scene_snow">Snow</string>
 </resources>

@@ -66,6 +66,8 @@ import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.SearchState
 import sk.bucala.flipweather.ui.WeatherViewModel
+import sk.bucala.flipweather.ui.overlay.OverlayScene
+import sk.bucala.flipweather.ui.overlay.UnlockOverlayPreview
 import sk.bucala.flipweather.ui.theme.WidgetThemeMode
 import sk.bucala.flipweather.ui.widget.WeatherClockWidget
 import sk.bucala.flipweather.ui.widget.WidgetLayout
@@ -97,111 +99,128 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
         onPauseOrDispose { }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF0E1116))) {
-        // Náhľad ostáva hore, nastavenia sa posúvajú pod ním.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .wallpaper()
-                .statusBarsPadding()
-                .padding(16.dp),
-        ) {
-            WeatherClockWidget(
-                settings = settings,
-                clockFont = font.family,
-                clockFontWeight = font.weight,
-                digitHeightEm = font.digitHeightEm,
-                time = now,
-                date = LocalDate.now(),
-                weather = weather,
-                secondsDemo = secondsDemo,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+    var previewScene by remember { mutableStateOf<OverlayScene?>(null) }
 
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Section(stringResource(R.string.settings_appearance)) {
-                Label(stringResource(R.string.settings_style))
-                ChipRow(
-                    WidgetStyle.entries,
-                    selected = settings.style,
-                    label = {
-                        stringResource(if (it == WidgetStyle.SIMPLE) R.string.style_simple else R.string.style_flip)
-                    },
-                    onSelect = { s -> update { it.copy(style = s) } },
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF0E1116))) {
+            // Náhľad ostáva hore, nastavenia sa posúvajú pod ním.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .wallpaper()
+                    .statusBarsPadding()
+                    .padding(16.dp),
+            ) {
+                WeatherClockWidget(
+                    settings = settings,
+                    clockFont = font.family,
+                    clockFontWeight = font.weight,
+                    digitHeightEm = font.digitHeightEm,
+                    time = now,
+                    date = LocalDate.now(),
+                    weather = weather,
+                    secondsDemo = secondsDemo,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                Label(stringResource(R.string.demo_layout))
-                ChipRow(
-                    WidgetLayout.entries,
-                    selected = settings.layout,
-                    label = {
-                        when (it) {
-                            WidgetLayout.COMPACT -> stringResource(R.string.demo_layout_compact)
-                            WidgetLayout.STANDARD -> stringResource(R.string.demo_layout_standard)
-                            WidgetLayout.MAX_AREA -> stringResource(R.string.demo_layout_max)
-                        }
-                    },
-                    onSelect = { l -> update { it.copy(layout = l) } },
-                )
-                Toggle(stringResource(R.string.demo_24h), settings.use24h) { v -> update { it.copy(use24h = v) } }
             }
 
-            if (settings.style == WidgetStyle.SIMPLE) {
-                SimpleClockSettings(settings, update)
-            } else {
-                Section(stringResource(R.string.settings_flip)) {
-                    Label(stringResource(R.string.demo_theme))
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Section(stringResource(R.string.settings_appearance)) {
+                    Label(stringResource(R.string.settings_style))
                     ChipRow(
-                        WidgetThemeMode.entries,
-                        selected = settings.theme,
+                        WidgetStyle.entries,
+                        selected = settings.style,
+                        label = {
+                            stringResource(if (it == WidgetStyle.SIMPLE) R.string.style_simple else R.string.style_flip)
+                        },
+                        onSelect = { s -> update { it.copy(style = s) } },
+                    )
+                    Label(stringResource(R.string.demo_layout))
+                    ChipRow(
+                        WidgetLayout.entries,
+                        selected = settings.layout,
                         label = {
                             when (it) {
-                                WidgetThemeMode.LIGHT -> stringResource(R.string.demo_theme_light)
-                                WidgetThemeMode.DARK -> stringResource(R.string.demo_theme_dark)
-                                WidgetThemeMode.GLASS -> stringResource(R.string.demo_theme_glass)
+                                WidgetLayout.COMPACT -> stringResource(R.string.demo_layout_compact)
+                                WidgetLayout.STANDARD -> stringResource(R.string.demo_layout_standard)
+                                WidgetLayout.MAX_AREA -> stringResource(R.string.demo_layout_max)
                             }
                         },
-                        onSelect = { t -> update { it.copy(theme = t) } },
+                        onSelect = { l -> update { it.copy(layout = l) } },
                     )
+                    Toggle(stringResource(R.string.demo_24h), settings.use24h) { v -> update { it.copy(use24h = v) } }
                 }
-            }
 
-            Section(stringResource(R.string.settings_location)) {
-                ChipRow(
-                    listOf(true, false),
-                    selected = liveData,
-                    label = { stringResource(if (it) R.string.data_live else R.string.data_sample) },
-                    onSelect = { liveData = it },
-                )
-                if (liveData) {
-                    LiveDataControls(viewModel)
+                if (settings.style == WidgetStyle.SIMPLE) {
+                    SimpleClockSettings(settings, update)
                 } else {
+                    Section(stringResource(R.string.settings_flip)) {
+                        Label(stringResource(R.string.demo_theme))
+                        ChipRow(
+                            WidgetThemeMode.entries,
+                            selected = settings.theme,
+                            label = {
+                                when (it) {
+                                    WidgetThemeMode.LIGHT -> stringResource(R.string.demo_theme_light)
+                                    WidgetThemeMode.DARK -> stringResource(R.string.demo_theme_dark)
+                                    WidgetThemeMode.GLASS -> stringResource(R.string.demo_theme_glass)
+                                }
+                            },
+                            onSelect = { t -> update { it.copy(theme = t) } },
+                        )
+                    }
+                }
+
+                HomeWidgetSection(settings)
+
+                Section(stringResource(R.string.settings_location)) {
                     ChipRow(
-                        WeatherCondition.entries,
-                        selected = sampleCondition,
-                        label = { stringResource(it.labelRes()) },
-                        onSelect = { sampleCondition = it },
+                        listOf(true, false),
+                        selected = liveData,
+                        label = { stringResource(if (it) R.string.data_live else R.string.data_sample) },
+                        onSelect = { liveData = it },
                     )
+                    if (liveData) {
+                        LiveDataControls(viewModel)
+                    } else {
+                        ChipRow(
+                            WeatherCondition.entries,
+                            selected = sampleCondition,
+                            label = { stringResource(it.labelRes()) },
+                            onSelect = { sampleCondition = it },
+                        )
+                    }
+                }
+
+                UnlockAnimationSection(
+                    settings = settings,
+                    update = update,
+                    currentScene = previewScene ?: OverlayScene.of(weather.current.condition, weather.current.isDay),
+                    onPreview = { previewScene = it },
+                )
+
+                Section(stringResource(R.string.settings_updates)) {
+                    Label(stringResource(R.string.settings_refresh_interval))
+                    ChipRow(
+                        WidgetSettings.REFRESH_INTERVALS,
+                        selected = settings.refreshIntervalMinutes,
+                        label = { stringResource(R.string.minutes_value, it) },
+                        onSelect = { m -> update { it.copy(refreshIntervalMinutes = m) } },
+                    )
+                    Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
                 }
             }
-
-            Section(stringResource(R.string.settings_updates)) {
-                Label(stringResource(R.string.settings_refresh_interval))
-                ChipRow(
-                    WidgetSettings.REFRESH_INTERVALS,
-                    selected = settings.refreshIntervalMinutes,
-                    label = { stringResource(R.string.minutes_value, it) },
-                    onSelect = { m -> update { it.copy(refreshIntervalMinutes = m) } },
-                )
-                Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
-            }
+        }
+        // Prehranie animácie odomknutia priamo v aplikácii (rovnaká scéna ako systémový overlay).
+        previewScene?.let { scene ->
+            UnlockOverlayPreview(scene, onFinished = { previewScene = null })
         }
     }
 }
@@ -284,7 +303,7 @@ private fun ClockFont.labelRes(): Int = when (this) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -438,10 +457,10 @@ private fun Modifier.wallpaper() = this
     }
 
 @Composable
-private fun Label(text: String) = Text(text, color = Color.White, style = MaterialTheme.typography.titleSmall)
+internal fun Label(text: String) = Text(text, color = Color.White, style = MaterialTheme.typography.titleSmall)
 
 @Composable
-private fun <T> ChipRow(items: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> ChipRow(items: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { item ->
             FilterChip(selected = item == selected, onClick = { onSelect(item) }, label = { Text(label(item)) })
@@ -450,7 +469,7 @@ private fun <T> ChipRow(items: List<T>, selected: T, label: @Composable (T) -> S
 }
 
 @Composable
-private fun Toggle(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = Color.White, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)

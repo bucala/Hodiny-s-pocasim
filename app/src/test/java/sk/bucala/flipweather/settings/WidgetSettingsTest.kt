@@ -22,6 +22,7 @@ class WidgetSettingsTest {
             showSeparator = true,
             alignment = ClockAlignment.CENTER,
             refreshIntervalMinutes = 15,
+            unlockAnimation = true,
         )
         assertEquals(s, WidgetSettings.decode(WidgetSettings.encode(s)))
     }
@@ -33,6 +34,8 @@ class WidgetSettingsTest {
         assertEquals(ClockFont.LOCKSCREEN, d.clockFont)
         assertEquals(0.58f, d.fontWidth, 1e-6f)
         assertEquals(ClockAlignment.START_WITH_DATE, d.alignment)
+        // Animácia pri odomknutí vyžaduje povolenie → predvolene vypnutá.
+        assertEquals(false, d.unlockAnimation)
         assertEquals(WidgetSettings(), WidgetSettings.decode("{broken"))
         // Neznáme kľúče z budúcej verzie nesmú zhodiť dekódovanie.
         assertEquals(WidgetSettings(use24h = false), WidgetSettings.decode("""{"use24h":false,"futureKey":1}"""))

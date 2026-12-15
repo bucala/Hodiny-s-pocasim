@@ -15,7 +15,7 @@
     <string name="detail_wind">Vietor %1$d km/h</string>
     <string name="detail_humidity">Vlhkosť %1$d %%</string>
 
-    <string name="demo_layout">Rozloženie</string>
+    <string name="demo_layout">Veľkosť náhľadu</string>
     <string name="demo_layout_compact">Kompakt 4×2</string>
     <string name="demo_layout_standard">Štandard 4×3</string>
     <string name="demo_layout_max">Max 4×4</string>
@@ -74,4 +74,35 @@
     <string name="settings_updates">Aktualizácie</string>
     <string name="settings_refresh_interval">Aktualizovať počasie každých</string>
     <string name="minutes_value">%1$d min</string>
+
+    <!-- Widget na ploche -->
+    <string name="widget_name">Hodiny a počasie</string>
+    <string name="widget_description">Čas vo fonte zamykacej obrazovky alebo preklápacie karty, aktuálne počasie a predpoveď na 3 dni.</string>
+    <string name="widget_no_weather">Otvor aplikáciu a nastav polohu</string>
+    <string name="settings_home_widget">Widget na ploche</string>
+    <string name="home_widget_hint">Widget sa prispôsobí svojej veľkosti: 2 riadky = Kompakt, 3 riadky = Štandard, 4 riadky = Max. Čas prekresľuje priamo systém, takže ide presne aj bez spustenej aplikácie.</string>
+    <string name="home_widget_custom_font">Vlastný súbor fontu launcher načítať nevie – widget na ploche použije Anton so zvoleným zúžením.</string>
+    <string name="home_widget_add">Pridať widget na plochu</string>
+
+    <!-- Animácia pri odomknutí -->
+    <string name="settings_unlock">Animácia pri odomknutí</string>
+    <string name="unlock_toggle">Fullscreen animácia počasia po odomknutí</string>
+    <string name="unlock_hint">Po odomknutí sa na 3 – 4 sekundy cez celú obrazovku prehrá animácia aktuálneho počasia. Okno je priepustné pre dotyk, ikony pod ním sa dajú hneď ovládať.</string>
+    <string name="unlock_permission_missing">Chýba povolenie „Zobrazovať cez iné aplikácie“.</string>
+    <string name="unlock_grant">Udeliť povolenie</string>
+    <string name="unlock_battery_hint">Na Xiaomi / HyperOS povoľ aplikácii aj Automatické spúšťanie a nastav batériu na „Bez obmedzení“, inak systém službu na pozadí ukončí.</string>
+    <string name="unlock_battery">Nastavenia batérie</string>
+    <string name="unlock_try">Vyskúšať scénu</string>
+    <string name="unlock_channel_name">Animácia pri odomknutí</string>
+    <string name="unlock_channel_description">Tichá notifikácia služby, ktorá čaká na odomknutie. Môžeš ju skryť.</string>
+    <string name="unlock_notification_title">Animácia počasia pri odomknutí je zapnutá</string>
+    <string name="unlock_notification_text">Ťukni pre nastavenia</string>
+    <string name="scene_sun">Slnko</string>
+    <string name="scene_moon">Jasná noc</string>
+    <string name="scene_clouds">Oblaky</string>
+    <string name="scene_fog">Hmla</string>
+    <string name="scene_drizzle">Mrholenie</string>
+    <string name="scene_rain">Dážď</string>
+    <string name="scene_storm">Búrka</string>
+    <string name="scene_snow">Sneženie</string>
 </resources>

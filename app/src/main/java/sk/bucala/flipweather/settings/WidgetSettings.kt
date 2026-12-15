@@ -60,6 +60,8 @@ data class WidgetSettings(
     val showSeparator: Boolean = false,
     val alignment: ClockAlignment = ClockAlignment.START_WITH_DATE,
     val refreshIntervalMinutes: Int = 30,
+    /** Fullscreen animácia počasia pri odomknutí (vyžaduje povolenie „Zobrazovať cez iné aplikácie"). */
+    val unlockAnimation: Boolean = false,
 ) {
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)

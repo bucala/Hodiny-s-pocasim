@@ -16,9 +16,9 @@ Android modul (Kotlin + Jetpack Compose) so skeuomorfnými **preklápacími hodi
 |---|---|---|
 | 1 | Štruktúra, modely, Open-Meteo + OpenWeatherMap fallback, DataStore cache, WorkManager, poloha, vyhľadávanie miest | ✅ |
 | 2 | Flip karta s pántmi, štrbinou, 3D flip; sklenený layout s hero ikonou | ✅ |
-| 3 | Compact 4×2 / Standard 4×3 / Max Area 4×4 | ✅ v Compose · ⏳ napojenie na App Widget |
-| 4 | Fullscreen overlay pri odomknutí (`ACTION_USER_PRESENT`) | ⏳ |
-| 5 | Nastavenia (štýl, veľkosť, téma, font, farby, rozloženie času, poloha, interval) | ✅ · ⏳ prepínač overlayu, pauza animácií pri zhasnutom displeji |
+| 3 | Widget na ploche (App Widget): Compact 4×2 / Standard 4×3 / Max Area 4×4 podľa výšky | ✅ |
+| 4 | Fullscreen animácia počasia pri odomknutí (`ACTION_USER_PRESENT`) | ✅ |
+| 5 | Nastavenia (štýl, veľkosť, téma, font, farby, rozloženie času, poloha, interval, animácia pri odomknutí) | ✅ · ⏳ pauza animácií v aplikácii pri zhasnutom displeji, doladenie |
 
 ## Štruktúra
 
@@ -36,15 +36,22 @@ app/src/main/java/sk/bucala/flipweather/
 │   └── location/                   # DeviceLocationSource, FusedDeviceLocationSource (+ Geocoder na názov mesta)
 ├── settings/WidgetSettings.kt     # štýl, font, šírka, farby, rozloženie času, interval
 ├── work/                           # WeatherRefreshWorker, RefreshScheduler (15–30 min, iba so sieťou)
+├── homewidget/                     # App Widget: ClockWeatherWidgetProvider, HomeWidgets (aktualizácie),
+│                                   # HomeWidgetRenderer (RemoteViews), WidgetFonts (metriky fontov)
+├── overlay/                        # UnlockOverlayService (USER_PRESENT), WeatherOverlayWindow,
+│                                   # UnlockOverlay (oprávnenia), BootReceiver
 └── ui/
     ├── WeatherViewModel.kt         # stav pre obrazovku: snapshot, nastavenia, obnovenie, vyhľadávanie
     ├── settings/                   # SettingsScreen (náhľad + nastavenia), ColorPicker, ClockFonts
     ├── theme/WidgetTheme.kt        # palety Light / Dark / Glass
     ├── flipclock/                  # FlipCard (jadro split-flap karty), FlipClock
     ├── weather/                    # procedurálna animovaná grafika počasia
+    ├── homewidget/                 # HomeWidgetSpecs (rozmery widgetu, čistý Kotlin), HomeWidgetArt (bitmapy)
+    ├── overlay/                    # UnlockOverlayScene (scény slnko/mesiac/oblaky/hmla/dážď/búrka/sneh), náhľad
     └── widget/                     # WeatherClockWidget (výber štýlu), SimpleClockWeatherWidget,
                                     # ClockWeatherWidget, ForecastDock, GlassPanel, WidgetLayout
-app/src/test/java/…                 # 25 JVM testov dátovej vrstvy a nastavení (bez Androidu)
+app/src/main/res/layout/widget_*.xml # vygenerované: tools/generate_widget_layouts.py
+app/src/test/java/…                 # 34 JVM testov (dáta, nastavenia, rozmery widgetu, scény overlayu)
 ```
 
 ## Dáta a aktualizácie (fáza 1)
@@ -91,15 +98,45 @@ Pád je zrýchlený (`FastOutLinearIn`, 210 ms), dopad je pružina s prekmitom =
 Počas pádu sa dynamicky tieňuje klapka, odkrývaná horná polovica aj spodná karta (vrhnutý tieň).
 Animačné hodnoty sa čítajú iba v draw/layer fáze, takže animácia neprekresľuje kompozíciu.
 
-## Dôležité architektonické rozhodnutie (fáza 3)
+## Widget na ploche (fáza 3)
 
-Klasický **App Widget** beží cez `RemoteViews` (aj Jetpack Glance) a **nedokáže** spúšťať vlastné
-Compose/Canvas animácie pri 60 FPS ani rozmazať tapetu za sebou. Plán:
+![Widget na ploche – jednoduchý a preklápací štýl](docs/screenshots/home-widget.png)
 
-- **Launcher modul / vlastná obrazovka** – tento Compose komponent beží 1:1 so všetkými animáciami.
-- **App Widget** – `AppWidgetProvider` vyrenderuje rovnaký layout do bitmapy (statický snímok
-  s aktuálnou minútou), preklopenie minúty sa simuluje krátkou sekvenciou snímok / `ViewFlipper`
-  s animáciou; permanentná animácia oblakov je v app widgete obmedzená.
+Pridanie: dlhé podržanie plochy → Widgety → *Hodiny s počasím*, alebo tlačidlo v nastaveniach
+aplikácie. Widget preberá štýl, font, farby a rozloženie času z aplikácie.
+
+- **Veľkosť sa vyberá podľa výšky** widgetu: < 165 dp Compact (len čas + počasie),
+  < 255 dp Standard (+ 3-dňová predpoveď), inak Max Area (+ pocitová teplota, vietor, vlhkosť).
+  Od Androidu 12 launcher dostane presné rozloženie pre každú veľkosť, ktorú widget môže mať.
+- **Čas kreslí systémový `TextClock`**, takže je vždy presný na minútu bez budíkov a bez
+  prebúdzania aplikácie. Aplikácia widget prekresľuje len pri novom počasí, zmene nastavení,
+  o polnoci, pri zmene času/pásma/jazyka.
+- Karty, sklo, ikony počasia a pánty sú vopred vyrenderované bitmapy z rovnakého kódu ako
+  aplikácia (`HomeWidgetArt`), rozmery počíta `HomeWidgetSpecs` (pokryté testami).
+- Ťuknutie na čas otvorí budíky, inde otvorí aplikáciu.
+
+**Obmedzenia launchera (RemoteViews):** widget na ploche nemôže spúšťať vlastné animácie,
+takže preklopenie kariet a pohyb oblakov sú len v aplikácii; na ploche je statický snímok.
+Font sa v RemoteViews nedá nastaviť z kódu, preto má každý pribalený font vlastný layout
+(`tools/generate_widget_layouts.py`). **Vlastný súbor fontu** sa na ploche použiť nedá – widget
+vtedy použije Anton s vašou šírkou písma.
+
+## Animácia pri odomknutí (fáza 4)
+
+![Scény animácie pri odomknutí (4 snímky z priebehu)](docs/screenshots/unlock-overlay.png)
+
+Po odomknutí telefónu prebehne cez celú obrazovku 3,4 s animácia podľa aktuálneho počasia
+(slnečné lúče a odlesk, mesiac a hviezdy, rozostupujúce sa oblaky/hmla, dážď s kvapkami na skle,
+búrka s bleskami, sneženie) a plynulo zmizne. Okno je priehľadné pre dotyky a nezoberie fokus,
+takže telefón sa dá hneď ovládať. Scéna je čistá funkcia času, kreslí sa hardvérovo akcelerovane.
+
+- Zapína sa v nastaveniach (*Animácia pri odomknutí*), kde sa dá aj vyskúšať každá scéna.
+- Vyžaduje oprávnenie **Zobrazenie cez iné aplikácie**.
+- `ACTION_USER_PRESENT` sa od Androidu 8 nedá prijímať z manifestu, preto beží nenápadná
+  služba v popredí s **tichou trvalou notifikáciou** (dá sa skryť v nastaveniach notifikácií
+  kanála). Po reštarte telefónu sa spustí sama.
+- **Xiaomi / HyperOS:** povoľte aplikácii *Autoštart* a batériu nastavte na *Bez obmedzení*,
+  inak systém službu po čase ukončí.
 
 ## Build
 
@@ -111,6 +148,12 @@ Požiadavky: Android Studio (Ladybug+) alebo Android SDK 35, JDK 17.
 
 ```bash
 ./gradlew :app:testDebugUnitTest
+```
+
+Po zmene `tools/generate_widget_layouts.py` treba layouty vygenerovať znova:
+
+```bash
+python3 tools/generate_widget_layouts.py
 ```
 
 Stack: AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, minSdk 26.
