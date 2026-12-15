@@ -15,20 +15,15 @@
         android:gravity="start"
         android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/clock_row"
+        <!-- Čas (hodiny, minúty, AM/PM, deň a dátum) ako jedna bitmapa vo zvolenom fonte. -->
+        <FrameLayout
+            android:id="@+id/clock_frame"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
-            <TextClock
-                android:id="@+id/clock_hours"
-                style="@style/WidgetClockText"
-                android:fontFamily="@font/oswald_bold"
-                android:format12Hour="HH"
-                android:format24Hour="HH" />
+            <ImageView
+                android:id="@+id/clock_image"
+                style="@style/WidgetImage" />
 
             <!-- Dvojbodka; pri animáciách na ploche bliká (launcher ju zastaví pri zhasnutom displeji). -->
             <ViewFlipper
@@ -39,67 +34,16 @@
                 android:flipInterval="2147483647"
                 android:visibility="gone">
 
-                <TextView
+                <ImageView
                     android:id="@+id/clock_separator"
-                    style="@style/WidgetClockText"
-                    android:fontFamily="@font/oswald_bold"
-                    android:text=":" />
+                    style="@style/WidgetImage" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/clock_separator_off"
-                    style="@style/WidgetClockText"
-                    android:fontFamily="@font/oswald_bold"
-                    android:alpha="0"
-                    android:text=":" />
+                    style="@style/WidgetImage"
+                    android:alpha="0" />
             </ViewFlipper>
-
-            <TextClock
-                android:id="@+id/clock_minutes"
-                style="@style/WidgetClockText"
-                android:fontFamily="@font/oswald_bold"
-                android:format12Hour="mm"
-                android:format24Hour="mm" />
-
-            <TextClock
-                android:id="@+id/clock_ampm"
-                style="@style/WidgetShadowText"
-                android:layout_gravity="bottom"
-                android:format12Hour="a"
-                android:format24Hour="a"
-                android:visibility="gone" />
-
-            <LinearLayout
-                android:id="@+id/date_column"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextClock
-                    android:id="@+id/clock_day"
-                    style="@style/WidgetClockText"
-                    android:fontFamily="@font/oswald_bold"
-                    android:format12Hour="EEEE"
-                    android:format24Hour="EEEE"
-                    android:textAllCaps="true" />
-
-                <TextClock
-                    android:id="@+id/clock_date"
-                    style="@style/WidgetClockText"
-                    android:fontFamily="@font/oswald_bold"
-                    android:format12Hour="d. M."
-                    android:format24Hour="d. M." />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Minúty pod hodinami (rozloženie „pod sebou"). -->
-        <TextClock
-            android:id="@+id/clock_minutes_stacked"
-            style="@style/WidgetClockText"
-            android:fontFamily="@font/oswald_bold"
-            android:format12Hour="mm"
-            android:format24Hour="mm"
-            android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -136,10 +80,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
+                <ImageView
                     android:id="@+id/weather_temp"
-                    style="@style/WidgetClockText"
-                    android:fontFamily="@font/oswald_bold" />
+                    style="@style/WidgetImage" />
 
                 <TextView
                     android:id="@+id/weather_label"

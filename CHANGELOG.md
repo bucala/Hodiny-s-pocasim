@@ -4,6 +4,20 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.0.1] – 2026-12-15
+
+### Opravené
+- **Widget na ploche v jednoduchom štýle** používal namiesto zvoleného fontu systémové písmo
+  (launcher font pribalený v aplikácii nenačíta). Čas sa preto roztiahol cez celú šírku,
+  deň a dátum vypadli za okraj a ikona počasia nesedela s rozložením z náhľadu.
+  Čas, deň, dátum a teplota sa teraz kreslia do obrázka zvoleným fontom presne podľa náhľadu.
+- Obrázky widgetu majú presný rozmer v pixeloch, nezávisle od hustoty, ktorú používa launcher.
+
+### Zmenené
+- Na widgete na ploche funguje aj **vlastný súbor fontu** (predtým náhrada Antonom).
+- Čas jednoduchého štýlu obnovuje raz za minútu nebudiaci presný budík (v spánku nič nebeží);
+  aplikácia žiada povolenie presných budíkov (`USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM`).
+
 ## [1.0.0] – 2026-12-15
 
 Prvé verejné vydanie pod názvom **MY Clock & Weather**.
@@ -86,6 +100,7 @@ Prvé verejné vydanie pod názvom **MY Clock & Weather**.
 - Procedurálna animovaná grafika počasia, 3-dňová predpoveď v docku.
 - Témy Svetlá / Tmavá / Sklo, rozloženia Compact / Standard / Max.
 
+[1.0.1]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.1
 [1.0.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.0
 [0.5.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/c511c60
 [0.4.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/e374584

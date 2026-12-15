@@ -7,7 +7,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 
 [![Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
 [![Release APK](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml)
-![Verzia](https://img.shields.io/badge/verzia-1.0.0-ff9e6b)
+![Verzia](https://img.shields.io/badge/verzia-1.0.1-ff9e6b)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7f52ff?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.12-4285f4)
@@ -38,7 +38,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 <summary><b>Stiahnuť hotové APK</b> (odporúčané)</summary>
 
 1. Otvor [**Releases**](https://github.com/bucala/Hodiny-s-pocasim/releases) a stiahni
-   `MY-Clock-Weather-1.0.0-release.apk`.
+   `MY-Clock-Weather-1.0.1-release.apk`.
    *Vývojová verzia:* [Actions → Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
    → posledný beh → **Artifacts** → `MY-Clock-Weather-apk`.
 2. Otvor APK v telefóne a povoľ inštaláciu z tohto zdroja.
@@ -83,6 +83,7 @@ aj bez týchto nastavení.
   Big Shoulders, Oswald, Teko, Barlow Condensed, Saira Extra Condensed, Orbitron (digitálny),
   systémový úzky alebo **vlastný súbor .ttf/.otf**. Systémový font zamykacej obrazovky
   (napr. HyperOS) aplikácie načítať nemôžu – presný font sa dá pridať ako vlastný súbor.
+  Zvolený font (aj vlastný súbor) platí v aplikácii aj na widgete na ploche.
 - **Šírka písma:** 45–100 % (zúženie cez layout, funguje s každým fontom).
 - **Farby:** samostatne pre hodiny a minúty (predvoľby + odtieň / sýtosť / jas).
 - **Rozloženie času:** na stred · vľavo · vľavo + deň a dátum · pod sebou.
@@ -161,8 +162,13 @@ sequenceDiagram
 
 ![Slučka snímok animovanej ikony](docs/screenshots/home-animation-frames.png)
 
-- **Čas kreslí systémový `TextClock`** – presný na minútu bez budíkov a bez prebúdzania aplikácie.
-- Od Androidu 12 dostane launcher presné rozloženie pre každú veľkosť, ktorú widget môže mať.
+- **Jednoduchý štýl:** čas, deň, dátum a teplotu kreslí aplikácia do obrázka **zvoleným fontom**.
+  Launcher totiž font pribalený v aplikácii nenačíta a nahradil by ho systémovým písmom.
+  Čas obnovuje raz za minútu nebudiaci budík: kým displej nesvieti a zariadenie spí, nič nebeží
+  a čas sa doplní hneď po rozsvietení. Aplikácia na to potrebuje povolenie presných budíkov
+  (pri hodinách ho Android 13+ udelí automaticky).
+- **Preklápací štýl:** čas kreslí systémový `TextClock` (presný bez budíkov); od Androidu 12
+  dostane launcher presné rozloženie pre každú veľkosť, ktorú widget môže mať.
 - Ťuknutie na čas otvorí budíky, inde otvorí aplikáciu.
 - **Animácie na ploche** (predvolene vypnuté): ikona počasia je slučka 18 snímok (6 s, bez švu)
   vo `ViewFlipper`-i, dvojbodka bliká raz za sekundu. Prehráva ich **launcher, iba keď je plocha
@@ -213,12 +219,13 @@ Pád je zrýchlený (`FastOutLinearIn`, 210 ms), dopad je pružina s prekmitom. 
 | Kedy | Čo beží |
 |---|---|
 | Displej **zhasnutý** | Nič: žiadne animácie, žiadne tikanie, sieť až keď je počasie staršie ako 90 min |
-| **Zamknuté**, displej svieti | Iba systémový `TextClock` na ploche (ak je viditeľná) |
+| **Zamknuté**, displej svieti | Obnova času widgetu raz za minútu (jeden malý obrázok) |
 | **Odomknutie** | Animácia 3,4 s (ak je zapnutá), obnova počasia staršieho ako 20 min |
 | Plocha na displeji | Launcher prehráva snímky widgetu (ak sú zapnuté animácie na ploche) |
 | Aplikácia otvorená | Animácie a náhľad iba pri viditeľnom okne |
 
-- Žiadne wakelocky, budíky na minúty ani polling; jediný budík je nepresný, raz o polnoci.
+- Žiadne wakelocky ani polling. Minútový budík času (jednoduchý štýl) zariadenie nebudí,
+  polnočný budík je nepresný.
 - WorkManager iba so sieťou, s exponenciálnym opakovaním; cache sa nesťahuje znova, ak je mladšia
   ako 10 min a poloha sa nezmenila o viac ako 2 km.
 - Poloha iba na úrovni mesta (`BALANCED_POWER_ACCURACY`), na pozadí len posledná známa –
@@ -291,7 +298,7 @@ tools/build_apk.sh release
 tools/build_apk.sh debug
 ```
 
-Výsledok: `app/build/outputs/apk/<typ>/MY-Clock-Weather-1.0.0-<typ>.apk`.
+Výsledok: `app/build/outputs/apk/<typ>/MY-Clock-Weather-1.0.1-<typ>.apk`.
 Iba testy:
 
 ```bash
@@ -310,11 +317,11 @@ Iba testy:
 3. Vytvor a pushni značku – workflow *Release APK* zostaví APK a vytvorí GitHub Release:
 
 ```bash
-git tag v1.0.0
+git tag v1.0.1
 ```
 
 ```bash
-git push origin v1.0.0
+git push origin v1.0.1
 ```
 
 </details>

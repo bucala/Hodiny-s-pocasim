@@ -84,7 +84,6 @@
     <string name="widget_no_weather">Open the app and set a location</string>
     <string name="settings_home_widget">Home screen widget</string>
     <string name="home_widget_hint">The widget adapts to its size: 2 rows = Compact, 3 rows = Standard, 4 rows = Max. The time is drawn by the system itself, so it stays exact even when the app is not running.</string>
-    <string name="home_widget_custom_font">The launcher cannot load a custom font file – the home screen widget uses Anton with your chosen width.</string>
     <string name="home_widget_add">Add widget to home screen</string>
 
     <!-- Unlock animation -->
