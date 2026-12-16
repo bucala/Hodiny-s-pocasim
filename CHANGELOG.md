@@ -19,10 +19,8 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   úplné vypnutie, poloha (vpravo dole, dole v strede, vľavo dole, vpravo hore), veľkosť,
   dĺžka objavenia a zmiznutia, počet cyklov, interval (30 min – 3 h) a „Prehrať teraz".
   Pri zmene polohy alebo veľkosti (aj pri „Prehrať teraz") sa animácia ukáže v náhľade widgetu.
-- **Easter egg:** 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. Jeden ťuk otvorí budíky
-  ako predtým, len o pol sekundy neskôr. Dá sa vypnúť.
-  (Ťuk na čas teraz žiada bežné povolenie `SET_ALARM` – systémové Hodiny bez neho budíky
-  neotvorili a aplikácia spadla; ak ich otvoriť nejde, otvorí sa aplikácia.)
+- **Easter egg:** 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. Ťuky sa počítajú cez
+  broadcast, nič neprekrýva plochu, takže funguje aj rýchle klikanie. Dá sa vypnúť.
   GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
   s okrajom, oreže, zmenší a prevzorkuje snímky).
 - **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle
@@ -31,6 +29,8 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   Generuje ju `tools/generate_app_icon.py`.
 
 ### Zmenené
+- Ťuk na čas vo widgete **už neotvára budíky** (na niektorých systémoch to padalo); slúži
+  na easter egg, s vypnutým easter eggom otvorí aplikáciu ako zvyšok widgetu.
 - Predpoveď sa sťahuje podrobnejšie (Open-Meteo: 48 h po hodinách, 7 dní, UV, zrážky,
   východ/západ slnka, tlak, smer a nárazy vetra; OpenWeatherMap: 3-hodinové kroky a 5 dní).
   Staršia cache bez týchto údajov sa načíta naďalej – okno zobrazí, čo má, a doplní sa
