@@ -25,6 +25,7 @@ import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.overlay.UnlockOverlay
 import sk.bucala.flipweather.settings.FunPosition
 import sk.bucala.flipweather.settings.WidgetSettings
+import sk.bucala.flipweather.ui.homewidget.FunPreviewMode
 import sk.bucala.flipweather.ui.overlay.OverlayScene
 import kotlin.math.roundToInt
 
@@ -58,11 +59,13 @@ internal fun HomeWidgetSection(
 internal fun FunAnimationSection(
     settings: WidgetSettings,
     update: ((WidgetSettings) -> WidgetSettings) -> Unit,
+    onPreview: (FunPreviewMode) -> Unit,
 ) {
     val context = LocalContext.current
     Section(stringResource(R.string.fun_anim_section)) {
         Toggle(stringResource(R.string.fun_anim_toggle), settings.funAnimation) { enabled ->
             update { it.copy(funAnimation = enabled) }
+            if (enabled) onPreview(FunPreviewMode.PLACEMENT)
         }
         Text(stringResource(R.string.fun_anim_hint), color = HintColor)
         if (!settings.funAnimation) return@Section
@@ -70,14 +73,19 @@ internal fun FunAnimationSection(
         Label(stringResource(R.string.fun_anim_position))
         ChipRow(FunPosition.entries, settings.funPosition, { stringResource(it.labelRes()) }) { p ->
             update { it.copy(funPosition = p) }
+            onPreview(FunPreviewMode.PLACEMENT)
         }
 
         Label(stringResource(R.string.fun_anim_size, (settings.funSize * 100).roundToInt()))
         Slider(
             value = settings.funSize,
-            onValueChange = { v -> update { it.copy(funSize = (v * 100).roundToInt() / 100f) } },
+            onValueChange = { v ->
+                update { it.copy(funSize = (v * 100).roundToInt() / 100f) }
+                onPreview(FunPreviewMode.PLACEMENT)
+            },
             valueRange = WidgetSettings.MIN_FUN_SIZE..WidgetSettings.MAX_FUN_SIZE,
         )
+        Text(stringResource(R.string.fun_anim_preview_hint), color = HintColor)
 
         Label(stringResource(R.string.fun_anim_fade, settings.funFadeS))
         Slider(
@@ -100,7 +108,15 @@ internal fun FunAnimationSection(
             update { it.copy(funIntervalMin = m) }
         }
 
-        TextButton(onClick = { HomeWidgets.playFunNow(context) }) {
+        Toggle(stringResource(R.string.fun_anim_easter_egg), settings.funEasterEgg) { enabled ->
+            update { it.copy(funEasterEgg = enabled) }
+        }
+        Text(stringResource(R.string.fun_anim_easter_egg_hint), color = HintColor)
+
+        TextButton(onClick = {
+            onPreview(FunPreviewMode.FULL)
+            HomeWidgets.playFunNow(context)
+        }) {
             Text(stringResource(R.string.fun_anim_play))
         }
     }

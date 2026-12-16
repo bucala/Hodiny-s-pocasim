@@ -51,6 +51,16 @@
             android:taskAffinity="sk.bucala.flipweather.detail"
             android:theme="@style/Theme.FlipWeather.Popup" />
 
+        <!-- Ťuk na čas vo widgete s easter eggom: neviditeľné okno počíta ťuknutia (6× = GIF). -->
+        <activity
+            android:name=".ClockTapActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity="sk.bucala.flipweather.tap"
+            android:theme="@style/Theme.FlipWeather.Tap" />
+
         <!-- Fáza 3: widget na domovskej obrazovke. -->
         <receiver
             android:name=".homewidget.ClockWeatherWidgetProvider"

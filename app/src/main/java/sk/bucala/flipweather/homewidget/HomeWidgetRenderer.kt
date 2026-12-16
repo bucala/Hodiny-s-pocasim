@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
-import android.provider.AlarmClock
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.Gravity
@@ -20,6 +19,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
+import sk.bucala.flipweather.ClockTapActivity
 import sk.bucala.flipweather.MainActivity
 import sk.bucala.flipweather.WeatherDetailActivity
 import sk.bucala.flipweather.R
@@ -698,14 +698,25 @@ internal object HomeWidgetRenderer {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        /** Ťuk na čas otvorí budíky (ako systémové hodiny); ak ich nič nevie zobraziť, aplikáciu. */
+        /**
+         * Ťuk na čas otvorí budíky (ako systémové hodiny); ak ich nič nevie zobraziť, aplikáciu.
+         * So zapnutým easter eggom ide cez [ClockTapActivity], ktorá počíta ťuknutia (6× = GIF).
+         */
         fun clockIntent(): PendingIntent {
-            val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            return if (alarms.resolveActivity(context.packageManager) != null) {
-                PendingIntent.getActivity(context, REQUEST_ALARMS, alarms, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            } else {
-                appIntent()
+            if (settings.funAnimation && settings.funEasterEgg && FunFrames.count(context) > 0) {
+                return PendingIntent.getActivity(
+                    context,
+                    REQUEST_CLOCK_TAP,
+                    Intent(context, ClockTapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
             }
+            return PendingIntent.getActivity(
+                context,
+                REQUEST_ALARMS,
+                ClockTapActivity.alarmsOrApp(context),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
         }
     }
 
@@ -722,4 +733,5 @@ internal object HomeWidgetRenderer {
     private const val REQUEST_APP = 1
     private const val REQUEST_ALARMS = 2
     private const val REQUEST_WEATHER = 3
+    private const val REQUEST_CLOCK_TAP = 4
 }

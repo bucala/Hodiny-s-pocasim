@@ -154,6 +154,9 @@
     <string name="fun_anim_toggle">Show the animation on the widget</string>
     <string name="fun_anim_hint">An animated figure appears in the empty space of the widget: it fades in, plays the chosen number of loops and fades out again. It only plays while the screen is on; turning it off also cancels its alarm.</string>
     <string name="fun_anim_play">Play now on the home screen</string>
+    <string name="fun_anim_easter_egg">Easter egg: tap the time 6×</string>
+    <string name="fun_anim_easter_egg_hint">Six quick taps on the time in the widget play the animation right away. A single tap still opens alarms (half a second later).</string>
+    <string name="fun_anim_preview_hint">When you change the position or size, the animation shows in the preview above.</string>
     <string name="fun_anim_position">Position</string>
     <string name="fun_anim_size">Size: %1$d %% of the widget height</string>
     <string name="fun_anim_fade">Fade in and out: %1$.1f s</string>
