@@ -17,6 +17,9 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Ťuk na čas otvára zoznam budíkov (ACTION_SHOW_ALARMS); systémové Hodiny ho bez tohto
+         bežného (automaticky udeleného) povolenia odmietnu so SecurityException. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!-- Ťuk na čas vo widgete otvorí budíky (viditeľnosť balíčkov od Androidu 11). -->
     <queries>

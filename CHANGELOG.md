@@ -21,6 +21,8 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   Pri zmene polohy alebo veľkosti (aj pri „Prehrať teraz") sa animácia ukáže v náhľade widgetu.
 - **Easter egg:** 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. Jeden ťuk otvorí budíky
   ako predtým, len o pol sekundy neskôr. Dá sa vypnúť.
+  (Ťuk na čas teraz žiada bežné povolenie `SET_ALARM` – systémové Hodiny bez neho budíky
+  neotvorili a aplikácia spadla; ak ich otvoriť nejde, otvorí sa aplikácia.)
   GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
   s okrajom, oreže, zmenší a prevzorkuje snímky).
 - **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle
