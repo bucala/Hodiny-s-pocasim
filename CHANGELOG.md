@@ -20,6 +20,10 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   dĺžka objavenia a zmiznutia, počet cyklov, interval (30 min – 3 h) a „Prehrať teraz".
   GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
   s okrajom, oreže, zmenší a prevzorkuje snímky).
+- **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle
+  jednoduchých hodín (úzke tučné číslice Anton, hodiny biele, minúty broskyňové, tmavé teplé
+  pozadie), s jednofarebnou vrstvou pre tematické ikony Androidu 13+ a 512 px verziou pre obchody.
+  Generuje ju `tools/generate_app_icon.py`.
 
 ### Zmenené
 - Predpoveď sa sťahuje podrobnejšie (Open-Meteo: 48 h po hodinách, 7 dní, UV, zrážky,

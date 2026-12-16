@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/app_icon.png" width="112" alt="Ikona aplikácie" />
+
 # 🕒 MY Clock & Weather
 
 **Hodiny vo fonte zamykacej obrazovky alebo skeuomorfné preklápacie karty – so živým počasím,
@@ -375,6 +377,7 @@ Po zmene generátora:
 
 ```bash
 python3 tools/generate_widget_layouts.py
+python3 tools/generate_app_icon.py        # ikona aplikácie (pip install fonttools pillow)
 ```
 
 Voliteľná záloha OpenWeatherMap: do `local.properties` pridaj `owm.apiKey=...`.
