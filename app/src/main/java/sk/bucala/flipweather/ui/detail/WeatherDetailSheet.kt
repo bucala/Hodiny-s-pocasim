@@ -84,22 +84,11 @@ data class DetailLabels(
     val today: String = "Dnes",
 )
 
-/** Pozadie podľa počasia a dňa/noci – vlastná paleta aplikácie. */
-fun detailGradient(condition: WeatherCondition, isDay: Boolean): List<Color> {
-    val day = when (condition) {
-        WeatherCondition.CLEAR -> Color(0xFF1667C9) to Color(0xFF4FA3F0)
-        WeatherCondition.PARTLY_CLOUDY -> Color(0xFF2A62A8) to Color(0xFF6E9DD0)
-        WeatherCondition.CLOUDY -> Color(0xFF4B5A69) to Color(0xFF7D8C9A)
-        WeatherCondition.FOG -> Color(0xFF5D6670) to Color(0xFF959CA3)
-        WeatherCondition.DRIZZLE -> Color(0xFF3C5266) to Color(0xFF6A8196)
-        WeatherCondition.RAIN -> Color(0xFF2F4357) to Color(0xFF586F85)
-        WeatherCondition.THUNDERSTORM -> Color(0xFF4A2442) to Color(0xFF7B3D63)
-        WeatherCondition.SNOW -> Color(0xFF5A7896) to Color(0xFFA5BDD3)
-    }
-    if (isDay) return listOf(day.first, day.second)
-    fun Color.night() = Color(red * 0.42f, green * 0.45f, blue * 0.62f + 0.06f, 1f)
-    return listOf(day.first.night(), day.second.night())
-}
+/** Čierno-biele okno: čierne pozadie s jemným prechodom do grafitovej, biely text. */
+val DetailGradient: List<Color> = listOf(Color(0xFF000000), Color(0xFF1C1C1C))
+
+/** Zvýraznenie (pravdepodobnosť zrážok) – svetlosivé, aby okno ostalo čierno-biele. */
+private val DetailAccent = Color(0xFFBDBDBD)
 
 /**
  * Obsah okna s kompletným počasím: hlavička s miestom, záložky Dnes / Zajtra / 7 dní,
@@ -120,11 +109,10 @@ fun WeatherDetailSheet(
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     val current = snapshot?.current
-    val colors = detailGradient(current?.condition ?: WeatherCondition.CLOUDY, current?.isDay ?: true)
     Column(
         modifier
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(Brush.verticalGradient(colors)),
+            .background(Brush.verticalGradient(DetailGradient)),
     ) {
         // Úchyt + hlavička.
         Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
@@ -386,7 +374,7 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                         h.precipitationProbability?.takeIf { it >= 10 }?.let { p ->
                             Text(
                                 "$p %",
-                                color = Color(0xFF9BE7FF),
+                                color = DetailAccent,
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 84.dp),
@@ -449,7 +437,7 @@ private fun WeekRow(
         WeatherHeroIcon(day.condition, true, Modifier.size(40.dp), animate = false)
         Text(
             day.precipitationProbability?.takeIf { it >= 10 }?.let { "$it %" } ?: "",
-            color = Color(0xFF9BE7FF),
+            color = DetailAccent,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(44.dp),
@@ -461,7 +449,7 @@ private fun WeekRow(
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(Color.White.copy(alpha = 0.18f), cornerRadius = r)
                 drawRoundRect(
-                    Brush.horizontalGradient(listOf(Color(0xFF9BE7FF), Color(0xFFFFC857))),
+                    Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White)),
                     topLeft = Offset(size.width * from, 0f),
                     size = Size((size.width * (to - from)).coerceAtLeast(size.height), size.height),
                     cornerRadius = r,
