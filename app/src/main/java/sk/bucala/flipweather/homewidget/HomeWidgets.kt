@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import android.util.SizeF
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
 import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.FunAnimation
+import sk.bucala.flipweather.ui.homewidget.TapCounter
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -33,6 +35,9 @@ import java.util.concurrent.ConcurrentHashMap
 object HomeWidgets {
 
     const val ACTION_REFRESH = "sk.bucala.flipweather.action.REFRESH_WIDGETS"
+
+    /** Ťuk na čas vo widgete (easter egg: 6 rýchlych ťuknutí prehrá GIF). */
+    const val ACTION_CLOCK_TAP = "sk.bucala.flipweather.action.CLOCK_TAP"
     private const val TAG = "HomeWidgets"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -134,6 +139,29 @@ object HomeWidgets {
     }
 
     private const val FUN_END_MARGIN_MS = 400L
+
+    private val clockTaps = TapCounter()
+
+    /**
+     * Ťuk na čas (broadcast – nič neprekrýva plochu, takže launcher doručí aj rýchle klikanie).
+     * Šiesty rýchly ťuk prehrá GIF hneď, ak je easter egg zapnutý.
+     */
+    fun clockTapAsync(context: Context, pending: BroadcastReceiver.PendingResult) {
+        if (!clockTaps.tap(SystemClock.elapsedRealtime())) {
+            pending.finish()
+            return
+        }
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                val app = appContext as FlipWeatherApp
+                val settings = app.container.settingsStore.settings.first()
+                if (settings.funAnimation && settings.funEasterEgg) playFun(appContext, start = true, force = true)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
 
     /**
      * Nová minúta: jednoduchý dizajn dostane iba nový obrázok času (čiastočná aktualizácia).
