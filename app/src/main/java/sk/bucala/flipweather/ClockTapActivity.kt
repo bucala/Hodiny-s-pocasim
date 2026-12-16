@@ -8,7 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.AlarmClock
+import android.util.Log
 import android.view.MotionEvent
+import android.view.View
 import sk.bucala.flipweather.homewidget.HomeWidgets
 
 /**
@@ -27,17 +29,23 @@ class ClockTapActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         overridePendingTransition(0, 0)
+        // Celoplošný priehľadný view, ktorý zachytí každý ďalší ťuk (na niektorých systémoch
+        // okno bez obsahu dotyky do Activity.onTouchEvent nedoručí).
+        setContentView(
+            View(this).apply {
+                isClickable = true
+                setOnTouchListener { _, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) tap()
+                    true
+                }
+            },
+        )
         if (savedInstanceState == null) tap()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         tap()
-    }
-
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) tap()
-        return true
     }
 
     override fun onStop() {
@@ -75,8 +83,21 @@ class ClockTapActivity : Activity() {
     private fun settle() {
         val single = taps == 1
         taps = 0
-        if (single) startActivity(alarmsOrApp(this))
+        if (single) openAlarms()
         finish()
+    }
+
+    /** Budíky; ak ich systém odmietne alebo nenájde, aspoň aplikácia (nikdy pád). */
+    private fun openAlarms() {
+        val alarms = alarmsOrApp(this)
+        try {
+            startActivity(alarms)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Budíky sa nepodarilo otvoriť", e)
+            runCatching {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -85,11 +106,13 @@ class ClockTapActivity : Activity() {
     }
 
     companion object {
+        private const val TAG = "ClockTap"
+
         /** Počet ťuknutí, ktoré spustia GIF. */
         const val TAPS = 6
 
         /** Najdlhšia pauza medzi ťuknutiami jednej série (ms). */
-        const val GAP_MS = 500L
+        const val GAP_MS = 600L
 
         // V pamäti procesu: ťuky prichádzajú cez onCreate aj onNewIntent.
         private var taps = 0
