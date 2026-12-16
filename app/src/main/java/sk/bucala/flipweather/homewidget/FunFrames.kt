@@ -45,7 +45,7 @@ internal object FunFrames {
         return cache
     }
 
-    private fun ids(context: Context): List<Int> {
+    fun ids(context: Context): List<Int> {
         val array = context.resources.obtainTypedArray(R.array.fun_frames)
         return try {
             (0 until array.length()).map { array.getResourceId(it, 0) }.filter { it != 0 }

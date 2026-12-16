@@ -113,6 +113,10 @@ Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](
 za hodinu objaví animácia: za 2 s sa vynorí, odohrá 6 cyklov a za 2 s zmizne. Hrá sa iba pri
 svietiacom displeji. V sekcii *Hodinové prekvapenie (GIF)* sa dá úplne vypnúť a nastaviť
 poloha, veľkosť, dĺžka objavenia/zmiznutia, počet cyklov a interval; tlačidlo *Prehrať teraz*.
+Pri zmene polohy či veľkosti sa animácia ukáže priamo v náhľade widgetu hore.
+
+**Easter egg** – 6 rýchlych ťuknutí na čas vo widgete prehrá animáciu hneď. Jeden ťuk naďalej
+otvorí budíky (o pol sekundy neskôr, kým sa čaká na ďalšie ťuknutia). Dá sa vypnúť v tej istej sekcii.
 
 Vlastný GIF: `python3 tools/import_fun_gif.py animacia.gif` – odstráni biele pozadie spojené
 s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorkuje na 100 ms.

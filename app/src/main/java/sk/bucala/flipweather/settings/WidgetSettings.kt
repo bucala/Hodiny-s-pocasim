@@ -133,6 +133,8 @@ data class WidgetSettings(
     val funCycles: Int = 6,
     /** Ako často sa prekvapenie prehrá (minúty, zarovnané na celé hodiny). */
     val funIntervalMin: Int = 60,
+    /** Easter egg: 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. */
+    val funEasterEgg: Boolean = true,
 ) {
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)

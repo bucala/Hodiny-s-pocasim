@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import sk.bucala.flipweather.settings.DeviceMode
 import sk.bucala.flipweather.settings.ExtraVisibility
 import sk.bucala.flipweather.ui.homewidget.CellSizeDp
+import sk.bucala.flipweather.ui.homewidget.FunPreviewOverlay
+import sk.bucala.flipweather.ui.homewidget.FunPreviewRequest
 import sk.bucala.flipweather.ui.homewidget.isTablet
 import sk.bucala.flipweather.ui.homewidget.previewCellDp
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -114,6 +117,8 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
     }
 
     var previewScene by remember { mutableStateOf<OverlayScene?>(null) }
+    var funPreview by remember { mutableStateOf<FunPreviewRequest?>(null) }
+    var funPreviewSerial by remember { mutableIntStateOf(0) }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(Color(0xFF0E1116))) {
@@ -129,7 +134,8 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         .padding(16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    WidgetPreview(previewCellDp(settings.layout, tablet)) {
+                    val cell = previewCellDp(settings.layout, tablet)
+                    WidgetPreview(cell) {
                         WeatherClockWidget(
                             settings = settings,
                             clockFont = font.family,
@@ -142,6 +148,13 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                             secondsDemo = secondsDemo,
                             canCrop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                             modifier = Modifier.fillMaxSize(),
+                        )
+                        FunPreviewOverlay(
+                            settings = settings,
+                            request = funPreview,
+                            widthDp = cell.width,
+                            heightDp = cell.height,
+                            onDone = { funPreview = null },
                         )
                     }
                 }
@@ -218,7 +231,7 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                     }
 
                     HomeWidgetSection(settings, update)
-                    FunAnimationSection(settings, update)
+                    FunAnimationSection(settings, update) { mode -> funPreview = FunPreviewRequest(mode, ++funPreviewSerial) }
 
                     Section(stringResource(R.string.settings_location)) {
                         ChipRow(
