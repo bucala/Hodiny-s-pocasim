@@ -13,11 +13,13 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   s pravdepodobnosťou zrážok a dlaždice s vetrom (aj smer a nárazy), vlhkosťou, tlakom,
   UV indexom, zrážkami a východom/západom slnka. Farba pozadia sa mení podľa počasia a dňa/noci.
   Ťuk mimo okna alebo na × ho zavrie; ťuk na čas stále otvára budíky.
-- **Hodinové prekvapenie – Ferko:** raz za hodinu prejde voľným miestom widgetu vlastná
-  postavička aplikácie (oranžový účes, tyrkysové sako, okrúhle okuliare, klobúčik). Príde
-  z okraja, lúskne prstami so zábleskom, smekne klobúčik, poskočí a odkráča do diaľky.
-  Hrá sa iba pri svietiacom displeji (nebudiaci budík), trvá ~7 s; prepínač a tlačidlo
-  „Prehrať teraz na ploche" sú v nastaveniach widgetu.
+- **Hodinové prekvapenie (GIF):** vo voľnom mieste widgetu (predvolene vpravo dole) sa objaví
+  animácia z vlastného GIF-u. Za 2 s sa vynorí z priehľadnej, odohrá 6 cyklov a za 2 s zmizne.
+  Hrá sa iba pri svietiacom displeji (nebudiaci budík). Vlastná sekcia nastavení: zapnutie /
+  úplné vypnutie, poloha (vpravo dole, dole v strede, vľavo dole, vpravo hore), veľkosť,
+  dĺžka objavenia a zmiznutia, počet cyklov, interval (30 min – 3 h) a „Prehrať teraz".
+  GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
+  s okrajom, oreže, zmenší a prevzorkuje snímky).
 
 ### Zmenené
 - Predpoveď sa sťahuje podrobnejšie (Open-Meteo: 48 h po hodinách, 7 dní, UV, zrážky,

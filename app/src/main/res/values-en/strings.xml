@@ -150,7 +150,19 @@
     <string-array name="detail_compass">
         <item>N</item><item>NE</item><item>E</item><item>SE</item><item>S</item><item>SW</item><item>W</item><item>NW</item>
     </string-array>
-    <string name="fun_walker_toggle">Hourly surprise – Ferko</string>
-    <string name="fun_walker_hint">Once an hour, Ferko strolls through the empty space of the widget: he snaps his fingers, tips his hat and walks off into the distance. It only plays while the screen is on and lasts a few seconds.</string>
-    <string name="fun_walker_play">Play now on the home screen</string>
+    <string name="fun_anim_section">Hourly surprise (GIF)</string>
+    <string name="fun_anim_toggle">Show the animation on the widget</string>
+    <string name="fun_anim_hint">An animated figure appears in the empty space of the widget: it fades in, plays the chosen number of loops and fades out again. It only plays while the screen is on; turning it off also cancels its alarm.</string>
+    <string name="fun_anim_play">Play now on the home screen</string>
+    <string name="fun_anim_position">Position</string>
+    <string name="fun_anim_size">Size: %1$d %% of the widget height</string>
+    <string name="fun_anim_fade">Fade in and out: %1$.1f s</string>
+    <string name="fun_anim_cycles">Loops: %1$d</string>
+    <string name="fun_anim_interval">How often</string>
+    <string name="fun_anim_every_min">every %1$d min</string>
+    <string name="fun_anim_every_hours">every %1$d h</string>
+    <string name="fun_pos_bottom_end">Bottom right</string>
+    <string name="fun_pos_bottom_center">Bottom centre</string>
+    <string name="fun_pos_bottom_start">Bottom left</string>
+    <string name="fun_pos_top_end">Top right</string>
 </resources>

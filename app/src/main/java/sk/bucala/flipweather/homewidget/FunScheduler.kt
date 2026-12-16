@@ -6,12 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
+import sk.bucala.flipweather.ui.homewidget.FunAnimation
 
 /**
- * Budíky hodinového prekvapenia (postavička Ferko na widgete).
+ * Budíky hodinového prekvapenia (animácia zo snímok na widgete).
  *
- * - štart: nepresný budík RTC (nebudí zariadenie) na začiatok každej hodiny; ak displej
- *   nesvieti, vystúpenie sa vynechá a naplánuje sa ďalšia hodina,
+ * - štart: nepresný budík RTC (nebudí zariadenie) podľa zvoleného intervalu; ak displej
+ *   nesvieti, prehranie sa vynechá a naplánuje sa ďalšie,
  * - koniec: krátko po dohraní snímok sa widget prekreslí bez nich (žiadna slučka navyše).
  */
 object FunScheduler {
@@ -19,14 +20,11 @@ object FunScheduler {
     const val ACTION_START = "sk.bucala.flipweather.action.FUN_START"
     const val ACTION_END = "sk.bucala.flipweather.action.FUN_END"
 
-    /** Začiatok nasledujúcej celej hodiny (epoch ms). */
-    fun nextHour(nowMs: Long): Long = (nowMs / HOUR_MS + 1) * HOUR_MS
-
-    fun scheduleNextHour(context: Context, nowMs: Long = System.currentTimeMillis()) {
+    /** Ďalšie prehranie: násobok [intervalMin] od miestnej polnoci (napr. každú celú hodinu). */
+    fun scheduleNext(context: Context, intervalMin: Int, nowMs: Long = System.currentTimeMillis()) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        // Časové pásmo môže mať posun o pol hodiny → zarovnanie podľa miestneho času.
         val offset = java.util.TimeZone.getDefault().getOffset(nowMs).toLong()
-        val at = nextHour(nowMs + offset) - offset
+        val at = FunAnimation.nextSlot(nowMs, offset, intervalMin)
         alarms.setWindow(AlarmManager.RTC, at, 60_000L, intent(context, ACTION_START, REQUEST_START))
     }
 
@@ -55,7 +53,6 @@ object FunScheduler {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    private const val HOUR_MS = 3_600_000L
     private const val REQUEST_START = 8
     private const val REQUEST_END = 9
 }

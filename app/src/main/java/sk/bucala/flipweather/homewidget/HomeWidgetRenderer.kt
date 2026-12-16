@@ -18,7 +18,6 @@ import android.widget.RemoteViews
 import androidx.annotation.IdRes
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import sk.bucala.flipweather.MainActivity
@@ -32,7 +31,7 @@ import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.ClockImageLayout
 import sk.bucala.flipweather.ui.homewidget.FontMetricsEm
-import sk.bucala.flipweather.ui.homewidget.FunWalker
+import sk.bucala.flipweather.ui.homewidget.FunAnimation
 import sk.bucala.flipweather.ui.homewidget.HomeAnimation
 import sk.bucala.flipweather.ui.homewidget.HomeWidgetSpecs
 import sk.bucala.flipweather.ui.homewidget.SimpleHomeSpec
@@ -59,7 +58,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
  * Zostaví RemoteViews widgetu pre všetky veľkosti, ktoré launcher môže použiť.
@@ -205,7 +203,7 @@ internal object HomeWidgetRenderer {
         val budgetBytes: Long,
         val minTextPx: Float,
         val tablet: Boolean,
-        /** Práve prebieha hodinové prekvapenie (Ferko) → pridať jeho snímky. */
+        /** Práve prebieha hodinové prekvapenie → pridať jeho snímky. */
         val funActive: Boolean,
     ) {
         val density = Density(context.resources.displayMetrics.density)
@@ -375,7 +373,7 @@ internal object HomeWidgetRenderer {
             }
             details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx)
             rv.setOnClickPendingIntent(R.id.widget_root, appIntent())
-            rv.funWalker(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density, spec.totalHeightPx)
+            rv.funAnimation(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density)
             // Ťuk na počasie / predpoveď otvorí okno s kompletným počasím.
             rv.setOnClickPendingIntent(R.id.weather_row, weatherIntent())
             rv.setOnClickPendingIntent(R.id.forecast_row, weatherIntent())
@@ -504,7 +502,7 @@ internal object HomeWidgetRenderer {
                 }
             }
             rv.setOnClickPendingIntent(R.id.widget_root, appIntent())
-            rv.funWalker(widthPx, heightPx, spec.totalHeightPx)
+            rv.funAnimation(widthPx, heightPx)
             rv.setOnClickPendingIntent(R.id.info_right, weatherIntent())
             rv.setOnClickPendingIntent(R.id.dock, weatherIntent())
             return rv
@@ -517,7 +515,7 @@ internal object HomeWidgetRenderer {
          * vo ViewFlipperi. Launcher ju prehráva sám a iba kým je plocha viditeľná.
          */
         private fun RemoteViews.weatherIcon(sizePx: Float, condition: WeatherCondition, isDay: Boolean, top: Int = 0, right: Int = 0) {
-            val frames = if (settings.homeAnimation) HomeAnimation.framesFor(sizePx, budgetBytes) else 0
+            val frames = if (settings.homeAnimation && !funActive) HomeAnimation.framesFor(sizePx, budgetBytes) else 0
             removeAllViews(R.id.weather_anim)
             if (frames == 0) {
                 image(R.id.weather_icon, sizePx, sizePx, padTop = top, padEnd = right) { drawStaticWeather(condition, isDay) }
@@ -538,36 +536,39 @@ internal object HomeWidgetRenderer {
         }
 
         /**
-         * Hodinové prekvapenie: postavička Ferko prejde dolným voľným miestom widgetu.
-         * Každá snímka je malý sprite posunutý odsadením rámu; na konci sú prázdne snímky,
-         * aby sa slučka ViewFlipperu nezopakovala, kým príde koncová aktualizácia.
+         * Hodinové prekvapenie: animácia zo snímok v dolnom voľnom mieste widgetu. Každý krok
+         * ViewFlipperu odkazuje na zdieľanú bitmapu snímky a má vlastnú priehľadnosť (objavenie
+         * a miznutie); na konci sú prázdne kroky, kým príde koncová aktualizácia.
          */
-        private fun RemoteViews.funWalker(widthPx: Float, heightPx: Float, contentHeightPx: Float) {
+        private fun RemoteViews.funAnimation(widthPx: Float, heightPx: Float) {
             removeAllViews(R.id.fun_anim)
-            if (!funActive) {
+            val count = if (funActive && settings.funAnimation) FunFrames.count(context) else 0
+            if (count == 0) {
                 setInt(R.id.fun_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
                 setViewVisibility(R.id.fun_anim, View.GONE)
                 return
             }
-            val bandH = FunWalker.band(heightPx, contentHeightPx, minPx = 64f * density.density).height
-            val spriteW = bandH * FunWalker.SPRITE_ASPECT
-            // Najviac ~20 % pamäťového limitu launchera (ikona počasia a sklo majú prednosť).
-            val fullBytes = spriteW * bandH * 4f * FunWalker.FRAMES
-            val scale = sqrt((budgetBytes * 0.2f / fullBytes).coerceAtMost(1f)).coerceIn(0.35f, 1f)
-            for (i in 0 until FunWalker.FRAMES) {
-                val pose = FunWalker.pose(i / (FunWalker.FRAMES - 1f))
-                val wanted = pose.x * widthPx - spriteW / 2
-                val left = wanted.coerceIn(0f, (widthPx - spriteW).coerceAtLeast(0f))
+            val edge = widthPx * HomeWidgetSpecs.EDGE_FRACTION
+            val place = FunAnimation.placement(widthPx, heightPx, FunFrames.aspect(context), settings.funPosition, settings.funSize, edge)
+            // Snímky zaberú najviac ~55 % pamäťového limitu launchera (ikona počasia je počas
+            // prekvapenia statická); väčšie sa zmenšia a ImageView ich roztiahne.
+            val fullBytes = place.width * place.height * 4f * count
+            val scale = kotlin.math.sqrt((budgetBytes * 0.55f / fullBytes).coerceAtMost(1f))
+            val bitmaps = FunFrames.load(context, (place.height * scale).roundToInt())
+            val frameMs = FunFrames.frameMs(context)
+            val steps = FunAnimation.steps(bitmaps.size, frameMs, (settings.funFadeS * 1000).roundToInt(), settings.funCycles)
+            val left = place.left.roundToInt().coerceAtLeast(0)
+            val top = place.top.roundToInt().coerceAtLeast(0)
+            for (step in steps) {
                 val frame = RemoteViews(context.packageName, R.layout.widget_fun_frame)
-                // Pri vstupe/odchode za okraj sa postavička posunie v rámci spritu (inak by ju rám zmenšil).
-                frame.image(R.id.fun_sprite, spriteW, bandH, scale) {
-                    translate(left = (wanted - left) * scale) { with(FunWalker) { drawFunWalker(pose) } }
-                }
-                frame.setViewPadding(R.id.fun_holder, left.roundToInt(), 0, 0, 0)
+                frame.setImageViewBitmap(R.id.fun_sprite, bitmaps[step.frame])
+                frame.exactSize(R.id.fun_sprite, place.width, place.height)
+                frame.setInt(R.id.fun_sprite, "setImageAlpha", step.alpha)
+                frame.setViewPadding(R.id.fun_holder, left, top, 0, 0)
                 addView(R.id.fun_anim, frame)
             }
-            repeat(FunWalker.TAIL_FRAMES) { addView(R.id.fun_anim, RemoteViews(context.packageName, R.layout.widget_fun_frame)) }
-            setInt(R.id.fun_anim, "setFlipInterval", FunWalker.frameMs())
+            repeat(FunAnimation.TAIL_STEPS) { addView(R.id.fun_anim, RemoteViews(context.packageName, R.layout.widget_fun_frame)) }
+            setInt(R.id.fun_anim, "setFlipInterval", frameMs)
             setDisplayedChild(R.id.fun_anim, 0)
             setViewVisibility(R.id.fun_anim, View.VISIBLE)
         }

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,8 +23,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.overlay.UnlockOverlay
+import sk.bucala.flipweather.settings.FunPosition
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.ui.overlay.OverlayScene
+import kotlin.math.roundToInt
 
 private val HintColor = Color(0xB3FFFFFF)
 private val WarningColor = Color(0xFFFFB38A)
@@ -42,21 +45,77 @@ internal fun HomeWidgetSection(
             update { it.copy(homeAnimation = enabled) }
         }
         Text(stringResource(R.string.home_animation_hint), color = HintColor)
-        Toggle(stringResource(R.string.fun_walker_toggle), settings.funWalker) { enabled ->
-            update { it.copy(funWalker = enabled) }
-        }
-        Text(stringResource(R.string.fun_walker_hint), color = HintColor)
-        if (settings.funWalker) {
-            TextButton(onClick = { HomeWidgets.playFunNow(context) }) {
-                Text(stringResource(R.string.fun_walker_play))
-            }
-        }
         if (manager.isRequestPinAppWidgetSupported) {
             TextButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
                 Text(stringResource(R.string.home_widget_add))
             }
         }
     }
+}
+
+/** Hodinové prekvapenie (GIF na widgete): zapnutie, poloha, veľkosť, priebeh a interval. */
+@Composable
+internal fun FunAnimationSection(
+    settings: WidgetSettings,
+    update: ((WidgetSettings) -> WidgetSettings) -> Unit,
+) {
+    val context = LocalContext.current
+    Section(stringResource(R.string.fun_anim_section)) {
+        Toggle(stringResource(R.string.fun_anim_toggle), settings.funAnimation) { enabled ->
+            update { it.copy(funAnimation = enabled) }
+        }
+        Text(stringResource(R.string.fun_anim_hint), color = HintColor)
+        if (!settings.funAnimation) return@Section
+
+        Label(stringResource(R.string.fun_anim_position))
+        ChipRow(FunPosition.entries, settings.funPosition, { stringResource(it.labelRes()) }) { p ->
+            update { it.copy(funPosition = p) }
+        }
+
+        Label(stringResource(R.string.fun_anim_size, (settings.funSize * 100).roundToInt()))
+        Slider(
+            value = settings.funSize,
+            onValueChange = { v -> update { it.copy(funSize = (v * 100).roundToInt() / 100f) } },
+            valueRange = WidgetSettings.MIN_FUN_SIZE..WidgetSettings.MAX_FUN_SIZE,
+        )
+
+        Label(stringResource(R.string.fun_anim_fade, settings.funFadeS))
+        Slider(
+            value = settings.funFadeS,
+            onValueChange = { v -> update { it.copy(funFadeS = (v * 2).roundToInt() / 2f) } },
+            valueRange = WidgetSettings.MIN_FUN_FADE_S..WidgetSettings.MAX_FUN_FADE_S,
+            steps = ((WidgetSettings.MAX_FUN_FADE_S - WidgetSettings.MIN_FUN_FADE_S) * 2).roundToInt() - 1,
+        )
+
+        Label(stringResource(R.string.fun_anim_cycles, settings.funCycles))
+        Slider(
+            value = settings.funCycles.toFloat(),
+            onValueChange = { v -> update { it.copy(funCycles = v.roundToInt()) } },
+            valueRange = WidgetSettings.MIN_FUN_CYCLES.toFloat()..WidgetSettings.MAX_FUN_CYCLES.toFloat(),
+            steps = WidgetSettings.MAX_FUN_CYCLES - WidgetSettings.MIN_FUN_CYCLES - 1,
+        )
+
+        Label(stringResource(R.string.fun_anim_interval))
+        ChipRow(WidgetSettings.FUN_INTERVALS, settings.funIntervalMin, { intervalLabel(it) }) { m ->
+            update { it.copy(funIntervalMin = m) }
+        }
+
+        TextButton(onClick = { HomeWidgets.playFunNow(context) }) {
+            Text(stringResource(R.string.fun_anim_play))
+        }
+    }
+}
+
+@Composable
+private fun intervalLabel(minutes: Int): String =
+    if (minutes < 60) stringResource(R.string.fun_anim_every_min, minutes)
+    else stringResource(R.string.fun_anim_every_hours, minutes / 60)
+
+private fun FunPosition.labelRes(): Int = when (this) {
+    FunPosition.BOTTOM_END -> R.string.fun_pos_bottom_end
+    FunPosition.BOTTOM_CENTER -> R.string.fun_pos_bottom_center
+    FunPosition.BOTTOM_START -> R.string.fun_pos_bottom_start
+    FunPosition.TOP_END -> R.string.fun_pos_top_end
 }
 
 /**

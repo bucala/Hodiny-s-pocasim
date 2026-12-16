@@ -152,7 +152,19 @@
     <string-array name="detail_compass">
         <item>S</item><item>SV</item><item>V</item><item>JV</item><item>J</item><item>JZ</item><item>Z</item><item>SZ</item>
     </string-array>
-    <string name="fun_walker_toggle">Hodinové prekvapenie – Ferko</string>
-    <string name="fun_walker_hint">Raz za hodinu prejde voľným miestom widgetu postavička Ferko: lúskne prstami, smekne klobúčik a odkráča do diaľky. Hrá sa iba pri zapnutom displeji a trvá pár sekúnd.</string>
-    <string name="fun_walker_play">Prehrať teraz na ploche</string>
+    <string name="fun_anim_section">Hodinové prekvapenie (GIF)</string>
+    <string name="fun_anim_toggle">Zapnúť animáciu na widgete</string>
+    <string name="fun_anim_hint">Vo voľnom mieste widgetu sa objaví animovaná postava: vynorí sa z priehľadnej, odohrá zvolený počet cyklov a znovu zmizne. Hrá sa iba pri zapnutom displeji; vypnutím sa úplne zruší aj budík.</string>
+    <string name="fun_anim_play">Prehrať teraz na ploche</string>
+    <string name="fun_anim_position">Poloha</string>
+    <string name="fun_anim_size">Veľkosť: %1$d %% výšky widgetu</string>
+    <string name="fun_anim_fade">Objavenie a zmiznutie: %1$.1f s</string>
+    <string name="fun_anim_cycles">Počet cyklov: %1$d</string>
+    <string name="fun_anim_interval">Ako často</string>
+    <string name="fun_anim_every_min">každých %1$d min</string>
+    <string name="fun_anim_every_hours">každé %1$d h</string>
+    <string name="fun_pos_bottom_end">Vpravo dole</string>
+    <string name="fun_pos_bottom_center">Dole v strede</string>
+    <string name="fun_pos_bottom_start">Vľavo dole</string>
+    <string name="fun_pos_top_end">Vpravo hore</string>
 </resources>

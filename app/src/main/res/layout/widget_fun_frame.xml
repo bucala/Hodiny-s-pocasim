@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->
-<!-- Jeden snímok postavičky (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
+<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/fun_holder"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="match_parent">
 
     <ImageView
         android:id="@+id/fun_sprite"

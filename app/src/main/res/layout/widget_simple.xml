@@ -223,8 +223,7 @@
     <ViewFlipper
         android:id="@+id/fun_anim"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
+        android:layout_height="match_parent"
         android:autoStart="true"
         android:clickable="false"
         android:focusable="false"

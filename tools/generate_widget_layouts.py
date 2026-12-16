@@ -28,14 +28,13 @@ def weather_anim(extra=""):
 
 
 def fun_anim():
-    """Hodinové prekvapenie (postavička Ferko): snímky pridáva HomeWidgetRenderer, vrstva je navrchu
-    a nie je klikateľná – ťuky prejdú na widget pod ňou."""
+    """Hodinové prekvapenie (animácia zo snímok): snímky pridáva HomeWidgetRenderer, vrstva je
+    navrchu cez celý widget a nie je klikateľná – ťuky prejdú na widget pod ňou."""
     return """
     <ViewFlipper
         android:id="@+id/fun_anim"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
+        android:layout_height="match_parent"
         android:autoStart="true"
         android:clickable="false"
         android:focusable="false"
@@ -450,11 +449,11 @@ ANIM_FRAME = f"""{HEADER}<!-- Jeden snímok animovanej ikony počasia (dieťa Vi
 """
 
 
-FUN_FRAME = f"""{HEADER}<!-- Jeden snímok postavičky (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
+FUN_FRAME = f"""{HEADER}<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
 <FrameLayout {NS}
     android:id="@+id/fun_holder"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="match_parent">
 
     <ImageView
         android:id="@+id/fun_sprite"

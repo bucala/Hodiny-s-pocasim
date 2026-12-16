@@ -75,7 +75,7 @@ aj bez týchto nastavení.
 | 🌦️ | **Animácia po odomknutí** | 3,4 s scéna podľa počasia; prvé ťuknutie ju do 0,4 s skryje |
 | 🏠 | **Animácie na ploche** | Živá ikona počasia a blikajúca dvojbodka, iba keď je plocha na displeji |
 | 🌤️ | **Okno s počasím** | Ťuk na počasie vo widgete: *Dnes / Zajtra / 7 dní*, graf po hodinách, vietor, tlak, UV, východ/západ slnka |
-| 🕺 | **Hodinové prekvapenie** | Raz za hodinu prejde widgetom postavička Ferko – lúskne, smekne klobúčik a odkráča |
+| 🕺 | **Hodinové prekvapenie** | GIF vo voľnom mieste widgetu: objavenie 2 s, 6 cyklov, zmiznutie 2 s – všetko nastaviteľné |
 | 📡 | **Offline** | Open-Meteo + záloha OpenWeatherMap, cache v DataStore |
 
 <details>
@@ -96,7 +96,7 @@ Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](
 </details>
 
 <details>
-<summary><b>🌤️ Okno s kompletným počasím a 🕺 Ferko</b></summary>
+<summary><b>🌤️ Okno s kompletným počasím a 🕺 hodinové prekvapenie</b></summary>
 
 **Ťuk na počasie alebo predpoveď** vo widgete otvorí vyskakovacie okno na 75 % výšky displeja
 (ťuk na čas stále otvorí budíky, ťuk inde nastavenia):
@@ -107,11 +107,13 @@ Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](
 - podrobnosti: vietor so smerom, nárazy, vlhkosť, tlak, UV index, zrážky, východ a západ slnka,
 - ťuk mimo okna alebo na × ho zavrie.
 
-**Hodinové prekvapenie – Ferko** (vlastná postavička aplikácie: oranžový účes, tyrkysové sako,
-okrúhle okuliare a klobúčik). Na začiatku každej hodiny príde z okraja do voľného miesta pod
-obsahom widgetu, lúskne prstami so zábleskom, smekne klobúčik, poskočí a odkráča do diaľky.
-Hrá sa iba pri svietiacom displeji a trvá ~7 s; dá sa vypnúť alebo prehrať hneď
-v *Widget na ploche*.
+**Hodinové prekvapenie (GIF)** – vo voľnom mieste widgetu (predvolene vpravo dole) sa raz
+za hodinu objaví animácia: za 2 s sa vynorí, odohrá 6 cyklov a za 2 s zmizne. Hrá sa iba pri
+svietiacom displeji. V sekcii *Hodinové prekvapenie (GIF)* sa dá úplne vypnúť a nastaviť
+poloha, veľkosť, dĺžka objavenia/zmiznutia, počet cyklov a interval; tlačidlo *Prehrať teraz*.
+
+Vlastný GIF: `python3 tools/import_fun_gif.py animacia.gif` – odstráni biele pozadie spojené
+s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorkuje na 100 ms.
 
 </details>
 
@@ -244,7 +246,7 @@ Pád je zrýchlený (`FastOutLinearIn`, 210 ms), dopad je pružina s prekmitom. 
 | **Zamknuté**, displej svieti | Obnova času widgetu raz za minútu (jeden malý obrázok) |
 | **Odomknutie** | Animácia 3,4 s (ak je zapnutá), obnova počasia staršieho ako 20 min |
 | Plocha na displeji | Launcher prehráva snímky widgetu (ak sú zapnuté animácie na ploche) |
-| Celá hodina, displej svieti | ~7 s snímky Ferka (ak je zapnutý); pri zhasnutom displeji sa vynechá |
+| Interval prekvapenia, displej svieti | ~28 s snímky GIF-u (ak je zapnuté); pri zhasnutom displeji sa vynechá |
 | Aplikácia otvorená | Animácie a náhľad iba pri viditeľnom okne |
 
 - Žiadne wakelocky ani polling. Minútový budík času (jednoduchý štýl) zariadenie nebudí,

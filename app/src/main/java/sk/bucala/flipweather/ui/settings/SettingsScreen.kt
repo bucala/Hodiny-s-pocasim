@@ -218,6 +218,7 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                     }
 
                     HomeWidgetSection(settings, update)
+                    FunAnimationSection(settings, update)
 
                     Section(stringResource(R.string.settings_location)) {
                         ChipRow(
