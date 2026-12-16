@@ -7,7 +7,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -457,7 +456,7 @@ private fun WeekRow(
         )
         Text("${day.minC.roundToInt()}°", color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp, modifier = Modifier.width(34.dp), textAlign = TextAlign.End)
         val (from, to) = WeatherDetailModel.rangeFraction(day, week)
-        BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 8.dp).height(6.dp)) {
+        Box(Modifier.weight(1f).padding(horizontal = 8.dp).height(6.dp)) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(Color.White.copy(alpha = 0.18f), cornerRadius = r)
