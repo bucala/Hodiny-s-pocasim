@@ -46,6 +46,11 @@ class OpenWeatherMapTest {
         assertEquals(18.0, snap.current.windSpeedKmh, 1e-9) // 5 m/s
         assertEquals(WeatherCondition.CLOUDY, snap.current.condition)
         assertFalse(snap.current.isDay)
+        val details = snap.details!!
+        // Detailné dni začínajú dneškom (14.), widget dostane len 3 nasledujúce.
+        assertEquals(LocalDate.of(2026, 12, 14), details.days.first().date)
+        assertEquals(5, details.days.size)
+        assertEquals(LocalDateTime.of(2026, 12, 14, 21, 0), details.hourly.first().time)
     }
 
     @Test

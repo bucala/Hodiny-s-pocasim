@@ -68,6 +68,14 @@ enum class ExtraVisibility {
 }
 
 /** Pre aké zariadenie sa widget rozvrhuje. */
+/** Kde sa na widgete objaví hodinové prekvapenie. */
+enum class FunPosition {
+    BOTTOM_END,
+    BOTTOM_CENTER,
+    BOTTOM_START,
+    TOP_END,
+}
+
 enum class DeviceMode {
     /** Tablet, ak má displej najkratšiu stranu aspoň 600 dp. */
     AUTO,
@@ -112,6 +120,19 @@ data class WidgetSettings(
      * Beží iba kým je plocha na displeji – launcher ich pri zhasnutí sám zastaví.
      */
     val homeAnimation: Boolean = false,
+    /**
+     * Hodinové prekvapenie: raz za hodinu sa vo voľnom mieste widgetu objaví animácia
+     * (objavenie 2 s, 6 cyklov, zmiznutie 2 s). Iba pri zapnutom displeji.
+     */
+    val funAnimation: Boolean = true,
+    val funPosition: FunPosition = FunPosition.BOTTOM_END,
+    /** Výška animácie voči výške widgetu. */
+    val funSize: Float = 0.55f,
+    /** Dĺžka objavenia aj zmiznutia v sekundách. */
+    val funFadeS: Float = 2f,
+    val funCycles: Int = 6,
+    /** Ako často sa prekvapenie prehrá (minúty, zarovnané na celé hodiny). */
+    val funIntervalMin: Int = 60,
 ) {
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)
@@ -124,6 +145,13 @@ data class WidgetSettings(
         const val MAX_FONT_WIDTH = 1f
         const val MIN_CLOCK_SIZE = 0.4f
         const val MAX_CLOCK_SIZE = 1f
+        const val MIN_FUN_SIZE = 0.3f
+        const val MAX_FUN_SIZE = 1f
+        const val MIN_FUN_FADE_S = 0.5f
+        const val MAX_FUN_FADE_S = 4f
+        const val MIN_FUN_CYCLES = 1
+        const val MAX_FUN_CYCLES = 10
+        val FUN_INTERVALS = listOf(30, 60, 120, 180)
 
         private val json = Json { ignoreUnknownKeys = true }
 

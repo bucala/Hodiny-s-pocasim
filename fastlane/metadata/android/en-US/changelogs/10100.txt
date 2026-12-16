@@ -1,0 +1,3 @@
+• Tapping the weather on the widget opens a full weather popup: Today / Tomorrow / 7 days, hourly chart, wind, pressure, UV, precipitation, sunrise and sunset.
+• Hourly surprise: a GIF in the empty space of the widget (2 s fade in, 6 loops, 2 s fade out) with settings for position, size, timing and interval.
+• More detailed forecast (48 h hourly, 7 days).

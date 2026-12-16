@@ -1,6 +1,8 @@
 package sk.bucala.flipweather.data.model
 
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 /**
  * Zjednodušené kategórie počasia, na ktoré mapujeme WMO kódy z Open-Meteo.
@@ -57,8 +59,44 @@ data class WeatherSnapshot(
     val fetchedAtEpochMs: Long,
     /** Identifikátor zdroja dát, napr. „open-meteo" alebo „openweathermap". */
     val source: String,
+    /** Rozšírené údaje pre okno s detailom počasia; staršia cache ich nemá. */
+    val details: WeatherDetails? = null,
 ) {
     val locationName: String get() = location.name
 
     fun ageMs(nowMs: Long): Long = nowMs - fetchedAtEpochMs
 }
+
+/** Predpoveď na jednu hodinu (miestny čas miesta). */
+data class HourlyForecast(
+    val time: LocalDateTime,
+    val condition: WeatherCondition,
+    val temperatureC: Double,
+    /** Pravdepodobnosť zrážok v %, ak ju zdroj poskytuje. */
+    val precipitationProbability: Int? = null,
+    val isDay: Boolean = true,
+)
+
+/** Deň v detailnej predpovedi (vrátane dneška). */
+data class DayDetail(
+    val date: LocalDate,
+    val condition: WeatherCondition,
+    val minC: Double,
+    val maxC: Double,
+    val precipitationProbability: Int? = null,
+    val precipitationMm: Double? = null,
+    val sunrise: LocalTime? = null,
+    val sunset: LocalTime? = null,
+    val uvIndexMax: Double? = null,
+)
+
+/** Všetko navyše, čo zobrazuje okno s kompletným počasím. */
+data class WeatherDetails(
+    val pressureHpa: Double? = null,
+    val windDirectionDeg: Int? = null,
+    val windGustsKmh: Double? = null,
+    /** Najbližších ~48 hodín od aktuálnej hodiny. */
+    val hourly: List<HourlyForecast> = emptyList(),
+    /** Dnešok a nasledujúce dni (až 7). */
+    val days: List<DayDetail> = emptyList(),
+)

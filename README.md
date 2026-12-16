@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/app_icon.png" width="112" alt="Ikona aplikácie" />
+
 # 🕒 MY Clock & Weather
 
 **Hodiny vo fonte zamykacej obrazovky alebo skeuomorfné preklápacie karty – so živým počasím,
@@ -7,7 +9,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 
 [![Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
 [![Release APK](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml)
-![Verzia](https://img.shields.io/badge/verzia-1.0.1-ff9e6b)
+![Verzia](https://img.shields.io/badge/verzia-1.1.0-ff9e6b)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7f52ff?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.12-4285f4)
@@ -38,7 +40,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 <summary><b>Stiahnuť hotové APK</b> (odporúčané)</summary>
 
 1. Otvor [**Releases**](https://github.com/bucala/Hodiny-s-pocasim/releases) a stiahni
-   `MY-Clock-Weather-1.0.1-release.apk`.
+   `MY-Clock-Weather-1.1.0-release.apk`.
    *Vývojová verzia:* [Actions → Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
    → posledný beh → **Artifacts** → `MY-Clock-Weather-apk`.
 2. Otvor APK v telefóne a povoľ inštaláciu z tohto zdroja.
@@ -74,6 +76,8 @@ aj bez týchto nastavení.
 | 🎨 | **11 fontov + vlastný** | Anton, Bebas Neue, League Gothic, Big Shoulders, Oswald, Teko, Barlow, Saira, Orbitron… |
 | 🌦️ | **Animácia po odomknutí** | 3,4 s scéna podľa počasia; prvé ťuknutie ju do 0,4 s skryje |
 | 🏠 | **Animácie na ploche** | Živá ikona počasia a blikajúca dvojbodka, iba keď je plocha na displeji |
+| 🌤️ | **Okno s počasím** | Ťuk na počasie vo widgete: *Dnes / Zajtra / 7 dní*, graf po hodinách, vietor, tlak, UV, východ/západ slnka |
+| 🕺 | **Hodinové prekvapenie** | GIF vo voľnom mieste widgetu: objavenie 2 s, 6 cyklov, zmiznutie 2 s – všetko nastaviteľné |
 | 📡 | **Offline** | Open-Meteo + záloha OpenWeatherMap, cache v DataStore |
 
 <details>
@@ -90,6 +94,28 @@ aj bez týchto nastavení.
 - Voliteľná dvojbodka medzi hodinami a minútami.
 
 Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](third_party/fonts/).
+
+</details>
+
+<details>
+<summary><b>🌤️ Okno s kompletným počasím a 🕺 hodinové prekvapenie</b></summary>
+
+**Ťuk na počasie alebo predpoveď** vo widgete otvorí vyskakovacie okno na 75 % výšky displeja
+(ťuk na čas stále otvorí budíky, ťuk inde nastavenia):
+
+- záložky **Dnes / Zajtra / 7 dní**, pozadie podľa počasia a dňa/noci,
+- veľká teplota s animovanou ikonou, pocitová teplota, *Deň / Noc*,
+- graf teplôt po hodinách s ikonami a pravdepodobnosťou zrážok (posúva sa do strany),
+- podrobnosti: vietor so smerom, nárazy, vlhkosť, tlak, UV index, zrážky, východ a západ slnka,
+- ťuk mimo okna alebo na × ho zavrie.
+
+**Hodinové prekvapenie (GIF)** – vo voľnom mieste widgetu (predvolene vpravo dole) sa raz
+za hodinu objaví animácia: za 2 s sa vynorí, odohrá 6 cyklov a za 2 s zmizne. Hrá sa iba pri
+svietiacom displeji. V sekcii *Hodinové prekvapenie (GIF)* sa dá úplne vypnúť a nastaviť
+poloha, veľkosť, dĺžka objavenia/zmiznutia, počet cyklov a interval; tlačidlo *Prehrať teraz*.
+
+Vlastný GIF: `python3 tools/import_fun_gif.py animacia.gif` – odstráni biele pozadie spojené
+s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorkuje na 100 ms.
 
 </details>
 
@@ -222,6 +248,7 @@ Pád je zrýchlený (`FastOutLinearIn`, 210 ms), dopad je pružina s prekmitom. 
 | **Zamknuté**, displej svieti | Obnova času widgetu raz za minútu (jeden malý obrázok) |
 | **Odomknutie** | Animácia 3,4 s (ak je zapnutá), obnova počasia staršieho ako 20 min |
 | Plocha na displeji | Launcher prehráva snímky widgetu (ak sú zapnuté animácie na ploche) |
+| Interval prekvapenia, displej svieti | ~28 s snímky GIF-u (ak je zapnuté); pri zhasnutom displeji sa vynechá |
 | Aplikácia otvorená | Animácie a náhľad iba pri viditeľnom okne |
 
 - Žiadne wakelocky ani polling. Minútový budík času (jednoduchý štýl) zariadenie nebudí,
@@ -298,7 +325,7 @@ tools/build_apk.sh release
 tools/build_apk.sh debug
 ```
 
-Výsledok: `app/build/outputs/apk/<typ>/MY-Clock-Weather-1.0.1-<typ>.apk`.
+Výsledok: `app/build/outputs/apk/<typ>/MY-Clock-Weather-1.1.0-<typ>.apk`.
 Iba testy:
 
 ```bash
@@ -317,11 +344,11 @@ Iba testy:
 3. Vytvor a pushni značku – workflow *Release APK* zostaví APK a vytvorí GitHub Release:
 
 ```bash
-git tag v1.0.1
+git tag v1.1.0
 ```
 
 ```bash
-git push origin v1.0.1
+git push origin v1.1.0
 ```
 
 </details>
@@ -350,6 +377,7 @@ Po zmene generátora:
 
 ```bash
 python3 tools/generate_widget_layouts.py
+python3 tools/generate_app_icon.py        # ikona aplikácie (pip install fonttools pillow)
 ```
 
 Voliteľná záloha OpenWeatherMap: do `local.properties` pridaj `owm.apiKey=...`.

@@ -4,6 +4,33 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.1.0] – 2026-12-15
+
+### Pridané
+- **Okno s kompletným počasím:** ťuk na počasie alebo predpoveď vo widgete už neotvára
+  nastavenia, ale vyskakovacie okno na 75 % výšky displeja so záložkami *Dnes / Zajtra / 7 dní*.
+  Veľká teplota s animovanou ikonou, pocitová teplota, deň/noc, graf teplôt po hodinách
+  s pravdepodobnosťou zrážok a dlaždice s vetrom (aj smer a nárazy), vlhkosťou, tlakom,
+  UV indexom, zrážkami a východom/západom slnka. Farba pozadia sa mení podľa počasia a dňa/noci.
+  Ťuk mimo okna alebo na × ho zavrie; ťuk na čas stále otvára budíky.
+- **Hodinové prekvapenie (GIF):** vo voľnom mieste widgetu (predvolene vpravo dole) sa objaví
+  animácia z vlastného GIF-u. Za 2 s sa vynorí z priehľadnej, odohrá 6 cyklov a za 2 s zmizne.
+  Hrá sa iba pri svietiacom displeji (nebudiaci budík). Vlastná sekcia nastavení: zapnutie /
+  úplné vypnutie, poloha (vpravo dole, dole v strede, vľavo dole, vpravo hore), veľkosť,
+  dĺžka objavenia a zmiznutia, počet cyklov, interval (30 min – 3 h) a „Prehrať teraz".
+  GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
+  s okrajom, oreže, zmenší a prevzorkuje snímky).
+- **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle
+  jednoduchých hodín (úzke tučné číslice Anton, hodiny biele, minúty broskyňové, tmavé teplé
+  pozadie), s jednofarebnou vrstvou pre tematické ikony Androidu 13+ a 512 px verziou pre obchody.
+  Generuje ju `tools/generate_app_icon.py`.
+
+### Zmenené
+- Predpoveď sa sťahuje podrobnejšie (Open-Meteo: 48 h po hodinách, 7 dní, UV, zrážky,
+  východ/západ slnka, tlak, smer a nárazy vetra; OpenWeatherMap: 3-hodinové kroky a 5 dní).
+  Staršia cache bez týchto údajov sa načíta naďalej – okno zobrazí, čo má, a doplní sa
+  po najbližšej aktualizácii.
+
 ## [1.0.1] – 2026-12-15
 
 ### Opravené
@@ -100,6 +127,7 @@ Prvé verejné vydanie pod názvom **MY Clock & Weather**.
 - Procedurálna animovaná grafika počasia, 3-dňová predpoveď v docku.
 - Témy Svetlá / Tmavá / Sklo, rozloženia Compact / Standard / Max.
 
+[1.1.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.1.0
 [1.0.1]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.1
 [1.0.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.0
 [0.5.0]: https://github.com/bucala/Hodiny-s-pocasim/commit/c511c60

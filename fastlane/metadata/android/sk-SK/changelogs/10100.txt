@@ -1,0 +1,3 @@
+• Ťuk na počasie vo widgete otvorí okno s kompletným počasím: Dnes / Zajtra / 7 dní, graf po hodinách, vietor, tlak, UV, zrážky, východ a západ slnka.
+• Hodinové prekvapenie: GIF vo voľnom mieste widgetu (objavenie 2 s, 6 cyklov, zmiznutie 2 s) s nastavením polohy, veľkosti, priebehu a intervalu.
+• Podrobnejšia predpoveď (48 h po hodinách, 7 dní).

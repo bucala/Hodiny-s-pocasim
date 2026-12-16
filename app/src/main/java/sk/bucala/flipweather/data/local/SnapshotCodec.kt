@@ -1,14 +1,19 @@
 package sk.bucala.flipweather.data.local
 
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import sk.bucala.flipweather.data.model.CurrentWeather
 import sk.bucala.flipweather.data.model.DailyForecast
+import sk.bucala.flipweather.data.model.DayDetail
 import sk.bucala.flipweather.data.model.GeoLocation
+import sk.bucala.flipweather.data.model.HourlyForecast
 import sk.bucala.flipweather.data.model.LocationSettings
 import sk.bucala.flipweather.data.model.WeatherCondition
+import sk.bucala.flipweather.data.model.WeatherDetails
 import sk.bucala.flipweather.data.model.WeatherSnapshot
-import java.time.LocalDate
 
 /**
  * Serializácia cache do JSON. Doménové modely ostávajú bez anotácií (LocalDate, enumy),
@@ -34,6 +39,22 @@ object SnapshotCodec {
             forecast = snapshot.forecast.map { CachedDay(it.date.toString(), it.condition.name, it.minC, it.maxC) },
             fetchedAtEpochMs = snapshot.fetchedAtEpochMs,
             source = snapshot.source,
+            details = snapshot.details?.let { d ->
+                CachedDetails(
+                    pressureHpa = d.pressureHpa,
+                    windDirectionDeg = d.windDirectionDeg,
+                    windGustsKmh = d.windGustsKmh,
+                    hourly = d.hourly.map {
+                        CachedHour(it.time.toString(), it.condition.name, it.temperatureC, it.precipitationProbability, it.isDay)
+                    },
+                    days = d.days.map {
+                        CachedDayDetail(
+                            it.date.toString(), it.condition.name, it.minC, it.maxC, it.precipitationProbability,
+                            it.precipitationMm, it.sunrise?.toString(), it.sunset?.toString(), it.uvIndexMax,
+                        )
+                    },
+                )
+            },
         ),
     )
 
@@ -58,6 +79,26 @@ object SnapshotCodec {
                 },
                 fetchedAtEpochMs = c.fetchedAtEpochMs,
                 source = c.source,
+                details = c.details?.let { d ->
+                    WeatherDetails(
+                        pressureHpa = d.pressureHpa,
+                        windDirectionDeg = d.windDirectionDeg,
+                        windGustsKmh = d.windGustsKmh,
+                        hourly = d.hourly.map {
+                            HourlyForecast(
+                                LocalDateTime.parse(it.time), WeatherCondition.valueOf(it.condition),
+                                it.temperatureC, it.precipitationProbability, it.isDay,
+                            )
+                        },
+                        days = d.days.map {
+                            DayDetail(
+                                LocalDate.parse(it.date), WeatherCondition.valueOf(it.condition), it.minC, it.maxC,
+                                it.precipitationProbability, it.precipitationMm,
+                                it.sunrise?.let(LocalTime::parse), it.sunset?.let(LocalTime::parse), it.uvIndexMax,
+                            )
+                        },
+                    )
+                },
             )
         } catch (e: Exception) {
             null
@@ -79,6 +120,39 @@ private data class CachedSnapshot(
     val forecast: List<CachedDay>,
     val fetchedAtEpochMs: Long,
     val source: String,
+    /** Pridané v 1.1.0 – stará cache ho nemá (null). */
+    val details: CachedDetails? = null,
+)
+
+@Serializable
+private data class CachedDetails(
+    val pressureHpa: Double? = null,
+    val windDirectionDeg: Int? = null,
+    val windGustsKmh: Double? = null,
+    val hourly: List<CachedHour> = emptyList(),
+    val days: List<CachedDayDetail> = emptyList(),
+)
+
+@Serializable
+private data class CachedHour(
+    val time: String,
+    val condition: String,
+    val temperatureC: Double,
+    val precipitationProbability: Int? = null,
+    val isDay: Boolean = true,
+)
+
+@Serializable
+private data class CachedDayDetail(
+    val date: String,
+    val condition: String,
+    val minC: Double,
+    val maxC: Double,
+    val precipitationProbability: Int? = null,
+    val precipitationMm: Double? = null,
+    val sunrise: String? = null,
+    val sunset: String? = null,
+    val uvIndexMax: Double? = null,
 )
 
 @Serializable

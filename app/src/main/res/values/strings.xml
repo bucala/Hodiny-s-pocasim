@@ -129,4 +129,42 @@
     <string name="home_animation_toggle">Animácie aj na ploche</string>
     <string name="home_animation_hint">Živá ikona počasia a blikajúca dvojbodka vo widgete. Launcher ich prehráva iba kým je plocha na displeji – pri zhasnutom displeji alebo v inej aplikácii stoja a nespotrebúvajú nič.</string>
     <string name="app_version">%1$s · verzia %2$s</string>
+    <!-- Okno s detailom počasia (ťuk na počasie vo widgete). -->
+    <string name="detail_tab_today">Dnes</string>
+    <string name="detail_tab_tomorrow">Zajtra</string>
+    <string name="detail_tab_week">7 dní</string>
+    <string name="detail_day_night">Deň %1$d°  Noc %2$d°</string>
+    <string name="detail_label_wind">Vietor</string>
+    <string name="detail_label_gusts">Nárazy</string>
+    <string name="detail_label_humidity">Vlhkosť</string>
+    <string name="detail_label_pressure">Tlak</string>
+    <string name="detail_label_uv">UV index</string>
+    <string name="detail_label_precipitation">Zrážky</string>
+    <string name="detail_label_precipitation_sum">Úhrn zrážok</string>
+    <string name="detail_label_sunrise">Východ slnka</string>
+    <string name="detail_label_sunset">Západ slnka</string>
+    <string name="detail_section_hourly">Po hodinách</string>
+    <string name="detail_section_details">Podrobnosti</string>
+    <string name="detail_no_hourly">Hodinová predpoveď bude dostupná po najbližšej aktualizácii.</string>
+    <string name="detail_close">Zavrieť</string>
+    <string name="detail_updated_now">aktualizované práve teraz</string>
+    <string name="detail_updated_ago">aktualizované pred %1$d min</string>
+    <string-array name="detail_compass">
+        <item>S</item><item>SV</item><item>V</item><item>JV</item><item>J</item><item>JZ</item><item>Z</item><item>SZ</item>
+    </string-array>
+    <string name="fun_anim_section">Hodinové prekvapenie (GIF)</string>
+    <string name="fun_anim_toggle">Zapnúť animáciu na widgete</string>
+    <string name="fun_anim_hint">Vo voľnom mieste widgetu sa objaví animovaná postava: vynorí sa z priehľadnej, odohrá zvolený počet cyklov a znovu zmizne. Hrá sa iba pri zapnutom displeji; vypnutím sa úplne zruší aj budík.</string>
+    <string name="fun_anim_play">Prehrať teraz na ploche</string>
+    <string name="fun_anim_position">Poloha</string>
+    <string name="fun_anim_size">Veľkosť: %1$d %% výšky widgetu</string>
+    <string name="fun_anim_fade">Objavenie a zmiznutie: %1$.1f s</string>
+    <string name="fun_anim_cycles">Počet cyklov: %1$d</string>
+    <string name="fun_anim_interval">Ako často</string>
+    <string name="fun_anim_every_min">každých %1$d min</string>
+    <string name="fun_anim_every_hours">každé %1$d h</string>
+    <string name="fun_pos_bottom_end">Vpravo dole</string>
+    <string name="fun_pos_bottom_center">Dole v strede</string>
+    <string name="fun_pos_bottom_start">Vľavo dole</string>
+    <string name="fun_pos_top_end">Vpravo hore</string>
 </resources>

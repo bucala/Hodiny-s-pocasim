@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generované: tools/import_fun_gif.py – needitovať ručne. -->
+<resources>
+    <integer name="fun_frame_ms">100</integer>
+    <array name="fun_frames">
+        <item>@drawable/fun_frame_000</item>
+        <item>@drawable/fun_frame_001</item>
+        <item>@drawable/fun_frame_002</item>
+        <item>@drawable/fun_frame_003</item>
+        <item>@drawable/fun_frame_004</item>
+        <item>@drawable/fun_frame_005</item>
+        <item>@drawable/fun_frame_006</item>
+        <item>@drawable/fun_frame_007</item>
+        <item>@drawable/fun_frame_008</item>
+        <item>@drawable/fun_frame_009</item>
+        <item>@drawable/fun_frame_010</item>
+        <item>@drawable/fun_frame_011</item>
+        <item>@drawable/fun_frame_012</item>
+        <item>@drawable/fun_frame_013</item>
+        <item>@drawable/fun_frame_014</item>
+        <item>@drawable/fun_frame_015</item>
+        <item>@drawable/fun_frame_016</item>
+        <item>@drawable/fun_frame_017</item>
+        <item>@drawable/fun_frame_018</item>
+        <item>@drawable/fun_frame_019</item>
+        <item>@drawable/fun_frame_020</item>
+        <item>@drawable/fun_frame_021</item>
+        <item>@drawable/fun_frame_022</item>
+        <item>@drawable/fun_frame_023</item>
+        <item>@drawable/fun_frame_024</item>
+        <item>@drawable/fun_frame_025</item>
+        <item>@drawable/fun_frame_026</item>
+        <item>@drawable/fun_frame_027</item>
+        <item>@drawable/fun_frame_028</item>
+        <item>@drawable/fun_frame_029</item>
+        <item>@drawable/fun_frame_030</item>
+        <item>@drawable/fun_frame_031</item>
+        <item>@drawable/fun_frame_032</item>
+        <item>@drawable/fun_frame_033</item>
+        <item>@drawable/fun_frame_034</item>
+        <item>@drawable/fun_frame_035</item>
+        <item>@drawable/fun_frame_036</item>
+        <item>@drawable/fun_frame_037</item>
+        <item>@drawable/fun_frame_038</item>
+        <item>@drawable/fun_frame_039</item>
+    </array>
+</resources>

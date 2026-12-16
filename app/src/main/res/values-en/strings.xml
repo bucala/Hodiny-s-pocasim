@@ -127,4 +127,42 @@
     <string name="home_animation_toggle">Animations on the home screen too</string>
     <string name="home_animation_hint">A live weather icon and a blinking colon in the widget. The launcher only plays them while the home screen is on the display – with the screen off or in another app they stop and use nothing.</string>
     <string name="app_version">%1$s · version %2$s</string>
+    <!-- Weather detail popup (tap on the weather in the widget). -->
+    <string name="detail_tab_today">Today</string>
+    <string name="detail_tab_tomorrow">Tomorrow</string>
+    <string name="detail_tab_week">7 days</string>
+    <string name="detail_day_night">Day %1$d°  Night %2$d°</string>
+    <string name="detail_label_wind">Wind</string>
+    <string name="detail_label_gusts">Gusts</string>
+    <string name="detail_label_humidity">Humidity</string>
+    <string name="detail_label_pressure">Pressure</string>
+    <string name="detail_label_uv">UV index</string>
+    <string name="detail_label_precipitation">Precipitation</string>
+    <string name="detail_label_precipitation_sum">Rain total</string>
+    <string name="detail_label_sunrise">Sunrise</string>
+    <string name="detail_label_sunset">Sunset</string>
+    <string name="detail_section_hourly">Hourly</string>
+    <string name="detail_section_details">Details</string>
+    <string name="detail_no_hourly">The hourly forecast will be available after the next update.</string>
+    <string name="detail_close">Close</string>
+    <string name="detail_updated_now">updated just now</string>
+    <string name="detail_updated_ago">updated %1$d min ago</string>
+    <string-array name="detail_compass">
+        <item>N</item><item>NE</item><item>E</item><item>SE</item><item>S</item><item>SW</item><item>W</item><item>NW</item>
+    </string-array>
+    <string name="fun_anim_section">Hourly surprise (GIF)</string>
+    <string name="fun_anim_toggle">Show the animation on the widget</string>
+    <string name="fun_anim_hint">An animated figure appears in the empty space of the widget: it fades in, plays the chosen number of loops and fades out again. It only plays while the screen is on; turning it off also cancels its alarm.</string>
+    <string name="fun_anim_play">Play now on the home screen</string>
+    <string name="fun_anim_position">Position</string>
+    <string name="fun_anim_size">Size: %1$d %% of the widget height</string>
+    <string name="fun_anim_fade">Fade in and out: %1$.1f s</string>
+    <string name="fun_anim_cycles">Loops: %1$d</string>
+    <string name="fun_anim_interval">How often</string>
+    <string name="fun_anim_every_min">every %1$d min</string>
+    <string name="fun_anim_every_hours">every %1$d h</string>
+    <string name="fun_pos_bottom_end">Bottom right</string>
+    <string name="fun_pos_bottom_center">Bottom centre</string>
+    <string name="fun_pos_bottom_start">Bottom left</string>
+    <string name="fun_pos_top_end">Top right</string>
 </resources>

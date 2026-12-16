@@ -6,8 +6,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import sk.bucala.flipweather.data.model.CurrentWeather
 import sk.bucala.flipweather.data.model.DailyForecast
+import sk.bucala.flipweather.data.model.DayDetail
 import sk.bucala.flipweather.data.model.GeoLocation
+import sk.bucala.flipweather.data.model.HourlyForecast
 import sk.bucala.flipweather.data.model.WeatherCondition
+import sk.bucala.flipweather.data.model.WeatherDetails
 import sk.bucala.flipweather.data.model.WeatherSnapshot
 import java.time.Instant
 import java.time.LocalDateTime
@@ -69,7 +72,11 @@ internal data class OwmCurrent(
     val main: OwmMain,
     val wind: OwmWind = OwmWind(),
     val timezone: Int = 0,
+    val sys: OwmSys = OwmSys(),
 )
+
+@Serializable
+internal data class OwmSys(val sunrise: Long = 0, val sunset: Long = 0)
 
 @Serializable
 internal data class OwmForecast(
@@ -82,6 +89,8 @@ internal data class OwmForecastItem(
     val dt: Long,
     val main: OwmMain,
     val weather: List<OwmWeather>,
+    /** Pravdepodobnosť zrážok 0..1. */
+    val pop: Double? = null,
 )
 
 @Serializable
@@ -94,10 +103,11 @@ internal data class OwmMain(
     @SerialName("temp_min") val tempMin: Double = temp,
     @SerialName("temp_max") val tempMax: Double = temp,
     val humidity: Int = 0,
+    val pressure: Double? = null,
 )
 
 @Serializable
-internal data class OwmWind(val speed: Double = 0.0)
+internal data class OwmWind(val speed: Double = 0.0, val deg: Double? = null, val gust: Double? = null)
 
 @Serializable
 internal data class OwmCity(val timezone: Int = 0)
@@ -112,20 +122,39 @@ internal fun mapOpenWeatherMap(
     val offset = ZoneOffset.ofTotalSeconds(forecast.city.timezone.takeIf { it != 0 } ?: current.timezone)
     val today = Instant.ofEpochMilli(fetchedAtMs).atOffset(offset).toLocalDate()
 
-    val byDay = forecast.list
-        .map { LocalDateTime.ofEpochSecond(it.dt, 0, offset) to it }
+    val timed = forecast.list.map { LocalDateTime.ofEpochSecond(it.dt, 0, offset) to it }
+    val allDays = timed
         .groupBy { it.first.toLocalDate() }
-        .filterKeys { it.isAfter(today) }
+        .filterKeys { !it.isBefore(today) }
         .toSortedMap()
 
-    val days = byDay.entries.take(3).map { (date, items) ->
+    val dayDetails = allDays.entries.take(7).map { (date, items) ->
         // Stav dňa = 3-hodinový záznam najbližšie k poludniu.
         val midday = items.minBy { abs(it.first.hour - 12) }.second
-        DailyForecast(
+        val pops = items.mapNotNull { it.second.pop }
+        DayDetail(
             date = date,
             condition = OpenWeatherMapClient.conditionFromOwmId(midday.weather.firstOrNull()?.id ?: 804),
             minC = items.minOf { it.second.main.tempMin },
             maxC = items.maxOf { it.second.main.tempMax },
+            precipitationProbability = pops.maxOrNull()?.let { (it * 100).toInt() },
+        )
+    }
+    val days = dayDetails.filter { it.date.isAfter(today) }.take(3)
+        .map { DailyForecast(it.date, it.condition, it.minC, it.maxC) }
+
+    fun localTime(epochS: Long) = epochS.takeIf { it > 0 }?.let { LocalDateTime.ofEpochSecond(it, 0, offset).toLocalTime() }
+    val todayDetails = dayDetails.firstOrNull { it.date == today }
+        ?.copy(sunrise = localTime(current.sys.sunrise), sunset = localTime(current.sys.sunset))
+    val nowLocal = Instant.ofEpochMilli(fetchedAtMs).atOffset(offset).toLocalDateTime()
+    val hourly = timed.filter { it.first.isAfter(nowLocal.minusHours(3)) }.take(16).map { (time, item) ->
+        val icon = item.weather.firstOrNull()
+        HourlyForecast(
+            time = time,
+            condition = OpenWeatherMapClient.conditionFromOwmId(icon?.id ?: 804),
+            temperatureC = item.main.temp,
+            precipitationProbability = item.pop?.let { (it * 100).toInt() },
+            isDay = icon?.icon?.endsWith("d") ?: true,
         )
     }
 
@@ -142,5 +171,12 @@ internal fun mapOpenWeatherMap(
         forecast = days,
         fetchedAtEpochMs = fetchedAtMs,
         source = OpenWeatherMapClient.ID,
+        details = WeatherDetails(
+            pressureHpa = current.main.pressure,
+            windDirectionDeg = current.wind.deg?.toInt(),
+            windGustsKmh = current.wind.gust?.let { it * 3.6 },
+            hourly = hourly,
+            days = dayDetails.map { if (it.date == today && todayDetails != null) todayDetails else it },
+        ),
     )
 }

@@ -27,6 +27,35 @@ def weather_anim(extra=""):
     android:visibility="gone" />"""
 
 
+def fun_anim():
+    """Hodinové prekvapenie (animácia zo snímok): snímky pridáva HomeWidgetRenderer, vrstva je
+    navrchu cez celý widget a nie je klikateľná – ťuky prejdú na widget pod ňou."""
+    return """
+    <ViewFlipper
+        android:id="@+id/fun_anim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:clickable="false"
+        android:focusable="false"
+        android:flipInterval="2147483647"
+        android:visibility="gone" />"""
+
+
+def wrap_fun(inner):
+    """Jednoduchý dizajn: koreň (LinearLayout widget_root) + vrstva s postavičkou vo FrameLayoute."""
+    body = indent(inner.replace(f" {NS}", "").strip("\n"))
+    return f"""{HEADER}<FrameLayout {NS}
+    android:id="@+id/widget_frame"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+{body}
+{fun_anim()}
+</FrameLayout>
+"""
+
+
 def simple(wide=False):
     fc = "\n".join(
         f"""
@@ -143,7 +172,7 @@ def simple(wide=False):
 {details_row()}"""
 
     if not wide:
-        return f"""{HEADER}<LinearLayout {NS}
+        return wrap_fun(f"""<LinearLayout {NS}
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -152,9 +181,9 @@ def simple(wide=False):
 {clock_block}
 {extras}
 </LinearLayout>
-"""
+""")
     # Tablet: hodiny vľavo, doplnky v stĺpci vpravo.
-    return f"""{HEADER}<LinearLayout {NS}
+    return wrap_fun(f"""<LinearLayout {NS}
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -173,7 +202,7 @@ def simple(wide=False):
 {indent(extras)}
     </LinearLayout>
 </LinearLayout>
-"""
+""")
 
 
 def details_row(color='#EEFFFFFF'):
@@ -408,6 +437,7 @@ def flip(wide=False):
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
+{fun_anim()}
 </FrameLayout>
 """
 
@@ -416,6 +446,19 @@ ANIM_FRAME = f"""{HEADER}<!-- Jeden snímok animovanej ikony počasia (dieťa Vi
 <ImageView {NS}
     android:id="@+id/anim_frame"
     style="@style/WidgetImage" />
+"""
+
+
+FUN_FRAME = f"""{HEADER}<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
+<FrameLayout {NS}
+    android:id="@+id/fun_holder"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/fun_sprite"
+        style="@style/WidgetImage" />
+</FrameLayout>
 """
 
 
@@ -428,6 +471,7 @@ def main():
     (RES / "widget_flip.xml").write_text(reindent(flip()), encoding="utf-8")
     (RES / "widget_flip_wide.xml").write_text(reindent(flip(wide=True)), encoding="utf-8")
     (RES / "widget_anim_frame.xml").write_text(reindent(ANIM_FRAME), encoding="utf-8")
+    (RES / "widget_fun_frame.xml").write_text(reindent(FUN_FRAME), encoding="utf-8")
     print("ok:", sorted(p.name for p in RES.glob("widget_*.xml")))
 
 
