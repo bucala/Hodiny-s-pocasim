@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.homewidget.HomeWidgets
+import sk.bucala.flipweather.homewidget.LiveIconWidgetProvider
 import sk.bucala.flipweather.wear.WearSync
 import sk.bucala.flipweather.work.RefreshScheduler
 
@@ -42,6 +43,7 @@ class FlipWeatherApp : Application() {
                 .collectLatest {
                     delay(WIDGET_UPDATE_DEBOUNCE_MS)
                     HomeWidgets.updateAll(this@FlipWeatherApp)
+                    LiveIconWidgetProvider.updateAll(this@FlipWeatherApp)
                 }
         }
         // Hodinky (Wear OS): pri zmene počasia alebo vzhľadu im pošle nové údaje.

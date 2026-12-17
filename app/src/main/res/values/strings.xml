@@ -241,4 +241,21 @@
     <string name="radar_attribution">Radar: RainViewer · Mapa: © OpenStreetMap, © CARTO</string>
     <string name="radar_paused">Pozastavené – ťukni</string>
     <string name="dream_label">MY Clock &amp; Weather</string>
+    <string name="detail_window_title">Okno s počasím</string>
+    <string name="detail_preset_black">Čierne</string>
+    <string name="detail_preset_glass">Sklo</string>
+    <string name="detail_preset_graphite">Grafit</string>
+    <string name="detail_preset_blue">Nočná modrá</string>
+    <string name="detail_preset_light">Svetlé</string>
+    <string name="detail_preset_custom">Vlastné</string>
+    <string name="detail_window_background">Farba pozadia</string>
+    <string name="detail_window_text">Farba textu a grafu</string>
+    <string name="detail_window_opacity">Krytie pozadia: %1$d %%</string>
+    <string name="detail_window_blur">Rozmazanie plochy za oknom: %1$d %%</string>
+    <string name="detail_window_blur_hint">Rozmazanie robí systém (Android 12+), aplikácia nič neprekresľuje. Ak ho systém vypne (napr. šetrič batérie), ostane len priehľadnosť.</string>
+    <string name="detail_window_try">Vyskúšať okno</string>
+    <string name="live_icon_name">Živá ikona</string>
+    <string name="live_icon_description">Ikona aplikácie so skutočným časom</string>
+    <string name="live_icon_hint">Android nedovolí aplikáciám meniť ikonu v zozname aplikácií (živú ikonu majú len systémové hodiny a kalendár). Živá ikona je preto widget 1×1, ktorý vyzerá ako ikona aplikácie a ukazuje skutočný čas vo farbách hodín. Čas kreslí systém iba keď je plocha na displeji – aplikácia sa kvôli nemu nebudí, batériu prakticky nemíňa. Ťuk otvorí aplikáciu.</string>
+    <string name="live_icon_add">Pridať na plochu</string>
 </resources>

@@ -90,6 +90,8 @@ aj bez týchto nastavení.
 | 🗺️ | **Radar zrážok** | Animovaná mapa RainViewer v okne s počasím |
 | 🌃 | **Šetrič obrazovky** | Hodiny a počasie pri nabíjaní (náhrada Always-On), widget aj na zamknutej obrazovke tam, kde to systém dovolí |
 | ⌚ | **Wear OS** | Dlaždica na hodinkách s rovnakými farbami hodín a počasím z telefónu |
+| 🪟 | **Vzhľad okna s počasím** | Farba pozadia a textu, krytie a rozmazanie plochy za oknom (Android 12+), predvoľby Čierne / Sklo / Grafit / Nočná modrá / Svetlé |
+| 🕙 | **Živá ikona** | Widget 1×1 v štýle ikony aplikácie so skutočným časom – čas kreslí systém, aplikácia sa nebudí |
 
 <details>
 <summary><b>🔤 Jednoduchý štýl – všetky voľby</b></summary>
@@ -151,6 +153,22 @@ s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorku
   každej zmene. Animovaný náhľad ostal ako druhá voľba.
 - **Záloha:** *Exportovať* uloží nastavenia a polohu do súboru `.json`, *Importovať* ich obnoví.
 - **Dlaždica v rýchlych nastaveniach** „Počasie“ – ťuk okamžite stiahne počasie a prekreslí widgety.
+
+</details>
+
+<details>
+<summary><b>🪟 Okno s počasím a 🕙 živá ikona (1.3.0)</b></summary>
+
+- **Okno s počasím:** v sekcii *Okno s počasím* zvolíš predvoľbu alebo vlastnú farbu pozadia
+  a textu (aj graf a čiary), **krytie** pozadia 20–100 % a **rozmazanie** plochy za oknom.
+  Rozmazanie robí kompozítor systému (Android 12+) jedným prechodom na GPU iba počas otvoreného
+  okna; ak ho systém vypne (šetrič batérie), ostane priehľadnosť. *Vyskúšať okno* ho hneď otvorí.
+- **Živá ikona:** Android aplikáciám nedovolí meniť ikonu v zozname aplikácií (živú ikonu majú
+  iba systémové hodiny a kalendár). Preto je to **widget 1×1**, ktorý vyzerá ako ikona aplikácie
+  a ukazuje skutočný čas vo farbách hodín a minút. Pridáš ho tlačidlom *Pridať na plochu* alebo
+  dlhým stlačením plochy → Widgety → *Živá ikona*. Čas kreslia dva systémové `TextClock` v procese
+  launchera, iba keď je plocha na displeji – aplikácia nemá budík ani službu, prekreslí sa len pri
+  zmene farieb. Písmo je systémové úzke tučné (launcher pribalený font nenačíta).
 
 </details>
 

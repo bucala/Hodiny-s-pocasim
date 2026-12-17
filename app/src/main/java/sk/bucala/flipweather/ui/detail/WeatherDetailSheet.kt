@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.text.font.FontWeight
@@ -87,11 +90,24 @@ data class DetailLabels(
     val tabRadar: String = "Radar",
 )
 
-/** Čierno-biele okno: čierne pozadie s jemným prechodom do grafitovej, biely text. */
-val DetailGradient: List<Color> = listOf(Color(0xFF000000), Color(0xFF1C1C1C))
+/**
+ * Vzhľad okna (nastavenia „Okno s počasím"): pozadie s jemným prechodom k farbe textu, krytie
+ * pozadia a farba textu, čiar a grafu. Predvolené: čierne pozadie, biely text.
+ */
+@Immutable
+data class DetailStyle(
+    val background: Color = Color.Black,
+    val ink: Color = Color.White,
+    val opacity: Float = 1f,
+    /** Rozmazanie plochy za oknom (0–1). Rozmazáva okno Activity; tu sa podľa neho zjemní tmavý závoj. */
+    val blur: Float = 0f,
+) {
+    val gradient: List<Color>
+        get() = listOf(background.copy(alpha = opacity), lerp(background, ink, 0.11f).copy(alpha = opacity))
+}
 
-/** Zvýraznenie (pravdepodobnosť zrážok) – svetlosivé, aby okno ostalo čierno-biele. */
-private val DetailAccent = Color(0xFFBDBDBD)
+/** Farba textu a čiar okna – nastaví ju [WeatherDetailSheet] zo [DetailStyle]. */
+val LocalDetailInk = staticCompositionLocalOf { Color.White }
 
 /**
  * Obsah okna s kompletným počasím: hlavička s miestom, záložky Dnes / Zajtra / 7 dní,
@@ -112,17 +128,20 @@ fun WeatherDetailSheet(
     iconSet: IconSet = IconSet.CURRENT,
     /** Obsah záložky Radar (mapa zrážok); null = záložka sa nezobrazí. */
     radar: (@Composable (WeatherSnapshot) -> Unit)? = null,
+    style: DetailStyle = DetailStyle(),
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     val current = snapshot?.current
+    val ink = style.ink
+    CompositionLocalProvider(LocalDetailInk provides ink) {
     Column(
         modifier
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(Brush.verticalGradient(DetailGradient)),
+            .background(Brush.verticalGradient(style.gradient)),
     ) {
         // Úchyt + hlavička.
         Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(40.dp, 4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.45f)))
+            Box(Modifier.size(40.dp, 4.dp).clip(CircleShape).background(ink.copy(alpha = 0.45f)))
         }
         Row(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 6.dp),
@@ -130,7 +149,7 @@ fun WeatherDetailSheet(
         ) {
             Text(
                 placeName,
-                color = Color.White,
+                color = ink,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -143,8 +162,8 @@ fun WeatherDetailSheet(
             ) {
                 Canvas(Modifier.size(16.dp)) {
                     val s = Stroke(width = 2.dp.toPx())
-                    drawLine(Color.White, Offset.Zero, Offset(size.width, size.height), s.width)
-                    drawLine(Color.White, Offset(size.width, 0f), Offset(0f, size.height), s.width)
+                    drawLine(ink, Offset.Zero, Offset(size.width, size.height), s.width)
+                    drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), s.width)
                 }
             }
         }
@@ -152,7 +171,7 @@ fun WeatherDetailSheet(
 
         if (snapshot == null || current == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(labels.noWeather, color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
+                Text(labels.noWeather, color = ink.copy(alpha = 0.85f), fontSize = 16.sp)
             }
             return@Column
         }
@@ -170,10 +189,12 @@ fun WeatherDetailSheet(
             Spacer(Modifier.height(24.dp))
         }
     }
+    }
 }
 
 @Composable
 private fun Tabs(selected: DetailTab, labels: DetailLabels, withRadar: Boolean, onSelect: (DetailTab) -> Unit) {
+    val ink = LocalDetailInk.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
         val tabs = listOf(
             DetailTab.TODAY to labels.tabToday,
@@ -188,7 +209,7 @@ private fun Tabs(selected: DetailTab, labels: DetailLabels, withRadar: Boolean, 
             ) {
                 Text(
                     text.uppercase(),
-                    color = Color.White.copy(alpha = if (active) 1f else 0.6f),
+                    color = ink.copy(alpha = if (active) 1f else 0.6f),
                     fontSize = 14.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     letterSpacing = 1.sp,
@@ -196,7 +217,7 @@ private fun Tabs(selected: DetailTab, labels: DetailLabels, withRadar: Boolean, 
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier.size(width = 36.dp, height = 3.dp).clip(CircleShape)
-                        .background(if (active) Color.White else Color.Transparent),
+                        .background(if (active) ink else Color.Transparent),
                 )
             }
         }
@@ -216,6 +237,7 @@ private fun DayPage(
 ) {
     val current = snapshot.current
     val day = WeatherDetailModel.day(snapshot, tab)
+    val ink = LocalDetailInk.current
     val isToday = tab == DetailTab.TODAY
     val date = day?.date ?: WeatherDetailModel.today(snapshot).plusDays(if (isToday) 0 else 1)
     val condition = if (isToday) current.condition else day?.condition ?: current.condition
@@ -223,7 +245,7 @@ private fun DayPage(
 
     Text(
         dateLine(date, locale) + (if (isToday && updatedText != null) "  ·  $updatedText" else ""),
-        color = Color.White.copy(alpha = 0.7f),
+        color = ink.copy(alpha = 0.7f),
         fontSize = 13.sp,
         modifier = Modifier.padding(start = 24.dp, top = 8.dp),
     )
@@ -232,16 +254,16 @@ private fun DayPage(
             if (isToday) {
                 Text(
                     "${current.temperatureC.roundToInt()}°",
-                    color = Color.White,
+                    color = ink,
                     fontSize = 84.sp,
                     fontWeight = FontWeight.Light,
                     lineHeight = 90.sp,
                 )
-                Text(labels.feelsLike.format(current.apparentTemperatureC.roundToInt()), color = Color.White, fontSize = 15.sp)
+                Text(labels.feelsLike.format(current.apparentTemperatureC.roundToInt()), color = ink, fontSize = 15.sp)
             } else {
                 Text(
                     conditionLabel(condition),
-                    color = Color.White,
+                    color = ink,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Light,
                     modifier = Modifier.padding(top = 18.dp),
@@ -250,7 +272,7 @@ private fun DayPage(
             if (day != null) {
                 Text(
                     labels.dayNight.format(day.maxC.roundToInt(), day.minC.roundToInt()),
-                    color = Color.White,
+                    color = ink,
                     fontSize = 15.sp,
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -262,7 +284,7 @@ private fun DayPage(
             } else {
                 Canvas(Modifier.size(140.dp)) { drawWeatherIcon(iconSet, condition, isDay) }
             }
-            if (isToday) Text(conditionLabel(condition), color = Color.White, fontSize = 20.sp)
+            if (isToday) Text(conditionLabel(condition), color = ink, fontSize = 20.sp)
         }
     }
 
@@ -273,7 +295,7 @@ private fun DayPage(
     } else {
         Text(
             labels.noHourly,
-            color = Color.White.copy(alpha = 0.75f),
+            color = ink.copy(alpha = 0.75f),
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
@@ -301,9 +323,10 @@ private fun DayPage(
 
 @Composable
 private fun SectionTitle(text: String) {
+    val ink = LocalDetailInk.current
     Text(
         text,
-        color = Color.White.copy(alpha = 0.75f),
+        color = ink.copy(alpha = 0.75f),
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 6.dp),
@@ -312,17 +335,18 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun TileGrid(tiles: List<Pair<String, String>>) {
+    val ink = LocalDetailInk.current
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (label, value) ->
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.12f))
+                            .background(ink.copy(alpha = 0.12f))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
-                        Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                        Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        Text(label, color = ink.copy(alpha = 0.7f), fontSize = 12.sp)
+                        Text(value, color = ink, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -335,6 +359,7 @@ private fun TileGrid(tiles: List<Pair<String, String>>) {
 @Composable
 private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifier, iconSet: IconSet = IconSet.CURRENT) {
     val column = 58.dp
+    val ink = LocalDetailInk.current
     Box(modifier.horizontalScroll(rememberScrollState())) {
         Box(Modifier.width(column * hours.size + 16.dp).height(190.dp).padding(start = 8.dp, end = 8.dp)) {
             val ys = remember(hours) { hours.map { it.temperatureC } }
@@ -357,8 +382,8 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                     lineTo(0f, size.height - 30.dp.toPx())
                     close()
                 }
-                drawPath(fill, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.06f))))
-                pts.forEach { drawCircle(Color.White, 3.dp.toPx(), it) }
+                drawPath(fill, Brush.verticalGradient(listOf(ink.copy(alpha = 0.32f), ink.copy(alpha = 0.06f))))
+                pts.forEach { drawCircle(ink, 3.dp.toPx(), it) }
                 // Ikony – statický snímok (rovnaká kresba ako hero ikona).
                 val icon = 46.dp.toPx()
                 val iconTop = size.height - 30.dp.toPx() - icon - 6.dp.toPx()
@@ -370,7 +395,7 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                     }
                 }
                 drawLine(
-                    Color.White.copy(alpha = 0.25f),
+                    ink.copy(alpha = 0.25f),
                     Offset(0f, size.height - 28.dp.toPx()),
                     Offset(size.width, size.height - 28.dp.toPx()),
                     1.dp.toPx(),
@@ -382,7 +407,7 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                     Box(Modifier.width(column).fillMaxHeight()) {
                         Text(
                             "${h.temperatureC.roundToInt()}°",
-                            color = Color.White,
+                            color = ink,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
@@ -391,7 +416,7 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                         h.precipitationProbability?.takeIf { it >= 10 }?.let { p ->
                             Text(
                                 "$p %",
-                                color = DetailAccent,
+                                color = ink.copy(alpha = 0.72f),
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 84.dp),
@@ -399,7 +424,7 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                         }
                         Text(
                             "%d:00".format(h.time.hour),
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = ink.copy(alpha = 0.85f),
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 4.dp),
@@ -436,18 +461,19 @@ private fun WeekRow(
     locale: Locale,
     iconSet: IconSet,
 ) {
+    val ink = LocalDetailInk.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.1f))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ink.copy(alpha = 0.1f))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(92.dp)) {
             val name = if (day.date == today) labels.today
             else day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
-            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(name, color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             Text(
                 conditionLabel(day.condition),
-                color = Color.White.copy(alpha = 0.7f),
+                color = ink.copy(alpha = 0.7f),
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -460,26 +486,26 @@ private fun WeekRow(
         }
         Text(
             day.precipitationProbability?.takeIf { it >= 10 }?.let { "$it %" } ?: "",
-            color = DetailAccent,
+            color = ink.copy(alpha = 0.72f),
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(44.dp),
         )
-        Text("${day.minC.roundToInt()}°", color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp, modifier = Modifier.width(34.dp), textAlign = TextAlign.End)
+        Text("${day.minC.roundToInt()}°", color = ink.copy(alpha = 0.75f), fontSize = 15.sp, modifier = Modifier.width(34.dp), textAlign = TextAlign.End)
         val (from, to) = WeatherDetailModel.rangeFraction(day, week)
         Box(Modifier.weight(1f).padding(horizontal = 8.dp).height(6.dp)) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = CornerRadius(size.height / 2)
-                drawRoundRect(Color.White.copy(alpha = 0.18f), cornerRadius = r)
+                drawRoundRect(ink.copy(alpha = 0.18f), cornerRadius = r)
                 drawRoundRect(
-                    Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White)),
+                    Brush.horizontalGradient(listOf(ink.copy(alpha = 0.55f), ink)),
                     topLeft = Offset(size.width * from, 0f),
                     size = Size((size.width * (to - from)).coerceAtLeast(size.height), size.height),
                     cornerRadius = r,
                 )
             }
         }
-        Text("${day.maxC.roundToInt()}°", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text("${day.maxC.roundToInt()}°", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -501,9 +527,11 @@ fun WeatherDetailScreen(
     updatedText: String? = null,
     iconSet: IconSet = IconSet.CURRENT,
     radar: (@Composable (WeatherSnapshot) -> Unit)? = null,
+    style: DetailStyle = DetailStyle(),
 ) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+        // Pri rozmazaní plochy je závoj jemnejší, aby rozmazanie bolo vidno.
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f * (1f - 0.6f * style.blur)))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -518,6 +546,7 @@ fun WeatherDetailScreen(
             updatedText = updatedText,
             iconSet = iconSet,
             radar = radar,
+            style = style,
             modifier = Modifier.fillMaxWidth().fillMaxHeight(0.75f)
                 // Ťuk do listu nesmie zavrieť okno.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},

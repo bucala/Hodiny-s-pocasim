@@ -4,6 +4,14 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.3.0] – 2026-12-17
+
+### Pridané
+- **Vzhľad okna s počasím:** farba pozadia a textu, krytie pozadia, rozmazanie plochy za oknom
+  (Android 12+) a predvoľby Čierne, Sklo, Grafit, Nočná modrá, Svetlé; tlačidlo *Vyskúšať okno*.
+- **Živá ikona:** widget 1×1 v štýle ikony aplikácie so skutočným časom (systémový TextClock,
+  bez budíkov); tlačidlo *Pridať na plochu*.
+
 ## [1.2.0] – 2026-12-17
 
 ### Pridané
@@ -156,6 +164,7 @@ Prvé verejné vydanie pod názvom **MY Clock & Weather**.
 - Procedurálna animovaná grafika počasia, 3-dňová predpoveď v docku.
 - Témy Svetlá / Tmavá / Sklo, rozloženia Compact / Standard / Max.
 
+[1.3.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.3.0
 [1.2.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.1.0
 [1.0.1]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.1

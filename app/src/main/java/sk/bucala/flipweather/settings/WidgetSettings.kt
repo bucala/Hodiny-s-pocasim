@@ -176,6 +176,14 @@ data class WidgetSettings(
     /** Farby hodín a minút z tapety (Material You, Android 12+). */
     val materialYou: Boolean = false,
     val nightMode: NightMode = NightMode.OFF,
+    /** Okno s počasím: farba pozadia (ARGB). Spoločné pre všetky widgety. */
+    val detailBackground: Long = 0xFF000000,
+    /** Okno s počasím: farba textu a čiar (ARGB). */
+    val detailText: Long = 0xFFFFFFFF,
+    /** Okno s počasím: krytie pozadia ([MIN_DETAIL_OPACITY]–1). */
+    val detailOpacity: Float = 1f,
+    /** Okno s počasím: rozmazanie plochy za oknom (0–1, Android 12+). */
+    val detailBlur: Float = 0f,
 ) {
     /**
      * Vzhľad widgetu (štýl, font, farby, obsah…) prevzatý z [from]; správanie (aktualizácie,
@@ -233,6 +241,9 @@ data class WidgetSettings(
         const val MAX_PANEL_CORNER = 2f
         const val MIN_PANEL_OPACITY = 0f
         const val MAX_PANEL_OPACITY = 2f
+        const val MIN_DETAIL_OPACITY = 0.2f
+        /** Najväčší polomer rozmazania za oknom s počasím (px pri detailBlur = 1). */
+        const val MAX_DETAIL_BLUR_PX = 120
 
         private val json = Json { ignoreUnknownKeys = true }
 
