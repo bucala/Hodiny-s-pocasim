@@ -79,6 +79,17 @@ aj bez týchto nastavení.
 | 🌤️ | **Okno s počasím** | Ťuk na počasie vo widgete: *Dnes / Zajtra / 7 dní*, graf po hodinách, vietor, tlak, UV, východ/západ slnka |
 | 🕺 | **Hodinové prekvapenie** | GIF vo voľnom mieste widgetu: objavenie 2 s, 6 cyklov, zmiznutie 2 s – všetko nastaviteľné |
 | 📡 | **Offline** | Open-Meteo + záloha OpenWeatherMap, cache v DataStore |
+| 🌅 | **Obloha podľa počasia** | Pozadie skla mení farbu podľa dennej doby (svitanie, deň, súmrak, noc) a počasia |
+| 🎨 | **Material You** | Farby hodín a minút z tapety (Android 12+) |
+| 🌙 | **Nočný režim** | Po západe slnka stlmený jas alebo červený odtieň – na nočný stolík |
+| 🖌️ | **Sady ikon** | Súčasná, plochá, čiarová, retro lesklá; zaoblenie a priehľadnosť dosky posuvníkmi |
+| 🧱 | **Každý widget zvlášť** | Pri pridaní widgetu výber štýlu, fontu a ikon; vlastné alebo spoločné nastavenie |
+| 👁️ | **Presný náhľad** | Nastavenia ukazujú skutočný widget z plochy pri každej zmene |
+| 💾 | **Záloha** | Export a import nastavení do súboru JSON |
+| ⚡ | **Dlaždica** | Rýchle nastavenia: okamžitá aktualizácia počasia |
+| 🗺️ | **Radar zrážok** | Animovaná mapa RainViewer v okne s počasím |
+| 🌃 | **Šetrič obrazovky** | Hodiny a počasie pri nabíjaní (náhrada Always-On), widget aj na zamknutej obrazovke tam, kde to systém dovolí |
+| ⌚ | **Wear OS** | Dlaždica na hodinkách s rovnakými farbami hodín a počasím z telefónu |
 
 <details>
 <summary><b>🔤 Jednoduchý štýl – všetky voľby</b></summary>
@@ -119,6 +130,47 @@ Pri zmene polohy či veľkosti sa animácia ukáže priamo v náhľade widgetu h
 
 Vlastný GIF: `python3 tools/import_fun_gif.py animacia.gif` – odstráni biele pozadie spojené
 s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorkuje na 100 ms.
+
+</details>
+
+<details>
+<summary><b>🌅 Vzhľad, nočný režim a každý widget zvlášť (1.2.0)</b></summary>
+
+- **Obloha podľa počasia** (štýl Sklo alebo panel v jednoduchom štýle): farby noci, svitania, dňa
+  a súmraku sa plynulo prelínajú okolo východu a západu slnka; zamračené a daždivé počasie oblohu
+  zošedí. Widget sa pri súmraku prekreslí raz za 15 minút, inak iba pri zmene.
+- **Material You:** hodiny a minúty v odtieňoch tapety (Android 12+).
+- **Nočný režim:** od západu do východu slnka *stlmený* (priehľadnejší widget) alebo *červený*
+  (všetko v červených tónoch, nenarúša tmu).
+- **Sady ikon:** súčasná (animovaná), plochá, čiarová a retro lesklá. Platia vo widgete aj v okne
+  s počasím. **Zaoblenie** a **priehľadnosť** dosky nastavíš posuvníkmi.
+- **Každý widget zvlášť:** pri pridaní widgetu sa otvorí výber štýlu, fontu (alebo témy) a ikon.
+  Widget môže mať *vlastný* vzhľad alebo používať *spoločný*. Správanie (obnovovanie, GIF,
+  animácia po odomknutí) je vždy spoločné. V nastaveniach hore vyberieš, ktorý widget upravuješ.
+- **Presný náhľad:** náhľad v nastaveniach je skutočný widget z plochy (rovnaký kód), mení sa pri
+  každej zmene. Animovaný náhľad ostal ako druhá voľba.
+- **Záloha:** *Exportovať* uloží nastavenia a polohu do súboru `.json`, *Importovať* ich obnoví.
+- **Dlaždica v rýchlych nastaveniach** „Počasie“ – ťuk okamžite stiahne počasie a prekreslí widgety.
+
+</details>
+
+<details>
+<summary><b>🗺️ Radar, 🌃 zamknutá obrazovka a ⌚ Wear OS</b></summary>
+
+- **Radar zrážok:** záložka *Radar* v okne s počasím – posledné ~2 hodiny ako animácia nad tmavou
+  mapou, bodka = tvoja poloha, ťuk zastaví/spustí. Dáta © [RainViewer](https://www.rainviewer.com),
+  mapa © OpenStreetMap a CARTO.
+- **Zamknutá obrazovka:** widget je označený aj pre zamknutú obrazovku, no tú pre widgety tretích
+  strán podporujú len niektoré systémy (napr. novšie tablety s čistým Androidom). **Xiaomi
+  HyperOS / MIUI widgety tretích strán na zamknutú obrazovku ani do Always-On nepúšťa** –
+  systémové AOD si kreslí výrobca sám.
+- **Šetrič obrazovky (náhrada Always-On):** *Nastavenia → Displej → Šetrič obrazovky →
+  MY Clock & Weather.* Pri nabíjaní ukáže widget na čiernom pozadí, každú minútu sa jemne posunie
+  (ochrana pred vypálením OLED) a v noci stlmí jas.
+- **Wear OS:** samostatné APK `MY-Clock-Weather-Wear-*.apk` pre hodinky. Dlaždica ukáže čas vo
+  farbách hodín a minút z widgetu, ikonu, teplotu, min/max a miesto. Počasie posiela telefón
+  (Wearable Data Layer), čas tiká priamo na hodinkách. Telefón aj hodinky musia mať APK z toho
+  istého vydania (rovnaký podpis), inak sa nespoja.
 
 </details>
 

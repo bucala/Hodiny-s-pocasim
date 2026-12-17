@@ -8,7 +8,7 @@ plugins {
 }
 
 // Jediné miesto s verziou – pri vydaní stačí zmeniť toto a doplniť CHANGELOG.md.
-val appVersion = "1.1.0"
+val appVersion = "1.2.0"
 val (vMajor, vMinor, vPatch) = appVersion.split(".").map { it.toInt() }
 
 // Názov APK: MY-Clock-Weather-1.0.0-release.apk
@@ -86,6 +86,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.play.services.location)
+    implementation(libs.play.services.wearable)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

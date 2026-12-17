@@ -4,6 +4,23 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.2.0] – 2026-12-17
+
+### Pridané
+- **Obloha podľa počasia a dennej doby** pre štýl Sklo a nový panel v jednoduchom štýle.
+- **Material You:** farby hodín a minút z tapety (Android 12+).
+- **Nočný režim:** stlmený alebo červený widget od západu do východu slnka.
+- **Sady ikon:** súčasná, plochá, čiarová a retro lesklá (vo widgete aj v okne s počasím);
+  posuvníky **zaoblenie** a **priehľadnosť** dosky.
+- **Presný náhľad** v nastaveniach – skutočný widget z plochy, prekreslený pri každej zmene.
+- **Konfigurácia pri pridaní widgetu** a vlastné nastavenie vzhľadu pre každý widget.
+- **Export a import nastavení** do súboru JSON.
+- **Dlaždica v rýchlych nastaveniach** na okamžitú aktualizáciu počasia.
+- **Radar zrážok** (RainViewer) ako animovaná mapa v okne s počasím.
+- **Šetrič obrazovky** s hodinami a počasím (náhrada Always-On); widget označený aj pre
+  zamknutú obrazovku (Xiaomi HyperOS to nepodporuje).
+- **Wear OS dlaždica** (samostatné APK) s farbami hodín z widgetu a počasím z telefónu.
+
 ## [1.1.0] – 2026-12-15
 
 ### Pridané
@@ -139,6 +156,7 @@ Prvé verejné vydanie pod názvom **MY Clock & Weather**.
 - Procedurálna animovaná grafika počasia, 3-dňová predpoveď v docku.
 - Témy Svetlá / Tmavá / Sklo, rozloženia Compact / Standard / Max.
 
+[1.2.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.1.0
 [1.0.1]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.1
 [1.0.0]: https://github.com/bucala/Hodiny-s-pocasim/releases/tag/v1.0.0

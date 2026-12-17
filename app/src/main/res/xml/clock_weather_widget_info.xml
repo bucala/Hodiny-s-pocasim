@@ -2,8 +2,12 @@
 <!--
   Predvolene 4×3 (Standard); dá sa zmenšiť na 4×2 (Compact) a zväčšiť na 4×4 / 5×4 (Max Area).
   updatePeriodMillis = 0: čas prekresľuje TextClock, počasie WorkManager → žiadne zbytočné budenie.
+  configure: pri pridaní sa ukáže výber štýlu, fontu, témy a ikon; reconfigurable = „Upraviť widget".
+  keyguard: zamknutá obrazovka tam, kde ju systém pre widgety tretích strán ponúka (napr. tablety
+  s Androidom 15+); HyperOS/MIUI ju nepodporuje.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="sk.bucala.flipweather.WidgetConfigureActivity"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_simple"
     android:minWidth="250dp"
@@ -15,4 +19,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable" />

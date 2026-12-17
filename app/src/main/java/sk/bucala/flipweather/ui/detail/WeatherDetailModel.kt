@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-enum class DetailTab { TODAY, TOMORROW, WEEK }
+enum class DetailTab { TODAY, TOMORROW, WEEK, RADAR }
 
 /**
  * Čistá logika okna s detailom počasia (bez Androidu) – výber dní a hodín pre záložky,
@@ -43,7 +43,7 @@ object WeatherDetailModel {
                 val tomorrow = today(snapshot).plusDays(1)
                 hourly.filter { it.time.toLocalDate() == tomorrow }
             }
-            DetailTab.WEEK -> emptyList()
+            DetailTab.WEEK, DetailTab.RADAR -> emptyList()
         }
     }
 

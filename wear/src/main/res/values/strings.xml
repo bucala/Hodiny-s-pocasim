@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MY Clock &amp; Weather</string>
+    <string name="tile_name">Hodiny a počasie</string>
+    <string name="tile_no_data">Otvor MY Clock &amp; Weather v telefóne</string>
+</resources>

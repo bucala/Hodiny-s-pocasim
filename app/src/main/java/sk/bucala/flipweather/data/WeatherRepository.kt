@@ -90,6 +90,11 @@ class WeatherRepository(
         store.updateLocationSettings { it.copy(mode = LocationMode.MANUAL, manual = location).withRecent(location) }
     }
 
+    /** Obnovenie polohy zo zálohy nastavení. */
+    suspend fun restoreLocationSettings(settings: LocationSettings) {
+        store.updateLocationSettings { settings }
+    }
+
     suspend fun useDeviceLocation() {
         store.updateLocationSettings { it.copy(mode = LocationMode.AUTO) }
     }

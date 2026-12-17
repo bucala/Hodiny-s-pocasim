@@ -5,6 +5,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Voliteľná doska (sklo) pod jednoduchým štýlom; bitmapu kreslí HomeWidgetRenderer. -->
+    <ImageView
+        android:id="@+id/simple_panel"
+        style="@style/WidgetImage"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/widget_root"
         android:layout_width="match_parent"

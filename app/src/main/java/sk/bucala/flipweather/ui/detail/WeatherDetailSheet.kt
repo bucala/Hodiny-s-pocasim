@@ -50,7 +50,9 @@ import sk.bucala.flipweather.data.model.HourlyForecast
 import sk.bucala.flipweather.data.model.WeatherCondition
 import sk.bucala.flipweather.data.model.WeatherSnapshot
 import sk.bucala.flipweather.ui.weather.WeatherHeroIcon
-import sk.bucala.flipweather.ui.weather.drawWeather
+import sk.bucala.flipweather.settings.IconSet
+import sk.bucala.flipweather.ui.weather.drawWeatherIcon
+import sk.bucala.flipweather.ui.weather.isAnimated
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -82,6 +84,7 @@ data class DetailLabels(
     val close: String = "Zavrieť",
     val compass: List<String> = listOf("S", "SV", "V", "JV", "J", "JZ", "Z", "SZ"),
     val today: String = "Dnes",
+    val tabRadar: String = "Radar",
 )
 
 /** Čierno-biele okno: čierne pozadie s jemným prechodom do grafitovej, biely text. */
@@ -106,6 +109,9 @@ fun WeatherDetailSheet(
     initialTab: DetailTab = DetailTab.TODAY,
     animate: Boolean = true,
     updatedText: String? = null,
+    iconSet: IconSet = IconSet.CURRENT,
+    /** Obsah záložky Radar (mapa zrážok); null = záložka sa nezobrazí. */
+    radar: (@Composable (WeatherSnapshot) -> Unit)? = null,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     val current = snapshot?.current
@@ -142,7 +148,7 @@ fun WeatherDetailSheet(
                 }
             }
         }
-        Tabs(tab, labels) { tab = it }
+        Tabs(tab, labels, withRadar = radar != null) { tab = it }
 
         if (snapshot == null || current == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -151,10 +157,15 @@ fun WeatherDetailSheet(
             return@Column
         }
 
+        if (tab == DetailTab.RADAR && radar != null) {
+            radar(snapshot)
+            return@Column
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             when (tab) {
-                DetailTab.TODAY, DetailTab.TOMORROW -> DayPage(snapshot, tab, labels, conditionLabel, locale, animate, updatedText)
-                DetailTab.WEEK -> WeekPage(snapshot, labels, conditionLabel, locale)
+                DetailTab.TODAY, DetailTab.TOMORROW, DetailTab.RADAR ->
+                    DayPage(snapshot, if (tab == DetailTab.RADAR) DetailTab.TODAY else tab, labels, conditionLabel, locale, animate, updatedText, iconSet)
+                DetailTab.WEEK -> WeekPage(snapshot, labels, conditionLabel, locale, iconSet)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -162,13 +173,14 @@ fun WeatherDetailSheet(
 }
 
 @Composable
-private fun Tabs(selected: DetailTab, labels: DetailLabels, onSelect: (DetailTab) -> Unit) {
+private fun Tabs(selected: DetailTab, labels: DetailLabels, withRadar: Boolean, onSelect: (DetailTab) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        for ((t, text) in listOf(
+        val tabs = listOf(
             DetailTab.TODAY to labels.tabToday,
             DetailTab.TOMORROW to labels.tabTomorrow,
             DetailTab.WEEK to labels.tabWeek,
-        )) {
+        ) + if (withRadar) listOf(DetailTab.RADAR to labels.tabRadar) else emptyList()
+        for ((t, text) in tabs) {
             val active = t == selected
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onSelect(t) }.padding(vertical = 10.dp),
@@ -200,6 +212,7 @@ private fun DayPage(
     locale: Locale,
     animate: Boolean,
     updatedText: String?,
+    iconSet: IconSet,
 ) {
     val current = snapshot.current
     val day = WeatherDetailModel.day(snapshot, tab)
@@ -244,7 +257,11 @@ private fun DayPage(
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            WeatherHeroIcon(condition, isDay, Modifier.size(140.dp), animate = animate)
+            if (iconSet.isAnimated) {
+                WeatherHeroIcon(condition, isDay, Modifier.size(140.dp), animate = animate)
+            } else {
+                Canvas(Modifier.size(140.dp)) { drawWeatherIcon(iconSet, condition, isDay) }
+            }
             if (isToday) Text(conditionLabel(condition), color = Color.White, fontSize = 20.sp)
         }
     }
@@ -252,7 +269,7 @@ private fun DayPage(
     val hours = WeatherDetailModel.hours(snapshot, tab)
     SectionTitle(labels.hourly)
     if (hours.size >= 2) {
-        HourlyChart(hours, Modifier.fillMaxWidth())
+        HourlyChart(hours, Modifier.fillMaxWidth(), iconSet)
     } else {
         Text(
             labels.noHourly,
@@ -316,7 +333,7 @@ private fun TileGrid(tiles: List<Pair<String, String>>) {
 
 /** Vodorovne posúvateľný graf: krivka teplôt s výplňou, % zrážok, malé ikony a hodiny. */
 @Composable
-private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifier) {
+private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifier, iconSet: IconSet = IconSet.CURRENT) {
     val column = 58.dp
     Box(modifier.horizontalScroll(rememberScrollState())) {
         Box(Modifier.width(column * hours.size + 16.dp).height(190.dp).padding(start = 8.dp, end = 8.dp)) {
@@ -349,7 +366,7 @@ private fun HourlyChart(hours: List<HourlyForecast>, modifier: Modifier = Modifi
                     val left = colW * (i + 0.5f) - icon / 2
                     // inset zmenší DrawScope na štvorec ikony – drawWeather kreslí do celej plochy.
                     inset(left, iconTop, size.width - left - icon, size.height - iconTop - icon) {
-                        drawWeather(h.condition, h.isDay, 0f)
+                        drawWeatherIcon(iconSet, h.condition, h.isDay, 0f)
                     }
                 }
                 drawLine(
@@ -400,11 +417,12 @@ private fun WeekPage(
     labels: DetailLabels,
     conditionLabel: (WeatherCondition) -> String,
     locale: Locale,
+    iconSet: IconSet,
 ) {
     val week = WeatherDetailModel.week(snapshot)
     val today = WeatherDetailModel.today(snapshot)
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        week.forEach { day -> WeekRow(day, week, today, labels, conditionLabel, locale) }
+        week.forEach { day -> WeekRow(day, week, today, labels, conditionLabel, locale, iconSet) }
     }
 }
 
@@ -416,6 +434,7 @@ private fun WeekRow(
     labels: DetailLabels,
     conditionLabel: (WeatherCondition) -> String,
     locale: Locale,
+    iconSet: IconSet,
 ) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.1f))
@@ -434,7 +453,11 @@ private fun WeekRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        WeatherHeroIcon(day.condition, true, Modifier.size(40.dp), animate = false)
+        if (iconSet.isAnimated) {
+            WeatherHeroIcon(day.condition, true, Modifier.size(40.dp), animate = false)
+        } else {
+            Canvas(Modifier.size(40.dp)) { drawWeatherIcon(iconSet, day.condition, true) }
+        }
         Text(
             day.precipitationProbability?.takeIf { it >= 10 }?.let { "$it %" } ?: "",
             color = DetailAccent,
@@ -476,6 +499,8 @@ fun WeatherDetailScreen(
     locale: Locale = Locale.getDefault(),
     animate: Boolean = true,
     updatedText: String? = null,
+    iconSet: IconSet = IconSet.CURRENT,
+    radar: (@Composable (WeatherSnapshot) -> Unit)? = null,
 ) {
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
@@ -491,6 +516,8 @@ fun WeatherDetailScreen(
             locale = locale,
             animate = animate,
             updatedText = updatedText,
+            iconSet = iconSet,
+            radar = radar,
             modifier = Modifier.fillMaxWidth().fillMaxHeight(0.75f)
                 // Ťuk do listu nesmie zavrieť okno.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},

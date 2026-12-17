@@ -5,8 +5,11 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -25,6 +28,7 @@ import sk.bucala.flipweather.data.model.DailyForecast
 import sk.bucala.flipweather.data.model.WeatherCondition
 import sk.bucala.flipweather.data.model.WeatherSnapshot
 import sk.bucala.flipweather.settings.ClockAlignment
+import sk.bucala.flipweather.settings.NightMode
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.ClockImageLayout
@@ -46,7 +50,12 @@ import sk.bucala.flipweather.ui.homewidget.drawStaticWeather
 import sk.bucala.flipweather.ui.homewidget.drawWeatherLoopFrame
 import sk.bucala.flipweather.ui.homewidget.renderImage
 import sk.bucala.flipweather.ui.homewidget.widgetLayoutForHeight
+import sk.bucala.flipweather.ui.homewidget.WidgetAppearance
+import sk.bucala.flipweather.ui.homewidget.WidgetAppearance.withOpacity
+import sk.bucala.flipweather.ui.theme.GlassColors
 import sk.bucala.flipweather.ui.theme.WidgetPalettes
+import sk.bucala.flipweather.ui.theme.WidgetThemeMode
+import sk.bucala.flipweather.ui.weather.isAnimated
 import sk.bucala.flipweather.ui.widget.WidgetLayout
 import sk.bucala.flipweather.ui.widget.labelRes
 import sk.bucala.flipweather.ui.widget.timeParts
@@ -100,6 +109,24 @@ internal object HomeWidgetRenderer {
             )
         }
         return build(context, settings, snapshot, today, sizes.first(), budget, funActive, alt)
+    }
+
+    /**
+     * Widget pre pevnú veľkosť [sizeDp] bez ťukov – skutočný náhľad v nastaveniach, pri pridaní
+     * widgetu a v šetriči obrazovky (RemoteViews sa aplikujú priamo v aplikácii).
+     */
+    fun buildPreview(
+        context: Context,
+        settings: WidgetSettings,
+        snapshot: WeatherSnapshot?,
+        sizeDp: SizeF,
+        today: LocalDate = LocalDate.now(),
+    ): RemoteViews {
+        val ctx = renderContext(context, settings, snapshot, today, sizeDp, bitmapBudgetBytes(context), interactive = false)
+        return when (settings.style) {
+            WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
+            WidgetStyle.FLIP -> ctx.flip(sizeDp)
+        }
     }
 
     /**
@@ -188,12 +215,25 @@ internal object HomeWidgetRenderer {
         budgetBytes: Long,
         funActive: Boolean = false,
         alt: Boolean = false,
+        interactive: Boolean = true,
     ): RenderContext {
         val dm = context.resources.displayMetrics
         val config = context.resources.configuration
         val tablet = isTablet(settings.deviceMode, config.smallestScreenWidthDp)
         val locale = config.locales[0] ?: Locale.getDefault()
-        return RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density, tablet, funActive, alt)
+        return RenderContext(
+            context,
+            WidgetColors.resolve(context, settings),
+            snapshot,
+            today,
+            locale,
+            budgetBytes,
+            minTextDp(tablet) * dm.density,
+            tablet,
+            funActive,
+            alt,
+            interactive,
+        )
     }
 
     private class RenderContext(
@@ -209,7 +249,58 @@ internal object HomeWidgetRenderer {
         val funActive: Boolean,
         /** Ktorá z dvoch identických kópií rozloženia (viď HomeWidgets.update). */
         val alt: Boolean,
+        /** False = náhľad v aplikácii: bez ťukov (nič sa neotvára). */
+        val interactive: Boolean,
     ) {
+        val now: LocalDateTime = LocalDateTime.now()
+        val sun = WidgetAppearance.sunTimes(snapshot, now.toLocalDate())
+
+        /** Nočný režim, ak práve platí (inak null). */
+        val night: NightMode? = settings.nightMode.takeIf { WidgetAppearance.nightActive(settings, now.toLocalTime(), sun) }
+        private val red = night == NightMode.RED
+
+        /** Farba textu (v červenom nočnom režime prefarbená). */
+        fun tc(argb: Int): Int = if (red) WidgetAppearance.redTint(argb) else argb
+
+        /** Sklo dosky: téma, prípadne farba oblohy, a krytie z nastavení. */
+        fun glass(theme: WidgetThemeMode, forceSky: Boolean = false): GlassColors {
+            val base = WidgetPalettes.of(theme).glass
+            val sky = settings.skyBackground && (theme == WidgetThemeMode.GLASS || forceSky)
+            val colored = if (sky) {
+                WidgetAppearance.skyGlass(base, WidgetAppearance.skyColors(snapshot?.current?.condition, now.toLocalTime(), sun))
+            } else {
+                base
+            }
+            return colored.withOpacity(settings.panelOpacity)
+        }
+
+        /** Ťuk iba mimo náhľadu. */
+        fun RemoteViews.click(@IdRes id: Int, intent: PendingIntent?) {
+            if (interactive) setOnClickPendingIntent(id, intent)
+        }
+
+        /** Nočný režim na koreni widgetu (stlmenie celého obsahu). */
+        fun RemoteViews.nightRoot(@IdRes root: Int) {
+            setFloat(root, "setAlpha", night?.let(WidgetAppearance::nightAlpha) ?: 1f)
+        }
+
+        /** Červený nočný režim: obrázok prefarbený podľa jasu do červenej. */
+        fun tint(bitmap: Bitmap): Bitmap {
+            if (!red) return bitmap
+            val out = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+            val matrix = ColorMatrix(
+                floatArrayOf(
+                    0.30f, 0.59f, 0.11f, 0f, 40f,
+                    0.03f, 0.06f, 0.01f, 0f, 0f,
+                    0.015f, 0.03f, 0.005f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            )
+            android.graphics.Canvas(out).drawBitmap(bitmap, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) })
+            out.density = bitmap.density
+            return out
+        }
+
         val density = Density(context.resources.displayMetrics.density)
         val densityDpi = context.resources.displayMetrics.densityDpi
         val hourPattern = if (settings.use24h) "HH" else "hh"
@@ -324,9 +415,10 @@ internal object HomeWidgetRenderer {
                 rv.setInt(R.id.clock_block, "setMinimumWidth", spec.clockColumnPx.roundToInt())
                 rv.setViewPadding(R.id.extras_column, spec.columnGapPx.roundToInt(), 0, 0, 0)
             }
+            simplePanel(rv, sizeDp)
             clockImage(rv, frame)
             rv.setDisplayedChild(R.id.clock_separator_blink, 0)
-            rv.setOnClickPendingIntent(R.id.clock_block, clockIntent())
+            rv.click(R.id.clock_block, clockIntent())
 
             // Aktuálne počasie.
             rv.setViewVisibility(R.id.weather_row, if (spec.weatherVisible) View.VISIBLE else View.GONE)
@@ -367,7 +459,7 @@ internal object HomeWidgetRenderer {
                     rv.setViewVisibility(ids.column, if (day != null) View.VISIBLE else View.INVISIBLE)
                     if (day == null) return@forEachIndexed
                     rv.image(ids.icon, spec.forecastIconPx, spec.forecastIconPx, padEnd = (spec.forecastIconPx * 0.1f).roundToInt()) {
-                        drawStaticWeather(day.condition, isDay = true)
+                        drawStaticWeather(day.condition, isDay = true, set = settings.iconSet)
                     }
                     rv.setTextViewText(ids.day, shortDay(day))
                     rv.setTextViewText(ids.temp, dayTemperature(day, layout))
@@ -375,14 +467,37 @@ internal object HomeWidgetRenderer {
                     rv.textPx(ids.temp, spec.forecastTextPx * 1.1f)
                 }
             }
-            details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx)
+            details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx, color = 0xEEFFFFFF.toInt())
+            if (red) {
+                rv.setTextColor(R.id.weather_label, tc(Color.WHITE))
+                FORECAST.forEach { ids ->
+                    rv.setTextColor(ids.day, tc(0xEEFFFFFF.toInt()))
+                    rv.setTextColor(ids.temp, tc(Color.WHITE))
+                }
+            }
             // Ťuk kdekoľvek mimo počasia = easter egg (aplikácia sa z widgetu neotvára).
-            rv.setOnClickPendingIntent(R.id.widget_root, clockIntent())
+            rv.click(R.id.widget_root, clockIntent())
             rv.funAnimation(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density)
             // Ťuk na počasie / predpoveď otvorí okno s kompletným počasím.
-            rv.setOnClickPendingIntent(R.id.weather_row, weatherIntent())
-            rv.setOnClickPendingIntent(R.id.forecast_row, weatherIntent())
+            rv.click(R.id.weather_row, weatherIntent())
+            rv.click(R.id.forecast_row, weatherIntent())
+            rv.nightRoot(R.id.widget_frame)
             return rv
+        }
+
+        /** Voliteľná doska (sklo) pod jednoduchým štýlom – cez celý widget. */
+        private fun simplePanel(rv: RemoteViews, sizeDp: SizeF) {
+            if (!settings.simplePanel) {
+                rv.setViewVisibility(R.id.simple_panel, View.GONE)
+                return
+            }
+            val dm = context.resources.displayMetrics
+            val w = sizeDp.width * dm.density
+            val h = sizeDp.height * dm.density
+            val scale = if (w * h * 4 > budgetBytes / 3) 0.5f else 1f
+            val glass = glass(settings.theme, forceSky = true)
+            val corner = minOf(w, h) * 0.12f * settings.panelCorner
+            rv.image(R.id.simple_panel, w, h, scale) { drawGlassPanel(glass, corner * scale) }
         }
 
         // ------------------------------------------------------------------------- preklápací
@@ -398,13 +513,15 @@ internal object HomeWidgetRenderer {
             val row = spec.dockRows
             val rv = RemoteViews(context.packageName, WidgetFonts.flipLayout(wide = row, alt = alt))
             val palette = WidgetPalettes.of(settings.theme)
+            val glass = glass(settings.theme)
+            val corner = spec.glassCorner * settings.panelCorner
             val cardWpx = spec.cardW.roundToInt()
             val cardHpx = spec.cardH.roundToInt()
 
             // Sklenená doska (pri nedostatku pamäte v polovičnom rozlíšení, ImageView ju roztiahne).
             val fullBytes = ((spec.glassW * spec.glassH + spec.dockW * spec.dockH) * 4).toLong()
             val glassScale = if (fullBytes > budgetBytes / 2) 0.5f else 1f
-            rv.image(R.id.glass_bg, spec.glassW, spec.glassH, glassScale) { drawGlassPanel(palette.glass, spec.glassCorner * glassScale) }
+            rv.image(R.id.glass_bg, spec.glassW, spec.glassH, glassScale) { drawGlassPanel(glass, corner * glassScale) }
 
             // Karty: spodná vrstva, TextClock s číslicami, horná vrstva so štrbinou a pántmi.
             rv.setViewPadding(R.id.cards_row, 0, spec.pad.roundToInt(), 0, 0)
@@ -420,19 +537,19 @@ internal object HomeWidgetRenderer {
                 rv.setInt(clock, "setWidth", cardWpx)
                 rv.setInt(clock, "setHeight", cardHpx)
                 rv.textPx(clock, spec.digitFontPx)
-                rv.setTextColor(clock, palette.card.digit.toArgb())
+                rv.setTextColor(clock, tc(palette.card.digit.toArgb()))
                 rv.setViewPadding(clock, 0, spec.digitPaddingTop.roundToInt(), 0, 0)
             }
             rv.setInt(R.id.cards_gap, "setWidth", spec.cardGap.roundToInt())
             rv.setViewVisibility(R.id.clock_ampm, if (settings.use24h) View.GONE else View.VISIBLE)
             rv.clock(R.id.clock_ampm, "a")
             rv.textPx(R.id.clock_ampm, spec.cardH * 0.1f)
-            rv.setTextColor(R.id.clock_ampm, palette.card.digit.toArgb())
+            rv.setTextColor(R.id.clock_ampm, tc(palette.card.digit.toArgb()))
             rv.setViewPadding(
                 R.id.clock_ampm,
                 (spec.cardW * 0.1f).roundToInt(), 0, 0, (spec.cardH * 0.1f).roundToInt(),
             )
-            rv.setOnClickPendingIntent(R.id.cards_row, clockIntent())
+            rv.click(R.id.cards_row, clockIntent())
 
             // Hero ikona – nakreslená PO kartách, prekrýva ich spodnú tretinu – a texty pod kartami.
             val current = snapshot?.current
@@ -446,7 +563,6 @@ internal object HomeWidgetRenderer {
             }
             if (spec.heroVisible) {
                 // Ľavý stĺpec: mesto + stav; pravý: dátum, deň, teplota.
-                val glass = palette.glass
                 val side = spec.sideColumnW.roundToInt()
                 rv.setViewPadding(R.id.info_left, spec.pad.roundToInt(), (spec.infoTop + spec.cardH * 0.06f).roundToInt(), 0, 0)
                 rv.setViewPadding(R.id.info_right, 0, spec.infoTop.roundToInt(), spec.pad.roundToInt(), 0)
@@ -466,8 +582,8 @@ internal object HomeWidgetRenderer {
                 for (id in listOf(R.id.weather_city, R.id.weather_condition, R.id.clock_date, R.id.clock_day, R.id.weather_temp)) {
                     rv.setInt(id, "setMaxWidth", side)
                 }
-                for (id in listOf(R.id.weather_city, R.id.clock_date, R.id.clock_day)) rv.setTextColor(id, glass.secondaryText.toArgb())
-                for (id in listOf(R.id.weather_condition, R.id.weather_temp)) rv.setTextColor(id, glass.text.toArgb())
+                for (id in listOf(R.id.weather_city, R.id.clock_date, R.id.clock_day)) rv.setTextColor(id, tc(glass.secondaryText.toArgb()))
+                for (id in listOf(R.id.weather_condition, R.id.weather_temp)) rv.setTextColor(id, tc(glass.text.toArgb()))
             }
 
             details(
@@ -476,7 +592,7 @@ internal object HomeWidgetRenderer {
                 textPx = spec.detailsPx,
                 paddingTop = spec.detailsTop,
                 horizontal = spec.pad,
-                color = palette.glass.secondaryText.toArgb(),
+                color = glass.secondaryText.toArgb(),
             )
 
             // Dock s 3-dňovou predpoveďou: pod doskou, na tablete vpravo od nej.
@@ -489,27 +605,27 @@ internal object HomeWidgetRenderer {
                 } else {
                     rv.setViewPadding(R.id.dock, 0, (spec.dockTop - spec.glassH).roundToInt(), 0, 0)
                 }
-                val glass = palette.glass
-                rv.image(R.id.dock_bg, spec.dockW, spec.dockH, glassScale) { drawGlassPanel(glass, spec.glassCorner * 0.8f * glassScale) }
+                rv.image(R.id.dock_bg, spec.dockW, spec.dockH, glassScale) { drawGlassPanel(glass, corner * 0.8f * glassScale) }
                 FORECAST.forEachIndexed { i, ids ->
                     val day = upcoming.getOrNull(i)
                     rv.setViewVisibility(ids.column, if (day != null) View.VISIBLE else View.INVISIBLE)
                     if (day == null) return@forEachIndexed
                     rv.setTextViewText(ids.day, shortDay(day))
                     rv.image(ids.icon, spec.dockIconPx, spec.dockIconPx, padEnd = (spec.dockIconPx * 0.08f).roundToInt()) {
-                        drawStaticWeather(day.condition, isDay = true)
+                        drawStaticWeather(day.condition, isDay = true, set = settings.iconSet)
                     }
                     rv.setTextViewText(ids.temp, dayTemperature(day, layout))
                     rv.textPx(ids.day, spec.dockTextPx)
                     rv.textPx(ids.temp, spec.dockTextPx * 1.15f)
-                    rv.setTextColor(ids.day, glass.secondaryText.toArgb())
-                    rv.setTextColor(ids.temp, glass.text.toArgb())
+                    rv.setTextColor(ids.day, tc(glass.secondaryText.toArgb()))
+                    rv.setTextColor(ids.temp, tc(glass.text.toArgb()))
                 }
             }
-            rv.setOnClickPendingIntent(R.id.widget_root, clockIntent())
+            rv.click(R.id.widget_root, clockIntent())
             rv.funAnimation(widthPx, heightPx)
-            rv.setOnClickPendingIntent(R.id.info_right, weatherIntent())
-            rv.setOnClickPendingIntent(R.id.dock, weatherIntent())
+            rv.click(R.id.info_right, weatherIntent())
+            rv.click(R.id.dock, weatherIntent())
+            rv.nightRoot(R.id.widget_root)
             return rv
         }
 
@@ -520,10 +636,11 @@ internal object HomeWidgetRenderer {
          * vo ViewFlipperi. Launcher ju prehráva sám a iba kým je plocha viditeľná.
          */
         private fun RemoteViews.weatherIcon(sizePx: Float, condition: WeatherCondition, isDay: Boolean, top: Int = 0, right: Int = 0) {
-            val frames = if (settings.homeAnimation && !funActive) HomeAnimation.framesFor(sizePx, budgetBytes) else 0
+            val animate = settings.homeAnimation && !funActive && settings.iconSet.isAnimated && night == null
+            val frames = if (animate) HomeAnimation.framesFor(sizePx, budgetBytes) else 0
             removeAllViews(R.id.weather_anim)
             if (frames == 0) {
-                image(R.id.weather_icon, sizePx, sizePx, padTop = top, padEnd = right) { drawStaticWeather(condition, isDay) }
+                image(R.id.weather_icon, sizePx, sizePx, padTop = top, padEnd = right) { drawStaticWeather(condition, isDay, settings.iconSet) }
                 setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.IDLE_MS)
                 setViewVisibility(R.id.weather_anim, View.GONE)
                 return
@@ -607,7 +724,7 @@ internal object HomeWidgetRenderer {
             rv.setTextViewText(R.id.detail_humidity, context.getString(R.string.detail_humidity, current.humidityPercent))
             for (id in listOf(R.id.detail_feels, R.id.detail_wind, R.id.detail_humidity)) {
                 rv.textPx(id, textPx)
-                color?.let { rv.setTextColor(id, it) }
+                color?.let { rv.setTextColor(id, tc(it)) }
             }
         }
 
@@ -628,7 +745,7 @@ internal object HomeWidgetRenderer {
                 (heightPx * scale).roundToInt(),
                 Density(density.density * scale),
                 block,
-            ).asAndroidBitmap().also { it.density = (densityDpi * scale).roundToInt().coerceAtLeast(1) }
+            ).asAndroidBitmap().let(::tint).also { it.density = (densityDpi * scale).roundToInt().coerceAtLeast(1) }
 
         fun RemoteViews.image(
             @IdRes id: Int,
@@ -647,7 +764,8 @@ internal object HomeWidgetRenderer {
         }
 
         /** Bitmapa zobrazená 1:1 v pixeloch displeja (bez ohľadu na hustotu, ktorú používa launcher). */
-        fun RemoteViews.bitmapExact(@IdRes id: Int, bitmap: Bitmap) {
+        fun RemoteViews.bitmapExact(@IdRes id: Int, source: Bitmap) {
+            val bitmap = tint(source)
             bitmap.density = densityDpi
             setImageViewBitmap(id, bitmap)
             exactSize(id, bitmap.width.toFloat(), bitmap.height.toFloat())

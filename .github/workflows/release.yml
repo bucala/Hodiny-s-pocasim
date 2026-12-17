@@ -53,7 +53,7 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:testReleaseUnitTest :app:assembleRelease
+        run: ./gradlew --no-daemon :app:testReleaseUnitTest :app:assembleRelease :wear:assembleRelease
 
       - name: Release notes
         run: python3 tools/release_notes.py "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
@@ -61,7 +61,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: MY-Clock-Weather-${{ steps.version.outputs.version }}
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            wear/build/outputs/apk/release/*.apk
 
       - name: GitHub Release
         if: github.ref_type == 'tag'
@@ -71,9 +73,9 @@ jobs:
           title="MY Clock & Weather ${{ steps.version.outputs.version }}"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             # Release vytvorený ručne na webe: doplní APK, názov a poznámky.
-            gh release upload "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk wear/build/outputs/apk/release/*.apk --clobber
             gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
+            gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk wear/build/outputs/apk/release/*.apk \
               --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
           fi

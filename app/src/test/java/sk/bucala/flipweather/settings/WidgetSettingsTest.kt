@@ -49,3 +49,23 @@ class WidgetSettingsTest {
         assertEquals("/f.ttf", narrow.withFont(ClockFont.CUSTOM, "/f.ttf").customFontPath)
     }
 }
+
+class WidgetAppearanceOverrideTest {
+    @Test
+    fun `appearance comes from the other settings, behaviour stays`() {
+        val global = WidgetSettings(refreshIntervalMinutes = 15, unlockAnimation = true)
+        val own = WidgetSettings(
+            style = WidgetStyle.FLIP,
+            iconSet = IconSet.RETRO,
+            nightMode = NightMode.DIM,
+            refreshIntervalMinutes = 60,
+            unlockAnimation = false,
+        )
+        val merged = global.withAppearanceOf(own)
+        assertEquals(WidgetStyle.FLIP, merged.style)
+        assertEquals(IconSet.RETRO, merged.iconSet)
+        assertEquals(NightMode.DIM, merged.nightMode)
+        assertEquals(15, merged.refreshIntervalMinutes)
+        assertEquals(true, merged.unlockAnimation)
+    }
+}

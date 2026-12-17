@@ -24,7 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import sk.bucala.flipweather.settings.IconSet
 import sk.bucala.flipweather.ui.detail.DetailLabels
+import sk.bucala.flipweather.ui.radar.RadarLabels
+import sk.bucala.flipweather.ui.radar.RadarView
 import sk.bucala.flipweather.ui.detail.WeatherDetailScreen
 import sk.bucala.flipweather.ui.weather.LocalAnimationsActive
 import sk.bucala.flipweather.ui.widget.labelRes
@@ -37,10 +40,12 @@ class WeatherDetailActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repository = (application as FlipWeatherApp).container.repository
+        val container = (application as FlipWeatherApp).container
+        val repository = container.repository
         setContent {
             val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
             val snapshot by repository.snapshot.collectAsState(initial = null)
+            val settings by container.settingsStore.settings.collectAsState(initial = null)
             LaunchedEffect(Unit) {
                 runCatching { repository.refresh(force = false, foreground = true) }
             }
@@ -68,6 +73,15 @@ class WeatherDetailActivity : ComponentActivity() {
                 close = stringResource(R.string.detail_close),
                 compass = stringArrayResource(R.array.detail_compass).toList(),
                 today = stringResource(R.string.detail_tab_today),
+                tabRadar = stringResource(R.string.detail_tab_radar),
+            )
+            val radarLabels = RadarLabels(
+                loading = stringResource(R.string.radar_loading),
+                failed = stringResource(R.string.radar_failed),
+                forecast = stringResource(R.string.radar_forecast),
+                past = stringResource(R.string.radar_past),
+                attribution = stringResource(R.string.radar_attribution),
+                hint = stringResource(R.string.radar_paused),
             )
             val place = snapshot?.locationName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.current_location)
             val minutes = snapshot?.let { ((System.currentTimeMillis() - it.fetchedAtEpochMs) / 60_000).coerceAtLeast(0) }
@@ -92,6 +106,8 @@ class WeatherDetailActivity : ComponentActivity() {
                             onClose = { finish() },
                             locale = resources.configuration.locales[0],
                             updatedText = updated,
+                            iconSet = settings?.iconSet ?: IconSet.CURRENT,
+                            radar = { s -> RadarView(s.location.latitude, s.location.longitude, radarLabels) },
                         )
                     }
                 }
