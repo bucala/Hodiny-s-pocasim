@@ -9,8 +9,6 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 ### Pridané
 - **Vzhľad okna s počasím:** farba pozadia a textu, krytie pozadia, rozmazanie plochy za oknom
   (Android 12+) a predvoľby Čierne, Sklo, Grafit, Nočná modrá, Svetlé; tlačidlo *Vyskúšať okno*.
-- **Živá ikona:** widget 1×1 v štýle ikony aplikácie so skutočným časom (systémový TextClock,
-  bez budíkov); tlačidlo *Pridať na plochu*.
 
 ## [1.2.0] – 2026-12-17
 

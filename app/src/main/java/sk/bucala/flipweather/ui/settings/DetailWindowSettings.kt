@@ -1,24 +1,17 @@
 package sk.bucala.flipweather.ui.settings
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.WeatherDetailActivity
-import sk.bucala.flipweather.homewidget.LiveIconWidgetProvider
 import sk.bucala.flipweather.settings.WidgetSettings
 
 private val Hint = Color(0x99FFFFFF)
@@ -90,22 +83,5 @@ fun DetailWindowSection(settings: WidgetSettings, update: ((WidgetSettings) -> W
         OutlinedButton(onClick = {
             context.startActivity(Intent(context, WeatherDetailActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Text(stringResource(R.string.detail_window_try)) }
-    }
-}
-
-/** Živá ikona (widget 1×1 so skutočným časom): popis a pripnutie na plochu. */
-@Composable
-fun LiveIconSection() {
-    val context = LocalContext.current
-    val manager = remember { AppWidgetManager.getInstance(context) }
-    Section(stringResource(R.string.live_icon_name)) {
-        Text(stringResource(R.string.live_icon_hint), color = Hint, style = MaterialTheme.typography.bodySmall)
-        if (manager.isRequestPinAppWidgetSupported) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    manager.requestPinAppWidget(ComponentName(context, LiveIconWidgetProvider::class.java), null, null)
-                }) { Text(stringResource(R.string.live_icon_add)) }
-            }
-        }
     }
 }
