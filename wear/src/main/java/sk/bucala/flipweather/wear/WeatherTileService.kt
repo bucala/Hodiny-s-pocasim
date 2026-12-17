@@ -17,6 +17,7 @@ import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.android.gms.wearable.Wearable
 import com.google.common.util.concurrent.ListenableFuture
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -102,15 +103,20 @@ class WeatherTileService : TileService() {
 
     /** Hodiny a minúty ako dynamický text – hodinky ich prepínajú samy každú minútu. */
     private fun clock(weather: WearWeather?): LayoutElementBuilders.LayoutElement {
-        val now = DynamicInstant.platformTimeWithSecondsPrecision().atZone(ZoneId.systemDefault())
-        val hour24 = now.hour
+        // Čas od dnešnej miestnej polnoci (schéma 1.200 – funguje aj na starších hodinkách;
+        // zónový čas DynamicZonedDateTime vyžaduje renderer 1.300). Kotva sa obnoví s dlaždicou.
+        val midnight = LocalDate.now(ZoneId.systemDefault()).atStartOfDay(ZoneId.systemDefault()).toInstant()
+        val sinceMidnight = DynamicInstant.withSecondsPrecision(midnight)
+            .durationUntil(DynamicInstant.platformTimeWithSecondsPrecision())
+        val hour24 = sinceMidnight.hoursPart
+        val minute = sinceMidnight.minutesPart
         val hour = if (weather?.use24h == false) hour24.plus(11).rem(12).plus(1) else hour24
         val twoDigits = DynamicInt32.IntFormatter.Builder().setMinIntegerDigits(2).build()
         val hourColor = (weather?.hourColor ?: 0xFFFFFAF7L).toInt()
         val minuteColor = (weather?.minuteColor ?: 0xFFFFAD80L).toInt()
         return LayoutElementBuilders.Row.Builder()
             .addContent(dynamicText(hour.format(twoDigits), hourColor))
-            .addContent(dynamicText(now.minute.format(twoDigits), minuteColor))
+            .addContent(dynamicText(minute.format(twoDigits), minuteColor))
             .build()
     }
 
