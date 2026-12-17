@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import sk.bucala.flipweather.settings.WidgetSettings
 
 /** Widget „Hodiny a počasie" na domovskej obrazovke (Compact 4×2 / Standard 4×3 / Max 4×4). */
 class ClockWeatherWidgetProvider : AppWidgetProvider() {
@@ -14,7 +15,12 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
             ClockTicker.ACTION_TICK -> HomeWidgets.tickAsync(context, goAsync())
             FunScheduler.ACTION_START -> HomeWidgets.funAsync(context, goAsync(), start = true)
             FunScheduler.ACTION_END -> HomeWidgets.funAsync(context, goAsync(), start = false)
-            HomeWidgets.ACTION_CLOCK_TAP -> HomeWidgets.clockTapAsync(context, goAsync())
+            HomeWidgets.ACTION_CLOCK_TAP -> HomeWidgets.clockTapAsync(
+                context,
+                goAsync(),
+                intent.getIntExtra(HomeWidgets.EXTRA_TAPS, WidgetSettings.MAX_FUN_TAPS)
+                    .coerceIn(WidgetSettings.MIN_FUN_TAPS, WidgetSettings.MAX_FUN_TAPS),
+            )
 
             HomeWidgets.ACTION_REFRESH,
             Intent.ACTION_TIME_CHANGED,

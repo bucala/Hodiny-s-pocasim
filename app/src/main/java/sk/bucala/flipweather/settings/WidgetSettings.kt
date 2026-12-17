@@ -133,8 +133,10 @@ data class WidgetSettings(
     val funCycles: Int = 6,
     /** Ako často sa prekvapenie prehrá (minúty, zarovnané na celé hodiny). */
     val funIntervalMin: Int = 60,
-    /** Easter egg: 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. */
+    /** Easter egg: [funTapCount] rýchlych ťuknutí na widget (mimo počasia) prehrá GIF hneď. */
     val funEasterEgg: Boolean = true,
+    /** Počet rýchlych ťuknutí pre easter egg ([MIN_FUN_TAPS]–[MAX_FUN_TAPS]). */
+    val funTapCount: Int = 3,
 ) {
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)
@@ -154,6 +156,8 @@ data class WidgetSettings(
         const val MIN_FUN_CYCLES = 1
         const val MAX_FUN_CYCLES = 10
         val FUN_INTERVALS = listOf(30, 60, 120, 180)
+        const val MIN_FUN_TAPS = 2
+        const val MAX_FUN_TAPS = 6
 
         private val json = Json { ignoreUnknownKeys = true }
 

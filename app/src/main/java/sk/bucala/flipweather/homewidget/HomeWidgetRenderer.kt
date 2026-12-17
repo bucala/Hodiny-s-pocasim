@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
-import sk.bucala.flipweather.MainActivity
 import sk.bucala.flipweather.WeatherDetailActivity
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.data.model.DailyForecast
@@ -371,7 +370,8 @@ internal object HomeWidgetRenderer {
                 }
             }
             details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx)
-            rv.setOnClickPendingIntent(R.id.widget_root, appIntent())
+            // Ťuk kdekoľvek mimo počasia = easter egg (aplikácia sa z widgetu neotvára).
+            rv.setOnClickPendingIntent(R.id.widget_root, clockIntent())
             rv.funAnimation(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density)
             // Ťuk na počasie / predpoveď otvorí okno s kompletným počasím.
             rv.setOnClickPendingIntent(R.id.weather_row, weatherIntent())
@@ -500,7 +500,7 @@ internal object HomeWidgetRenderer {
                     rv.setTextColor(ids.temp, glass.text.toArgb())
                 }
             }
-            rv.setOnClickPendingIntent(R.id.widget_root, appIntent())
+            rv.setOnClickPendingIntent(R.id.widget_root, clockIntent())
             rv.funAnimation(widthPx, heightPx)
             rv.setOnClickPendingIntent(R.id.info_right, weatherIntent())
             rv.setOnClickPendingIntent(R.id.dock, weatherIntent())
@@ -684,13 +684,6 @@ internal object HomeWidgetRenderer {
         fun RemoteViews.textPx(@IdRes id: Int, px: Float) =
             setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, px.coerceAtLeast(1f))
 
-        fun appIntent(): PendingIntent = PendingIntent.getActivity(
-            context,
-            REQUEST_APP,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-
         /** Ťuk na počasie: vyskakovacie okno s kompletným počasím (nie nastavenia aplikácie). */
         fun weatherIntent(): PendingIntent = PendingIntent.getActivity(
             context,
@@ -704,12 +697,18 @@ internal object HomeWidgetRenderer {
          * Ťuk na čas: so zapnutým easter eggom broadcast, ktorý počíta rýchle ťuknutia (6× = GIF);
          * inak, ako zvyšok widgetu, otvorí aplikáciu. Budíky sa už neotvárajú.
          */
-        fun clockIntent(): PendingIntent {
-            if (!(settings.funAnimation && settings.funEasterEgg && FunFrames.count(context) > 0)) return appIntent()
+        /**
+         * Ťuk mimo počasia: broadcast pre easter egg (počet ťuknutí v extra). Bez easter eggu
+         * nerobí nič – widget slúži iba na easter egg a okno s počasím.
+         */
+        fun clockIntent(): PendingIntent? {
+            if (!(settings.funAnimation && settings.funEasterEgg && FunFrames.count(context) > 0)) return null
             return PendingIntent.getBroadcast(
                 context,
                 REQUEST_CLOCK_TAP,
-                Intent(context, ClockWeatherWidgetProvider::class.java).setAction(HomeWidgets.ACTION_CLOCK_TAP),
+                Intent(context, ClockWeatherWidgetProvider::class.java)
+                    .setAction(HomeWidgets.ACTION_CLOCK_TAP)
+                    .putExtra(HomeWidgets.EXTRA_TAPS, settings.funTapCount),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         }
@@ -725,7 +724,6 @@ internal object HomeWidgetRenderer {
         ForecastIds(R.id.forecast_2, R.id.forecast_2_icon, R.id.forecast_2_day, R.id.forecast_2_temp),
     )
 
-    private const val REQUEST_APP = 1
     private const val REQUEST_WEATHER = 3
     private const val REQUEST_CLOCK_TAP = 4
 }

@@ -36,8 +36,11 @@ object HomeWidgets {
 
     const val ACTION_REFRESH = "sk.bucala.flipweather.action.REFRESH_WIDGETS"
 
-    /** Ťuk na čas vo widgete (easter egg: 6 rýchlych ťuknutí prehrá GIF). */
+    /** Ťuk na widget mimo počasia (easter egg: niekoľko rýchlych ťuknutí prehrá GIF). */
     const val ACTION_CLOCK_TAP = "sk.bucala.flipweather.action.CLOCK_TAP"
+
+    /** Počet ťuknutí pre easter egg – nesie ho priamo intent ťuku (bez čítania nastavení). */
+    const val EXTRA_TAPS = "sk.bucala.flipweather.extra.TAPS"
     private const val TAG = "HomeWidgets"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -143,11 +146,11 @@ object HomeWidgets {
     private val clockTaps = TapCounter()
 
     /**
-     * Ťuk na čas (broadcast – nič neprekrýva plochu, takže launcher doručí aj rýchle klikanie).
-     * Šiesty rýchly ťuk prehrá GIF hneď, ak je easter egg zapnutý.
+     * Ťuk na widget (broadcast – nič neprekrýva plochu, takže launcher doručí aj rýchle klikanie).
+     * Posledný z [taps] rýchlych ťuknutí prehrá GIF hneď, ak je easter egg zapnutý.
      */
-    fun clockTapAsync(context: Context, pending: BroadcastReceiver.PendingResult) {
-        if (!clockTaps.tap(SystemClock.elapsedRealtime())) {
+    fun clockTapAsync(context: Context, pending: BroadcastReceiver.PendingResult, taps: Int) {
+        if (!clockTaps.tap(SystemClock.elapsedRealtime(), taps)) {
             pending.finish()
             return
         }
