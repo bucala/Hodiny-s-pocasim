@@ -69,3 +69,15 @@ class WidgetAppearanceOverrideTest {
         assertEquals(true, merged.unlockAnimation)
     }
 }
+
+class DetailWindowSettingsTest {
+    @Test
+    fun `detail window settings survive encoding and stay global`() {
+        val s = WidgetSettings(detailBackground = 0xFFF4F4F4, detailText = 0xFF1A1A1A, detailOpacity = 0.5f, detailBlur = 0.6f)
+        assertEquals(s, WidgetSettings.decode(WidgetSettings.encode(s)))
+        // Vlastný vzhľad widgetu nemení okno s počasím (je spoločné).
+        val merged = s.withAppearanceOf(WidgetSettings())
+        assertEquals(0.6f, merged.detailBlur)
+        assertEquals(0xFFF4F4F4, merged.detailBackground)
+    }
+}

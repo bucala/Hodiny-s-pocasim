@@ -239,4 +239,21 @@
     <string name="radar_attribution">Radar: RainViewer · Map: © OpenStreetMap, © CARTO</string>
     <string name="radar_paused">Paused – tap</string>
     <string name="dream_label">MY Clock &amp; Weather</string>
+    <string name="detail_window_title">Weather window</string>
+    <string name="detail_preset_black">Black</string>
+    <string name="detail_preset_glass">Glass</string>
+    <string name="detail_preset_graphite">Graphite</string>
+    <string name="detail_preset_blue">Night blue</string>
+    <string name="detail_preset_light">Light</string>
+    <string name="detail_preset_custom">Custom</string>
+    <string name="detail_window_background">Background color</string>
+    <string name="detail_window_text">Text and chart color</string>
+    <string name="detail_window_opacity">Background opacity: %1$d %%</string>
+    <string name="detail_window_blur">Blur behind the window: %1$d %%</string>
+    <string name="detail_window_blur_hint">The system does the blur (Android 12+); the app redraws nothing. If the system turns it off (e.g. battery saver), only transparency remains.</string>
+    <string name="detail_window_try">Try the window</string>
+    <string name="live_icon_name">Live icon</string>
+    <string name="live_icon_description">App icon showing the real time</string>
+    <string name="live_icon_hint">Android does not let apps change their icon in the app drawer (only the system clock and calendar have live icons). The live icon is therefore a 1×1 widget that looks like the app icon and shows the real time in your clock colors. The system draws the time only while the home screen is visible – the app never wakes up for it, so it uses practically no battery. Tap opens the app.</string>
+    <string name="live_icon_add">Add to home screen</string>
 </resources>

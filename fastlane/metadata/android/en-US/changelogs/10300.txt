@@ -1,0 +1,2 @@
+• Weather window: custom colors, transparency and background blur
+• Live icon: 1×1 widget styled like the app icon showing the real time, without waking the app
