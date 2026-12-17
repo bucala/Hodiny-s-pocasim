@@ -52,6 +52,29 @@ object HomeWidgets {
     /** Veľkosť, pre ktorú bol widget naposledy celý vykreslený (iba v pamäti procesu). */
     private val renderedSizes = ConcurrentHashMap<Int, SizeF>()
 
+    /**
+     * Kópia rozloženia, ktorou bol widget naposledy celý vykreslený. Pri každom plnom prekreslení
+     * sa prepne: launcher pri rovnakom rozložení iba prepoužije existujúce pohľady a na niektorých
+     * (napr. Xiaomi/HyperOS) sa pridané snímky GIF-u ani animovanej ikony potom nerozbehnú –
+     * ukázali sa až v režime úprav plochy, keď sa widget vytvoril nanovo. Iné rozloženie =
+     * launcher widget vždy vytvorí nanovo a ViewFlippery sa rozbehnú samé (autoStart).
+     */
+    private val layoutAlt = ConcurrentHashMap<Int, Boolean>()
+
+    private const val LAYOUT_PREFS = "widget_layout"
+
+    /** Posledná kópia rozloženia widgetu – aj po reštarte procesu (inak by sa nemusela prepnúť). */
+    private fun lastAlt(context: Context, id: Int): Boolean? = layoutAlt[id]
+        ?: context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE)
+            .takeIf { it.contains("alt_$id") }
+            ?.getBoolean("alt_$id", false)
+            ?.also { layoutAlt[id] = it }
+
+    private fun rememberAlt(context: Context, id: Int, alt: Boolean) {
+        layoutAlt[id] = alt
+        context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).edit().putBoolean("alt_$id", alt).apply()
+    }
+
     fun component(context: Context) = ComponentName(context, ClockWeatherWidgetProvider::class.java)
 
     fun widgetIds(context: Context): IntArray =
@@ -65,6 +88,7 @@ object HomeWidgets {
             ClockTicker.cancel(context)
             FunScheduler.cancel(context)
             renderedSizes.clear()
+            layoutAlt.clear()
             return
         }
         update(context, ids)
@@ -80,15 +104,20 @@ object HomeWidgets {
         withContext(Dispatchers.Default) {
             for (id in ids) {
                 renderedSizes.remove(id)
+                val alt = lastAlt(context, id) != true
                 runCatching {
-                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow))
+                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow, alt))
+                    rememberAlt(context, id, alt)
+                    if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.SHOWN)
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.recoverCatching { error ->
                     // Snímky animácie môžu prekročiť limit launchera/Binderu → aspoň statický widget.
                     if (!settings.homeAnimation && !funNow) throw error
                     Log.w(TAG, "Widget $id s animáciou sa nezmestil, kreslím statický", error)
+                    if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.FALLBACK_STATIC, error.javaClass.simpleName + ": " + error.message?.take(120))
                     val still = settings.copy(homeAnimation = false)
-                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today, funActive = false))
+                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today, funActive = false, alt = alt))
+                    rememberAlt(context, id, alt)
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
             }
@@ -150,16 +179,24 @@ object HomeWidgets {
      * Posledný z [taps] rýchlych ťuknutí prehrá GIF hneď, ak je easter egg zapnutý.
      */
     fun clockTapAsync(context: Context, pending: BroadcastReceiver.PendingResult, taps: Int) {
-        if (!clockTaps.tap(SystemClock.elapsedRealtime(), taps)) {
+        val appContext = context.applicationContext
+        val triggered = clockTaps.tap(SystemClock.elapsedRealtime(), taps)
+        FunDiagnostics.recordTap(appContext, if (triggered) taps else clockTaps.count, taps)
+        if (!triggered) {
             pending.finish()
             return
         }
-        val appContext = context.applicationContext
         scope.launch {
             try {
                 val app = appContext as FlipWeatherApp
                 val settings = app.container.settingsStore.settings.first()
-                if (settings.funAnimation && settings.funEasterEgg) playFun(appContext, start = true, force = true)
+                when {
+                    !(settings.funAnimation && settings.funEasterEgg) ->
+                        FunDiagnostics.recordResult(appContext, FunDiagnostics.Result.DISABLED)
+                    FunFrames.count(appContext) == 0 ->
+                        FunDiagnostics.recordResult(appContext, FunDiagnostics.Result.NO_FRAMES)
+                    else -> playFun(appContext, start = true, force = true)
+                }
             } finally {
                 pending.finish()
             }
@@ -189,7 +226,9 @@ object HomeWidgets {
         withContext(Dispatchers.Default) {
             for (id in ids) {
                 runCatching {
-                    val partial = HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, renderedSizes[id])
+                    val alt = lastAlt(context, id)
+                    val partial = if (alt == null) null
+                    else HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, renderedSizes[id], alt)
                     if (partial == null) stale += id else manager.partiallyUpdateAppWidget(id, partial)
                 }.onFailure {
                     Log.w(TAG, "Čas widgetu $id sa nepodarilo obnoviť", it)

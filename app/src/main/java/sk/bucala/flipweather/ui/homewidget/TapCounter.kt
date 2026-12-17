@@ -7,7 +7,9 @@ package sk.bucala.flipweather.ui.homewidget
  */
 class TapCounter(private val gapMs: Long = 1_000L) {
 
-    private var count = 0
+    /** Počet ťuknutí v aktuálnej sérii (po spustení 0). */
+    var count = 0
+        private set
     private var lastMs = Long.MIN_VALUE
 
     /** Zaznamená ťuk v čase [nowMs]; vráti true pri [target]-tom ťuku série (a začne odznova). */

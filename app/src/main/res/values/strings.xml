@@ -159,6 +159,12 @@
     <string name="fun_anim_easter_egg">Easter egg: rýchle ťukanie na widget</string>
     <string name="fun_anim_easter_egg_hint">Rýchle ťuknutia na widget (mimo počasia) prehrajú animáciu hneď. Ťuk na počasie otvorí okno s počasím.</string>
     <string name="fun_anim_taps">Počet ťuknutí: %1$d</string>
+    <string name="fun_diag_no_tap">Diagnostika: widget zatiaľ nezaznamenal žiadny ťuk.</string>
+    <string name="fun_diag_tap">Diagnostika: posledný ťuk %1$s (séria %2$d/%3$d)</string>
+    <string name="fun_diag_shown">Posledné spustenie %1$s – GIF odoslaný do widgetu</string>
+    <string name="fun_diag_fallback">Posledné spustenie %1$s – GIF sa nezmestil, widget je statický (%2$s)</string>
+    <string name="fun_diag_disabled">Posledné spustenie %1$s – easter egg alebo prekvapenie je vypnuté</string>
+    <string name="fun_diag_no_frames">Posledné spustenie %1$s – chýbajú snímky GIF-u</string>
     <string name="fun_anim_preview_hint">Pri zmene polohy alebo veľkosti sa animácia ukáže v náhľade hore.</string>
     <string name="fun_anim_position">Poloha</string>
     <string name="fun_anim_size">Veľkosť: %1$d %% výšky widgetu</string>

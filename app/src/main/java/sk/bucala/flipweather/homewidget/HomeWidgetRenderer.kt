@@ -79,26 +79,27 @@ internal object HomeWidgetRenderer {
         snapshot: WeatherSnapshot?,
         today: LocalDate,
         funActive: Boolean = false,
+        alt: Boolean = false,
     ): RemoteViews {
         val options = manager.getAppWidgetOptions(appWidgetId)
         val sizes = sizesDp(options)
         if (settings.style == WidgetStyle.SIMPLE) {
             // Čas sa každú minútu obnovuje čiastočnou aktualizáciou ([clockTick]), ktorá sa spoľahlivo
             // zlúči iba s jednoduchým RemoteViews → jedno rozloženie pre aktuálnu orientáciu.
-            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive)
+            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive, alt)
         }
         val budget = bitmapBudgetBytes(context) / sizes.size
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.size > 1) {
-            return RemoteViews(sizes.associateWith { build(context, settings, snapshot, today, it, budget, funActive) })
+            return RemoteViews(sizes.associateWith { build(context, settings, snapshot, today, it, budget, funActive, alt) })
         }
         if (sizes.size == 2) {
             // Pred API 31: konštruktor (na šírku, na výšku).
             return RemoteViews(
-                build(context, settings, snapshot, today, sizes[1], budget, funActive),
-                build(context, settings, snapshot, today, sizes[0], budget, funActive),
+                build(context, settings, snapshot, today, sizes[1], budget, funActive, alt),
+                build(context, settings, snapshot, today, sizes[0], budget, funActive, alt),
             )
         }
-        return build(context, settings, snapshot, today, sizes.first(), budget, funActive)
+        return build(context, settings, snapshot, today, sizes.first(), budget, funActive, alt)
     }
 
     /**
@@ -114,11 +115,12 @@ internal object HomeWidgetRenderer {
         snapshot: WeatherSnapshot?,
         today: LocalDate,
         renderedSize: SizeF?,
+        alt: Boolean,
     ): RemoteViews? {
         if (settings.style != WidgetStyle.SIMPLE) return null
         val size = currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
         if (size != renderedSize) return null
-        return renderContext(context, settings, snapshot, today, size, 0L).simpleClockOnly(size)
+        return renderContext(context, settings, snapshot, today, size, 0L, alt = alt).simpleClockOnly(size)
     }
 
     /** Veľkosť, pre ktorú [build] vykreslí jednoduchý dizajn. */
@@ -168,8 +170,9 @@ internal object HomeWidgetRenderer {
         sizeDp: SizeF,
         budgetBytes: Long,
         funActive: Boolean,
+        alt: Boolean,
     ): RemoteViews {
-        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes, funActive)
+        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes, funActive, alt)
         return when (settings.style) {
             WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
             WidgetStyle.FLIP -> ctx.flip(sizeDp)
@@ -184,12 +187,13 @@ internal object HomeWidgetRenderer {
         sizeDp: SizeF,
         budgetBytes: Long,
         funActive: Boolean = false,
+        alt: Boolean = false,
     ): RenderContext {
         val dm = context.resources.displayMetrics
         val config = context.resources.configuration
         val tablet = isTablet(settings.deviceMode, config.smallestScreenWidthDp)
         val locale = config.locales[0] ?: Locale.getDefault()
-        return RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density, tablet, funActive)
+        return RenderContext(context, settings, snapshot, today, locale, budgetBytes, minTextDp(tablet) * dm.density, tablet, funActive, alt)
     }
 
     private class RenderContext(
@@ -203,6 +207,8 @@ internal object HomeWidgetRenderer {
         val tablet: Boolean,
         /** Práve prebieha hodinové prekvapenie → pridať jeho snímky. */
         val funActive: Boolean,
+        /** Ktorá z dvoch identických kópií rozloženia (viď HomeWidgets.update). */
+        val alt: Boolean,
     ) {
         val density = Density(context.resources.displayMetrics.density)
         val densityDpi = context.resources.displayMetrics.densityDpi
@@ -251,7 +257,7 @@ internal object HomeWidgetRenderer {
         /** Iba nový čas (čiastočná aktualizácia každú minútu). */
         fun simpleClockOnly(sizeDp: SizeF): RemoteViews {
             val frame = simpleFrame(sizeDp)
-            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW))
+            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW, alt = alt))
             clockImage(rv, frame)
             return rv
         }
@@ -305,7 +311,7 @@ internal object HomeWidgetRenderer {
             val layout = frame.layout
             val widthPx = frame.widthPx
             val row = spec.arrangement == WidgetArrangement.ROW
-            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = row))
+            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = row, alt = alt))
             val center = settings.alignment == ClockAlignment.CENTER
             val horizontal = if (center) Gravity.CENTER_HORIZONTAL else Gravity.START
 
@@ -390,7 +396,7 @@ internal object HomeWidgetRenderer {
             val arrangement = arrangementFor(tablet, sizeDp.width, sizeDp.height, content)
             val spec = HomeWidgetSpecs.flip(widthPx, heightPx, layout, WidgetFonts.flipMetrics(locale), content, arrangement, settings.clockSize)
             val row = spec.dockRows
-            val rv = RemoteViews(context.packageName, if (row) R.layout.widget_flip_wide else R.layout.widget_flip)
+            val rv = RemoteViews(context.packageName, WidgetFonts.flipLayout(wide = row, alt = alt))
             val palette = WidgetPalettes.of(settings.theme)
             val cardWpx = spec.cardW.roundToInt()
             val cardHpx = spec.cardH.roundToInt()
