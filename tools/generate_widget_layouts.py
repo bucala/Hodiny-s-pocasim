@@ -468,10 +468,18 @@ def main():
     RES.mkdir(parents=True, exist_ok=True)
     for old in RES.glob("widget_simple_*.xml"):
         old.unlink()
-    (RES / "widget_simple.xml").write_text(reindent(simple()), encoding="utf-8")
-    (RES / "widget_simple_wide.xml").write_text(reindent(simple(wide=True)), encoding="utf-8")
-    (RES / "widget_flip.xml").write_text(reindent(flip()), encoding="utf-8")
-    (RES / "widget_flip_wide.xml").write_text(reindent(flip(wide=True)), encoding="utf-8")
+    # Každé rozloženie dvakrát (…_alt je identická kópia): HomeWidgets ich pri plnom
+    # prekreslení strieda, aby launcher widget vytvoril nanovo namiesto prepoužitia pohľadov –
+    # iba tak sa animácie (ViewFlipper, GIF) na všetkých launcheroch spoľahlivo rozbehnú.
+    for name, body in (
+        ("widget_simple", simple()),
+        ("widget_simple_wide", simple(wide=True)),
+        ("widget_flip", flip()),
+        ("widget_flip_wide", flip(wide=True)),
+    ):
+        text = reindent(body)
+        (RES / f"{name}.xml").write_text(text, encoding="utf-8")
+        (RES / f"{name}_alt.xml").write_text(text, encoding="utf-8")
     (RES / "widget_anim_frame.xml").write_text(reindent(ANIM_FRAME), encoding="utf-8")
     (RES / "widget_fun_frame.xml").write_text(reindent(FUN_FRAME), encoding="utf-8")
     print("ok:", sorted(p.name for p in RES.glob("widget_*.xml")))

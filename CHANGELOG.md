@@ -22,9 +22,11 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 - **Easter egg:** rýchle ťuknutia na widget (mimo počasia) prehrajú GIF hneď. Počet ťuknutí
   sa nastavuje (2 – 6, predvolene 3), medzera medzi nimi najviac 1 s. Ťuky sa počítajú cez
   broadcast, nič neprekrýva plochu, takže funguje aj rýchle klikanie. Dá sa vypnúť.
-  Prehrávač GIF-u (aj animovanej ikony počasia) má v nečinnosti interval 1 s namiesto „nikdy":
-  launcher existujúci prehrávač iba prepoužije a nový interval sa prevezme až pri ďalšom
-  preklopení – predtým sa animácia ukázala až po prekreslení widgetu (napr. v režime úprav plochy).
+  Widget sa pri každom plnom prekreslení striedavo kreslí do jednej z dvoch identických kópií
+  rozloženia, takže ho launcher vždy vytvorí nanovo a animácie (GIF aj ikona počasia) sa
+  spoľahlivo rozbehnú – pri prepoužití pohľadov sa na niektorých launcheroch (Xiaomi/HyperOS)
+  GIF ukázal až v režime úprav plochy. V nastaveniach je diagnostika: posledný ťuk na widget
+  (séria x/y) a výsledok posledného spustenia GIF-u.
   GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
   s okrajom, oreže, zmenší a prevzorkuje snímky).
 - **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle

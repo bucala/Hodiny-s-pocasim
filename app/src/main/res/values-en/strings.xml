@@ -157,6 +157,12 @@
     <string name="fun_anim_easter_egg">Easter egg: quick taps on the widget</string>
     <string name="fun_anim_easter_egg_hint">Quick taps on the widget (outside the weather) play the animation right away. Tapping the weather opens the weather popup.</string>
     <string name="fun_anim_taps">Number of taps: %1$d</string>
+    <string name="fun_diag_no_tap">Diagnostics: the widget has not registered any tap yet.</string>
+    <string name="fun_diag_tap">Diagnostics: last tap %1$s (series %2$d/%3$d)</string>
+    <string name="fun_diag_shown">Last run %1$s – GIF sent to the widget</string>
+    <string name="fun_diag_fallback">Last run %1$s – GIF did not fit, the widget is static (%2$s)</string>
+    <string name="fun_diag_disabled">Last run %1$s – easter egg or surprise is turned off</string>
+    <string name="fun_diag_no_frames">Last run %1$s – GIF frames are missing</string>
     <string name="fun_anim_preview_hint">When you change the position or size, the animation shows in the preview above.</string>
     <string name="fun_anim_position">Position</string>
     <string name="fun_anim_size">Size: %1$d %% of the widget height</string>

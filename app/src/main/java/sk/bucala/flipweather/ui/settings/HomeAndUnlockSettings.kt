@@ -21,12 +21,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import sk.bucala.flipweather.R
+import sk.bucala.flipweather.homewidget.FunDiagnostics
 import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.overlay.UnlockOverlay
 import sk.bucala.flipweather.settings.FunPosition
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.ui.homewidget.FunPreviewMode
 import sk.bucala.flipweather.ui.overlay.OverlayScene
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 private val HintColor = Color(0xB3FFFFFF)
@@ -120,6 +124,7 @@ internal fun FunAnimationSection(
                 valueRange = WidgetSettings.MIN_FUN_TAPS.toFloat()..WidgetSettings.MAX_FUN_TAPS.toFloat(),
                 steps = WidgetSettings.MAX_FUN_TAPS - WidgetSettings.MIN_FUN_TAPS - 1,
             )
+            FunDiagnosticsText()
         }
 
         TextButton(onClick = {
@@ -129,6 +134,31 @@ internal fun FunAnimationSection(
             Text(stringResource(R.string.fun_anim_play))
         }
     }
+}
+
+/** Diagnostika easter eggu: posledný ťuk na widget a výsledok posledného spustenia. */
+@Composable
+private fun FunDiagnosticsText() {
+    val context = LocalContext.current
+    var diag by remember { mutableStateOf(FunDiagnostics.read(context)) }
+    LifecycleResumeEffect(Unit) {
+        diag = FunDiagnostics.read(context)
+        onPauseOrDispose { }
+    }
+    val fmt = remember { DateTimeFormatter.ofPattern("d.M. HH:mm:ss") }
+    fun time(ms: Long) = fmt.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+    val tap = if (diag.lastTapMs == 0L) stringResource(R.string.fun_diag_no_tap)
+    else stringResource(R.string.fun_diag_tap, time(diag.lastTapMs), diag.tapInSeries, diag.tapTarget)
+    val result = diag.result?.let { r ->
+        val at = time(diag.lastResultMs)
+        when (r) {
+            FunDiagnostics.Result.SHOWN -> stringResource(R.string.fun_diag_shown, at)
+            FunDiagnostics.Result.FALLBACK_STATIC -> stringResource(R.string.fun_diag_fallback, at, diag.detail.orEmpty())
+            FunDiagnostics.Result.DISABLED -> stringResource(R.string.fun_diag_disabled, at)
+            FunDiagnostics.Result.NO_FRAMES -> stringResource(R.string.fun_diag_no_frames, at)
+        }
+    }
+    Text(listOfNotNull(tap, result).joinToString("\n"), color = HintColor)
 }
 
 @Composable

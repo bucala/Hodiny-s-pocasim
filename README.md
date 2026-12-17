@@ -115,7 +115,7 @@ svietiacom displeji. V sekcii *Hodinové prekvapenie (GIF)* sa dá úplne vypnú
 poloha, veľkosť, dĺžka objavenia/zmiznutia, počet cyklov a interval; tlačidlo *Prehrať teraz*.
 Pri zmene polohy či veľkosti sa animácia ukáže priamo v náhľade widgetu hore.
 
-**Easter egg** – rýchle ťuknutia na widget (mimo počasia) prehrajú animáciu hneď. Počet ťuknutí (2 – 6, predvolene 3) aj vypnutie sú v tej istej sekcii.
+**Easter egg** – rýchle ťuknutia na widget (mimo počasia) prehrajú animáciu hneď. Počet ťuknutí (2 – 6, predvolene 3) aj vypnutie sú v tej istej sekcii; pod nimi je diagnostika (posledný ťuk a výsledok posledného spustenia).
 
 Vlastný GIF: `python3 tools/import_fun_gif.py animacia.gif` – odstráni biele pozadie spojené
 s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorkuje na 100 ms.

@@ -42,7 +42,20 @@ object WidgetFonts {
 
     /** @param wide tablet: hodiny vľavo, doplnky vpravo */
     @LayoutRes
-    fun simpleLayout(wide: Boolean = false): Int = if (wide) R.layout.widget_simple_wide else R.layout.widget_simple
+    /** [alt] = identická kópia rozloženia (striedaním launcher widget vytvorí nanovo). */
+    fun simpleLayout(wide: Boolean = false, alt: Boolean = false): Int = when {
+        wide && alt -> R.layout.widget_simple_wide_alt
+        wide -> R.layout.widget_simple_wide
+        alt -> R.layout.widget_simple_alt
+        else -> R.layout.widget_simple
+    }
+
+    fun flipLayout(wide: Boolean = false, alt: Boolean = false): Int = when {
+        wide && alt -> R.layout.widget_flip_wide_alt
+        wide -> R.layout.widget_flip_wide
+        alt -> R.layout.widget_flip_alt
+        else -> R.layout.widget_flip
+    }
 
     private val metricsCache = ConcurrentHashMap<String, FontMetricsEm>()
 
