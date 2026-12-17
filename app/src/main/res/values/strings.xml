@@ -156,8 +156,9 @@
     <string name="fun_anim_toggle">Zapnúť animáciu na widgete</string>
     <string name="fun_anim_hint">Vo voľnom mieste widgetu sa objaví animovaná postava: vynorí sa z priehľadnej, odohrá zvolený počet cyklov a znovu zmizne. Hrá sa iba pri zapnutom displeji; vypnutím sa úplne zruší aj budík.</string>
     <string name="fun_anim_play">Prehrať teraz na ploche</string>
-    <string name="fun_anim_easter_egg">Easter egg: 6× ťuk na čas</string>
-    <string name="fun_anim_easter_egg_hint">Šesť rýchlych ťuknutí na čas vo widgete prehrá animáciu hneď.</string>
+    <string name="fun_anim_easter_egg">Easter egg: rýchle ťukanie na widget</string>
+    <string name="fun_anim_easter_egg_hint">Rýchle ťuknutia na widget (mimo počasia) prehrajú animáciu hneď. Ťuk na počasie otvorí okno s počasím.</string>
+    <string name="fun_anim_taps">Počet ťuknutí: %1$d</string>
     <string name="fun_anim_preview_hint">Pri zmene polohy alebo veľkosti sa animácia ukáže v náhľade hore.</string>
     <string name="fun_anim_position">Poloha</string>
     <string name="fun_anim_size">Veľkosť: %1$d %% výšky widgetu</string>

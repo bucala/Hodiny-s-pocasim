@@ -112,6 +112,15 @@ internal fun FunAnimationSection(
             update { it.copy(funEasterEgg = enabled) }
         }
         Text(stringResource(R.string.fun_anim_easter_egg_hint), color = HintColor)
+        if (settings.funEasterEgg) {
+            Label(stringResource(R.string.fun_anim_taps, settings.funTapCount))
+            Slider(
+                value = settings.funTapCount.toFloat(),
+                onValueChange = { v -> update { it.copy(funTapCount = v.roundToInt()) } },
+                valueRange = WidgetSettings.MIN_FUN_TAPS.toFloat()..WidgetSettings.MAX_FUN_TAPS.toFloat(),
+                steps = WidgetSettings.MAX_FUN_TAPS - WidgetSettings.MIN_FUN_TAPS - 1,
+            )
+        }
 
         TextButton(onClick = {
             onPreview(FunPreviewMode.FULL)

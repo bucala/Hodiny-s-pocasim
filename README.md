@@ -101,7 +101,7 @@ Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](
 <summary><b>🌤️ Okno s kompletným počasím a 🕺 hodinové prekvapenie</b></summary>
 
 **Ťuk na počasie alebo predpoveď** vo widgete otvorí vyskakovacie okno na 75 % výšky displeja
-(6× rýchlo na čas = easter egg, ťuk inde nastavenia):
+(rýchle ťukanie inde vo widgete = easter egg):
 
 - záložky **Dnes / Zajtra / 7 dní**, čierno-biele okno (čierne pozadie, biely text),
 - veľká teplota s animovanou ikonou, pocitová teplota, *Deň / Noc*,
@@ -115,7 +115,7 @@ svietiacom displeji. V sekcii *Hodinové prekvapenie (GIF)* sa dá úplne vypnú
 poloha, veľkosť, dĺžka objavenia/zmiznutia, počet cyklov a interval; tlačidlo *Prehrať teraz*.
 Pri zmene polohy či veľkosti sa animácia ukáže priamo v náhľade widgetu hore.
 
-**Easter egg** – 6 rýchlych ťuknutí na čas vo widgete prehrá animáciu hneď. Dá sa vypnúť v tej istej sekcii.
+**Easter egg** – rýchle ťuknutia na widget (mimo počasia) prehrajú animáciu hneď. Počet ťuknutí (2 – 6, predvolene 3) aj vypnutie sú v tej istej sekcii.
 
 Vlastný GIF: `python3 tools/import_fun_gif.py animacia.gif` – odstráni biele pozadie spojené
 s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorkuje na 100 ms.
@@ -198,7 +198,7 @@ sequenceDiagram
   (pri hodinách ho Android 13+ udelí automaticky).
 - **Preklápací štýl:** čas kreslí systémový `TextClock` (presný bez budíkov); od Androidu 12
   dostane launcher presné rozloženie pre každú veľkosť, ktorú widget môže mať.
-- Ťuknutie na počasie otvorí okno s počasím, 6× rýchlo na čas easter egg, inde aplikáciu.
+- Ťuknutie na počasie otvorí okno s počasím, rýchle ťukanie kdekoľvek inde vo widgete easter egg (počet ťuknutí 2 – 6, predvolene 3).
 - **Animácie na ploche** (predvolene vypnuté): ikona počasia je slučka 18 snímok (6 s, bez švu)
   vo `ViewFlipper`-i, dvojbodka bliká raz za sekundu. Prehráva ich **launcher, iba keď je plocha
   na displeji**. Ak by sa snímky nezmestili do pamäte launchera, widget ostane statický.

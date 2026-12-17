@@ -8,27 +8,29 @@ import org.junit.Test
 class TapCounterTest {
 
     @Test
-    fun sixQuickTapsTrigger() {
-        val c = TapCounter(6, 800)
-        val results = (0 until 6).map { c.tap(1_000L + it * 150) }
-        assertEquals(listOf(false, false, false, false, false, true), results)
+    fun quickTapsTriggerAtTarget() {
+        for (target in 2..6) {
+            val c = TapCounter(800)
+            val results = (0 until target).map { c.tap(1_000L + it * 150, target) }
+            assertEquals(List(target - 1) { false } + true, results)
+        }
     }
 
     @Test
     fun pauseResetsSeries() {
-        val c = TapCounter(6, 800)
-        repeat(4) { c.tap(1_000L + it * 150) }
-        // Dlhá pauza → začína sa odznova, 5 ďalších ťukov ešte nestačí.
-        val after = (0 until 5).map { c.tap(5_000L + it * 150) }
+        val c = TapCounter(800)
+        repeat(2) { c.tap(1_000L + it * 150, 3) }
+        // Dlhá pauza → začína sa odznova, 2 ďalšie ťuky ešte nestačia.
+        val after = (0 until 2).map { c.tap(5_000L + it * 150, 3) }
         assertFalse(after.any { it })
-        assertTrue(c.tap(5_000L + 5 * 150))
+        assertTrue(c.tap(5_000L + 2 * 150, 3))
     }
 
     @Test
     fun startsOverAfterTrigger() {
-        val c = TapCounter(6, 800)
-        repeat(6) { c.tap(1_000L + it * 100) }
-        val next = (0 until 5).map { c.tap(2_000L + it * 100) }
+        val c = TapCounter(800)
+        repeat(3) { c.tap(1_000L + it * 100, 3) }
+        val next = (0 until 2).map { c.tap(1_400L + it * 100, 3) }
         assertFalse(next.any { it })
     }
 }
