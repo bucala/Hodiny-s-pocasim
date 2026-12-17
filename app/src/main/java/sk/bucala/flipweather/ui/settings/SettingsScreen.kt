@@ -267,7 +267,6 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                     NightModeSection(settings, weather, update)
                     HomeWidgetSection(settings, update)
                     DetailWindowSection(settings, update)
-                    LiveIconSection()
                     FunAnimationSection(settings, update) { mode -> funPreview = FunPreviewRequest(mode, ++funPreviewSerial) }
 
                     Section(stringResource(R.string.settings_location)) {

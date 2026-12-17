@@ -252,8 +252,4 @@
     <string name="detail_window_blur">Blur behind the window: %1$d %%</string>
     <string name="detail_window_blur_hint">The system does the blur (Android 12+); the app redraws nothing. If the system turns it off (e.g. battery saver), only transparency remains.</string>
     <string name="detail_window_try">Try the window</string>
-    <string name="live_icon_name">Live icon</string>
-    <string name="live_icon_description">App icon showing the real time</string>
-    <string name="live_icon_hint">Android does not let apps change their icon in the app drawer (only the system clock and calendar have live icons). The live icon is therefore a 1×1 widget that looks like the app icon and shows the real time in your clock colors. The system draws the time only while the home screen is visible – the app never wakes up for it, so it uses practically no battery. Tap opens the app.</string>
-    <string name="live_icon_add">Add to home screen</string>
 </resources>

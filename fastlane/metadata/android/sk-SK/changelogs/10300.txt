@@ -1,2 +1,1 @@
 • Okno s počasím: vlastné farby, priehľadnosť a rozmazanie plochy
-• Živá ikona: widget 1×1 v štýle ikony so skutočným časom, bez budenia aplikácie

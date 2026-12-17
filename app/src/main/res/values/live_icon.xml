@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Zaoblenie živej ikony – podobné ako zaoblený štvorec ikon v launcheri. -->
-    <dimen name="live_icon_corner">16dp</dimen>
-</resources>

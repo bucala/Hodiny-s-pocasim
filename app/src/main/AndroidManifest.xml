@@ -112,19 +112,6 @@
                 android:resource="@xml/clock_weather_widget_info" />
         </receiver>
 
-        <!-- Živá ikona 1×1: ikona aplikácie so skutočným časom (TextClock, bez budíkov). -->
-        <receiver
-            android:name=".homewidget.LiveIconWidgetProvider"
-            android:exported="true"
-            android:label="@string/live_icon_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/live_icon_widget_info" />
-        </receiver>
-
         <!-- Fáza 4: ACTION_USER_PRESENT sa nedá prijímať z manifestu → foreground služba. -->
         <service
             android:name=".overlay.UnlockOverlayService"
