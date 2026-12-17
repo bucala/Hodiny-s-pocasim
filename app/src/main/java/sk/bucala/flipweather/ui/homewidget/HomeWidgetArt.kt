@@ -78,6 +78,14 @@ object HomeAnimation {
     /** Interval blikania dvojbodky v hodinách. */
     const val BLINK_MS = 1000
 
+    /**
+     * Nečinný interval ViewFlipperov animácií (ikona počasia, GIF). ViewFlipper si zmenený
+     * interval prečíta až pri ďalšom preklopení – s „nikdy" by sa pri prekreslení existujúceho
+     * widgetu (launcher pohľady prepoužije) animácia nerozbehla. Takto začne najneskôr o 1 s;
+     * bez detí je preklopenie prázdna operácia a beží iba pri viditeľnej ploche.
+     */
+    const val IDLE_MS = 1000
+
     /** „Nikdy" pre statický režim (ViewFlipper beží stále, prepnutie sa však nikdy nestane). */
     const val NEVER_MS = Int.MAX_VALUE
 

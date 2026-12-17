@@ -21,9 +21,9 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   Pri zmene polohy alebo veľkosti (aj pri „Prehrať teraz") sa animácia ukáže v náhľade widgetu.
 - **Easter egg:** 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. Ťuky sa počítajú cez
   broadcast, nič neprekrýva plochu, takže funguje aj rýchle klikanie. Dá sa vypnúť.
-  Prehrávač GIF-u (aj animovanej ikony počasia) sa pri každom prehraní vkladá ako nový pohľad,
-  aby ho launcher naozaj rozbehol – inak sa animácia ukázala až po prekreslení widgetu
-  (napr. v režime úprav plochy).
+  Prehrávač GIF-u (aj animovanej ikony počasia) má v nečinnosti interval 1 s namiesto „nikdy":
+  launcher existujúci prehrávač iba prepoužije a nový interval sa prevezme až pri ďalšom
+  preklopení – predtým sa animácia ukázala až po prekreslení widgetu (napr. v režime úprav plochy).
   GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
   s okrajom, oreže, zmenší a prevzorkuje snímky).
 - **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle
