@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->
-<!-- Jeden snímok animovanej ikony počasia (dieťa ViewFlipperu weather_flipper). -->
+<!-- Jeden snímok animovanej ikony počasia (dieťa ViewFlipperu weather_anim). -->
 <ImageView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/anim_frame"
     style="@style/WidgetImage" />
