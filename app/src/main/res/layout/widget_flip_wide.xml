@@ -87,15 +87,11 @@
                 style="@style/WidgetImage"
                 android:layout_gravity="top|center_horizontal" />
 
-            <ViewFlipper
+            <FrameLayout
                 android:id="@+id/weather_anim"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|center_horizontal"
-                android:autoStart="true"
-                android:flipInterval="2147483647"
-                android:inAnimation="@anim/widget_frame_in"
-                android:outAnimation="@anim/widget_frame_out"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -287,13 +283,11 @@
         </FrameLayout>
     </LinearLayout>
 
-    <ViewFlipper
+    <FrameLayout
         android:id="@+id/fun_anim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:autoStart="true"
         android:clickable="false"
         android:focusable="false"
-        android:flipInterval="2147483647"
         android:visibility="gone" />
 </FrameLayout>

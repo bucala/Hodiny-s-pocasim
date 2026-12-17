@@ -103,7 +103,7 @@ Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](
 **Ťuk na počasie alebo predpoveď** vo widgete otvorí vyskakovacie okno na 75 % výšky displeja
 (6× rýchlo na čas = easter egg, ťuk inde nastavenia):
 
-- záložky **Dnes / Zajtra / 7 dní**, pozadie podľa počasia a dňa/noci,
+- záložky **Dnes / Zajtra / 7 dní**, čierno-biele okno (čierne pozadie, biely text),
 - veľká teplota s animovanou ikonou, pocitová teplota, *Deň / Noc*,
 - graf teplôt po hodinách s ikonami a pravdepodobnosťou zrážok (posúva sa do strany),
 - podrobnosti: vietor so smerom, nárazy, vlhkosť, tlak, UV index, zrážky, východ a západ slnka,

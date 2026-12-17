@@ -518,19 +518,22 @@ internal object HomeWidgetRenderer {
             removeAllViews(R.id.weather_anim)
             if (frames == 0) {
                 image(R.id.weather_icon, sizePx, sizePx, padTop = top, padEnd = right) { drawStaticWeather(condition, isDay) }
-                setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
                 setViewVisibility(R.id.weather_anim, View.GONE)
                 return
             }
             setViewVisibility(R.id.weather_icon, View.GONE)
             val scale = HomeAnimation.frameScale(sizePx)
+            // Nový ViewFlipper (rozbehne sa sám), aby animácia pokračovala aj po GIF-e či
+            // zapnutí v nastaveniach – prepoužitý flipper by zmenu intervalu nezachytil.
+            val flipper = RemoteViews(context.packageName, R.layout.widget_weather_flipper)
             for (i in 0 until frames) {
                 val frame = RemoteViews(context.packageName, R.layout.widget_anim_frame)
                 frame.image(R.id.anim_frame, sizePx, sizePx, scale) { drawWeatherLoopFrame(condition, isDay, i, frames) }
-                addView(R.id.weather_anim, frame)
+                flipper.addView(R.id.weather_flipper, frame)
             }
+            flipper.setInt(R.id.weather_flipper, "setFlipInterval", HomeAnimation.frameMs(frames))
+            addView(R.id.weather_anim, flipper)
             setViewPadding(R.id.weather_anim, 0, top, right, 0)
-            setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.frameMs(frames))
             setViewVisibility(R.id.weather_anim, View.VISIBLE)
         }
 
@@ -543,10 +546,13 @@ internal object HomeWidgetRenderer {
             removeAllViews(R.id.fun_anim)
             val count = if (funActive && settings.funAnimation) FunFrames.count(context) else 0
             if (count == 0) {
-                setInt(R.id.fun_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
                 setViewVisibility(R.id.fun_anim, View.GONE)
                 return
             }
+            // Vždy nový ViewFlipper: launcher existujúce pohľady iba prepoužije a už bežiaci
+            // flipper by zmenu intervalu nezachytil (animácia by sa ukázala až po prekreslení
+            // celého widgetu). Nový sa po pripojení rozbehne sám (autoStart).
+            val flipper = RemoteViews(context.packageName, R.layout.widget_fun_flipper)
             val edge = widthPx * HomeWidgetSpecs.EDGE_FRACTION
             val place = FunAnimation.placement(widthPx, heightPx, FunFrames.aspect(context), settings.funPosition, settings.funSize, edge)
             // Snímky zaberú najviac ~55 % pamäťového limitu launchera (ikona počasia je počas
@@ -564,11 +570,12 @@ internal object HomeWidgetRenderer {
                 frame.exactSize(R.id.fun_sprite, place.width, place.height)
                 frame.setInt(R.id.fun_sprite, "setImageAlpha", step.alpha)
                 frame.setViewPadding(R.id.fun_holder, left, top, 0, 0)
-                addView(R.id.fun_anim, frame)
+                flipper.addView(R.id.fun_flipper, frame)
             }
-            repeat(FunAnimation.TAIL_STEPS) { addView(R.id.fun_anim, RemoteViews(context.packageName, R.layout.widget_fun_frame)) }
-            setInt(R.id.fun_anim, "setFlipInterval", frameMs)
-            setDisplayedChild(R.id.fun_anim, 0)
+            repeat(FunAnimation.TAIL_STEPS) { flipper.addView(R.id.fun_flipper, RemoteViews(context.packageName, R.layout.widget_fun_frame)) }
+            flipper.setInt(R.id.fun_flipper, "setFlipInterval", frameMs)
+            flipper.setDisplayedChild(R.id.fun_flipper, 0)
+            addView(R.id.fun_anim, flipper)
             setViewVisibility(R.id.fun_anim, View.VISIBLE)
         }
 

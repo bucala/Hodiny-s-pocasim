@@ -11,8 +11,8 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   nastavenia, ale vyskakovacie okno na 75 % výšky displeja so záložkami *Dnes / Zajtra / 7 dní*.
   Veľká teplota s animovanou ikonou, pocitová teplota, deň/noc, graf teplôt po hodinách
   s pravdepodobnosťou zrážok a dlaždice s vetrom (aj smer a nárazy), vlhkosťou, tlakom,
-  UV indexom, zrážkami a východom/západom slnka. Farba pozadia sa mení podľa počasia a dňa/noci.
-  Ťuk mimo okna alebo na × ho zavrie; ťuk na čas stále otvára budíky.
+  UV indexom, zrážkami a východom/západom slnka. Okno je čierno-biele (čierne pozadie,
+  biely text). Ťuk mimo okna alebo na × ho zavrie.
 - **Hodinové prekvapenie (GIF):** vo voľnom mieste widgetu (predvolene vpravo dole) sa objaví
   animácia z vlastného GIF-u. Za 2 s sa vynorí z priehľadnej, odohrá 6 cyklov a za 2 s zmizne.
   Hrá sa iba pri svietiacom displeji (nebudiaci budík). Vlastná sekcia nastavení: zapnutie /
@@ -21,6 +21,9 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
   Pri zmene polohy alebo veľkosti (aj pri „Prehrať teraz") sa animácia ukáže v náhľade widgetu.
 - **Easter egg:** 6 rýchlych ťuknutí na čas vo widgete prehrá GIF hneď. Ťuky sa počítajú cez
   broadcast, nič neprekrýva plochu, takže funguje aj rýchle klikanie. Dá sa vypnúť.
+  Prehrávač GIF-u (aj animovanej ikony počasia) sa pri každom prehraní vkladá ako nový pohľad,
+  aby ho launcher naozaj rozbehol – inak sa animácia ukázala až po prekreslení widgetu
+  (napr. v režime úprav plochy).
   GIF sa importuje skriptom `tools/import_fun_gif.py` (odstráni biele pozadie spojené
   s okrajom, oreže, zmenší a prevzorkuje snímky).
 - **Ikona aplikácie:** aplikácia doteraz nemala vlastnú ikonu. Nová adaptívna ikona v štýle

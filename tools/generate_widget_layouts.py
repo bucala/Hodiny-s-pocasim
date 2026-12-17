@@ -14,31 +14,28 @@ HEADER = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generované: tools/genera
 NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
 
 def weather_anim(extra=""):
-    """Animovaná ikona: snímky (widget_anim_frame) pridáva HomeWidgetRenderer, prelínajú sa."""
+    """Animovaná ikona: HomeWidgetRenderer sem vloží nový ViewFlipper (widget_weather_flipper)
+    so snímkami (widget_anim_frame), ktoré sa prelínajú; nový sa po pripojení sám rozbehne."""
     attrs = f"\n    {extra}" if extra else ""
-    return f"""<ViewFlipper
+    return f"""<FrameLayout
     android:id="@+id/weather_anim"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"{attrs}
-    android:autoStart="true"
-    android:flipInterval="2147483647"
-    android:inAnimation="@anim/widget_frame_in"
-    android:outAnimation="@anim/widget_frame_out"
     android:visibility="gone" />"""
 
 
 def fun_anim():
-    """Hodinové prekvapenie (animácia zo snímok): snímky pridáva HomeWidgetRenderer, vrstva je
-    navrchu cez celý widget a nie je klikateľná – ťuky prejdú na widget pod ňou."""
+    """Hodinové prekvapenie (animácia zo snímok): HomeWidgetRenderer sem pri každom prehraní
+    vloží nový ViewFlipper (widget_fun_flipper) – nový pohľad sa po pripojení sám rozbehne
+    (autoStart), kým existujúci by launcher iba prepoužil a nepreklápal by. Vrstva je navrchu
+    cez celý widget a nie je klikateľná – ťuky prejdú na widget pod ňou."""
     return """
-    <ViewFlipper
+    <FrameLayout
         android:id="@+id/fun_anim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:autoStart="true"
         android:clickable="false"
         android:focusable="false"
-        android:flipInterval="2147483647"
         android:visibility="gone" />"""
 
 
@@ -442,14 +439,36 @@ def flip(wide=False):
 """
 
 
-ANIM_FRAME = f"""{HEADER}<!-- Jeden snímok animovanej ikony počasia (dieťa ViewFlipperu weather_anim). -->
+ANIM_FRAME = f"""{HEADER}<!-- Jeden snímok animovanej ikony počasia (dieťa ViewFlipperu weather_flipper). -->
 <ImageView {NS}
     android:id="@+id/anim_frame"
     style="@style/WidgetImage" />
 """
 
 
-FUN_FRAME = f"""{HEADER}<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
+WEATHER_FLIPPER = f"""{HEADER}<!-- Prehrávač animovanej ikony počasia: pri každom prekreslení nový (dieťa weather_anim). -->
+<ViewFlipper {NS}
+    android:id="@+id/weather_flipper"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:autoStart="true"
+    android:inAnimation="@anim/widget_frame_in"
+    android:outAnimation="@anim/widget_frame_out" />
+"""
+
+
+FUN_FLIPPER = f"""{HEADER}<!-- Prehrávač hodinového prekvapenia: pri každom prehraní nový (dieťa fun_anim), aby sa rozbehol. -->
+<ViewFlipper {NS}
+    android:id="@+id/fun_flipper"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:clickable="false"
+    android:focusable="false" />
+"""
+
+
+FUN_FRAME = f"""{HEADER}<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlipperu fun_flipper); poloha = odsadenie rámu. -->
 <FrameLayout {NS}
     android:id="@+id/fun_holder"
     android:layout_width="match_parent"
@@ -471,6 +490,8 @@ def main():
     (RES / "widget_flip.xml").write_text(reindent(flip()), encoding="utf-8")
     (RES / "widget_flip_wide.xml").write_text(reindent(flip(wide=True)), encoding="utf-8")
     (RES / "widget_anim_frame.xml").write_text(reindent(ANIM_FRAME), encoding="utf-8")
+    (RES / "widget_weather_flipper.xml").write_text(reindent(WEATHER_FLIPPER), encoding="utf-8")
+    (RES / "widget_fun_flipper.xml").write_text(reindent(FUN_FLIPPER), encoding="utf-8")
     (RES / "widget_fun_frame.xml").write_text(reindent(FUN_FRAME), encoding="utf-8")
     print("ok:", sorted(p.name for p in RES.glob("widget_*.xml")))
 
