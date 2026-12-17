@@ -1,0 +1,6 @@
+• Obloha podľa počasia a dennej doby, Material You, nočný režim
+• Sady ikon, zaoblenie a priehľadnosť dosky
+• Presný náhľad, nastavenie pri pridaní widgetu, každý widget zvlášť
+• Export/import nastavení, dlaždica na obnovenie počasia
+• Radar zrážok (RainViewer)
+• Šetrič obrazovky, Wear OS dlaždica

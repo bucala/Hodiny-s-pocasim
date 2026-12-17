@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.bucala.flipweather.FlipWeatherApp
+import sk.bucala.flipweather.data.model.WeatherSnapshot
+import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
+import sk.bucala.flipweather.ui.homewidget.WidgetAppearance
 import sk.bucala.flipweather.ui.homewidget.FunAnimation
 import sk.bucala.flipweather.ui.homewidget.TapCounter
 import java.time.LocalDate
@@ -94,15 +97,25 @@ object HomeWidgets {
         update(context, ids)
     }
 
+    /** Nastavenia každého widgetu: spoločné, alebo s vlastným vzhľadom. */
+    private suspend fun settingsById(context: Context, ids: IntArray): Map<Int, WidgetSettings> {
+        val store = (context.applicationContext as FlipWeatherApp).container.settingsStore
+        val global = store.settings.first()
+        val own = store.perWidget.first()
+        return ids.associateWith { id -> own[id]?.let(global::withAppearanceOf) ?: global }
+    }
+
     suspend fun update(context: Context, ids: IntArray) {
         val app = context.applicationContext as FlipWeatherApp
-        val settings = app.container.settingsStore.settings.first()
+        val global = app.container.settingsStore.settings.first()
+        val byId = settingsById(context, ids)
         val snapshot = app.container.repository.snapshot.first()
         val manager = AppWidgetManager.getInstance(context)
         val today = LocalDate.now(ZoneId.systemDefault())
-        val funNow = settings.funAnimation && System.currentTimeMillis() < funUntilMs
+        val funNow = global.funAnimation && System.currentTimeMillis() < funUntilMs
         withContext(Dispatchers.Default) {
             for (id in ids) {
+                val settings = byId.getValue(id)
                 renderedSizes.remove(id)
                 val alt = lastAlt(context, id) != true
                 runCatching {
@@ -122,9 +135,11 @@ object HomeWidgets {
                 }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
             }
         }
-        scheduleMidnight(context)
-        if (settings.style == WidgetStyle.SIMPLE) ClockTicker.scheduleNext(context) else ClockTicker.cancel(context)
-        if (settings.funAnimation) FunScheduler.scheduleNext(context, settings.funIntervalMin) else FunScheduler.cancel(context)
+        // Budíky platia pre všetky widgety, nielen pre práve prekreslené.
+        val all = settingsById(context, widgetIds(context)).values
+        scheduleRefresh(context, all, snapshot)
+        if (all.any { it.style == WidgetStyle.SIMPLE }) ClockTicker.scheduleNext(context) else ClockTicker.cancel(context)
+        if (global.funAnimation) FunScheduler.scheduleNext(context, global.funIntervalMin) else FunScheduler.cancel(context)
     }
 
     /**
@@ -214,8 +229,8 @@ object HomeWidgets {
             return
         }
         val app = context.applicationContext as FlipWeatherApp
-        val settings = app.container.settingsStore.settings.first()
-        if (settings.style != WidgetStyle.SIMPLE) {
+        val byId = settingsById(context, ids)
+        if (byId.values.none { it.style == WidgetStyle.SIMPLE }) {
             ClockTicker.cancel(context)
             return
         }
@@ -225,6 +240,8 @@ object HomeWidgets {
         val stale = mutableListOf<Int>()
         withContext(Dispatchers.Default) {
             for (id in ids) {
+                val settings = byId.getValue(id)
+                if (settings.style != WidgetStyle.SIMPLE) continue
                 runCatching {
                     val alt = lastAlt(context, id)
                     val partial = if (alt == null) null
@@ -263,11 +280,31 @@ object HomeWidgets {
         }
     }
 
-    /** Nepresný budík krátko po polnoci (bez povolenia na presné budíky). */
-    private fun scheduleMidnight(context: Context) {
+    /**
+     * Nepresný budík (bez povolenia na presné budíky) na najbližšie celé prekreslenie: krátko
+     * po polnoci, alebo skôr pri zmene vzhľadu (nočný režim od západu slnka, farba oblohy
+     * počas svitania a západu). Typ RTC – zariadenie kvôli nemu nebudí.
+     */
+    private fun scheduleRefresh(context: Context, settings: Collection<WidgetSettings>, snapshot: WeatherSnapshot?) {
         val zone = ZoneId.systemDefault()
-        val at = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusMinutes(1).toInstant().toEpochMilli()
+        val now = System.currentTimeMillis()
+        val midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusMinutes(1).toInstant().toEpochMilli()
+        val sun = WidgetAppearance.sunTimes(snapshot, LocalDate.now(zone))
+        val appearance = settings.mapNotNull { WidgetAppearance.nextChangeMs(it, now, zone, sun) }.minOrNull()
+        val at = minOf(midnight, appearance ?: Long.MAX_VALUE)
         context.getSystemService(AlarmManager::class.java)?.set(AlarmManager.RTC, at, midnightIntent(context))
+    }
+
+    /** Widgety odstránené z plochy – ich vlastné nastavenia už netreba. */
+    fun deletedAsync(context: Context, pending: BroadcastReceiver.PendingResult, ids: IntArray) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                (appContext as FlipWeatherApp).container.settingsStore.removeWidgets(ids)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 
     private fun cancelMidnight(context: Context) {

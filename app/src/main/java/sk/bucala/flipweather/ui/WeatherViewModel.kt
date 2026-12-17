@@ -10,11 +10,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.AppContainer
 import sk.bucala.flipweather.data.RefreshResult
 import sk.bucala.flipweather.data.WeatherRepository
+import sk.bucala.flipweather.data.local.SettingsBackup
 import sk.bucala.flipweather.data.local.WidgetSettingsStore
 import sk.bucala.flipweather.data.model.GeoLocation
 import sk.bucala.flipweather.data.model.LocationSettings
@@ -33,11 +37,58 @@ class WeatherViewModel(
     private val settingsStore: WidgetSettingsStore,
 ) : ViewModel() {
 
+    /** Upravovaný widget (null = spoločné nastavenia všetkých widgetov). */
+    private val _editTarget = MutableStateFlow<Int?>(null)
+    val editTarget: StateFlow<Int?> = _editTarget.asStateFlow()
+
+    /** Widgety na ploche (obnovuje sa pri návrate do aplikácie). */
+    private val _placedWidgets = MutableStateFlow<List<Int>>(emptyList())
+    val placedWidgets: StateFlow<List<Int>> = _placedWidgets.asStateFlow()
+
+    /** Widgety s vlastným vzhľadom. */
+    val ownWidgets: StateFlow<Set<Int>> =
+        settingsStore.perWidget.map { it.keys }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Nastavenia upravovaného widgetu: spoločné, alebo s jeho vlastným vzhľadom. */
     val widgetSettings: StateFlow<WidgetSettings> =
-        settingsStore.settings.stateIn(viewModelScope, SharingStarted.Eagerly, WidgetSettings())
+        combine(settingsStore.settings, settingsStore.perWidget, _editTarget) { global, own, target ->
+            target?.let { own[it] }?.let(global::withAppearanceOf) ?: global
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, WidgetSettings())
 
     fun updateWidgetSettings(transform: (WidgetSettings) -> WidgetSettings) {
-        viewModelScope.launch { settingsStore.update(transform) }
+        val target = _editTarget.value
+        viewModelScope.launch { settingsStore.update(target, transform) }
+    }
+
+    fun setPlacedWidgets(ids: List<Int>) {
+        _placedWidgets.value = ids
+        if (_editTarget.value != null && _editTarget.value !in ids) _editTarget.value = null
+    }
+
+    fun editWidget(id: Int?) {
+        _editTarget.value = id
+    }
+
+    /** Widget sa vráti k spoločnému vzhľadu. */
+    fun resetWidget(id: Int) {
+        viewModelScope.launch { settingsStore.clearWidget(id) }
+    }
+
+    /** Záloha nastavení (JSON) pre súbor. */
+    suspend fun exportSettings(appVersion: String): String = SettingsBackup.encode(
+        SettingsBackup(
+            appVersion = appVersion,
+            settings = settingsStore.settings.first(),
+            location = repository.locationSettings.first(),
+        ),
+    )
+
+    /** Obnoví nastavenia zo zálohy; vyhodí výnimku, ak to nie je záloha tejto aplikácie. */
+    suspend fun importSettings(raw: String) {
+        val backup = SettingsBackup.decode(raw) { java.io.File(it).exists() }
+        settingsStore.update { backup.settings }
+        backup.location?.let { repository.restoreLocationSettings(it) }
+        refresh(force = true)
     }
 
     val snapshot: StateFlow<WeatherSnapshot?> =

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.homewidget.HomeWidgets
+import sk.bucala.flipweather.wear.WearSync
 import sk.bucala.flipweather.work.RefreshScheduler
 
 class FlipWeatherApp : Application() {
@@ -32,11 +33,24 @@ class FlipWeatherApp : Application() {
         }
         // Widget na ploche sleduje nastavenia aj počasie (debounce – posuvníky menia hodnoty rýchlo).
         appScope.launch {
-            combine(container.settingsStore.settings, container.repository.snapshot) { s, w -> s to w }
+            combine(
+                container.settingsStore.settings,
+                container.settingsStore.perWidget,
+                container.repository.snapshot,
+            ) { s, own, w -> Triple(s, own, w) }
                 .distinctUntilChanged()
                 .collectLatest {
                     delay(WIDGET_UPDATE_DEBOUNCE_MS)
                     HomeWidgets.updateAll(this@FlipWeatherApp)
+                }
+        }
+        // Hodinky (Wear OS): pri zmene počasia alebo vzhľadu im pošle nové údaje.
+        appScope.launch {
+            combine(container.settingsStore.settings, container.repository.snapshot) { s, w -> s to w }
+                .distinctUntilChanged()
+                .collectLatest { (s, w) ->
+                    delay(WIDGET_UPDATE_DEBOUNCE_MS * 5)
+                    WearSync.push(this@FlipWeatherApp, s, w)
                 }
         }
     }

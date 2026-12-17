@@ -17,7 +17,9 @@ import sk.bucala.flipweather.ui.flipclock.drawHinge
 import sk.bucala.flipweather.ui.flipclock.drawSplitGap
 import sk.bucala.flipweather.ui.theme.FlipCardColors
 import sk.bucala.flipweather.ui.theme.GlassColors
+import sk.bucala.flipweather.settings.IconSet
 import sk.bucala.flipweather.ui.weather.drawWeather
+import sk.bucala.flipweather.ui.weather.drawWeatherIcon
 
 /*
  * Statická grafika pre widget na ploche. RemoteViews nevedia kresliť vlastný Canvas, preto
@@ -38,9 +40,12 @@ fun renderImage(widthPx: Int, heightPx: Int, density: Density, block: DrawScope.
     return image
 }
 
-/** Statický snímok animovanej ikony – fáza, v ktorej oblak aj lúče vyzerajú „pokojne". */
-fun DrawScope.drawStaticWeather(condition: WeatherCondition, isDay: Boolean) =
-    drawWeather(condition, isDay, t = STILL_FRAME_TIME)
+/**
+ * Statická ikona zvolenej sady; pri pôvodnej sade snímok animácie, v ktorom oblak aj lúče
+ * vyzerajú „pokojne".
+ */
+fun DrawScope.drawStaticWeather(condition: WeatherCondition, isDay: Boolean, set: IconSet = IconSet.CURRENT) =
+    drawWeatherIcon(set, condition, isDay, t = STILL_FRAME_TIME)
 
 private const val STILL_FRAME_TIME = 0.35f
 

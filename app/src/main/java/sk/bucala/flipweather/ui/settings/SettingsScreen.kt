@@ -68,6 +68,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.BuildConfig
 import sk.bucala.flipweather.R
+import sk.bucala.flipweather.homewidget.HomeWidgets
+import sk.bucala.flipweather.homewidget.WidgetColors
 import sk.bucala.flipweather.data.RefreshResult
 import sk.bucala.flipweather.data.SampleWeather
 import sk.bucala.flipweather.data.model.GeoLocation
@@ -116,6 +118,16 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
         onPauseOrDispose { }
     }
 
+    val context = LocalContext.current
+    val placed by viewModel.placedWidgets.collectAsStateWithLifecycle()
+    val own by viewModel.ownWidgets.collectAsStateWithLifecycle()
+    val target by viewModel.editTarget.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        viewModel.setPlacedWidgets(HomeWidgets.widgetIds(context).toList())
+        onPauseOrDispose { }
+    }
+    var realPreview by rememberSaveable { mutableStateOf(true) }
+
     var previewScene by remember { mutableStateOf<OverlayScene?>(null) }
     var funPreview by remember { mutableStateOf<FunPreviewRequest?>(null) }
     var funPreviewSerial by remember { mutableIntStateOf(0) }
@@ -136,8 +148,10 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                 ) {
                     val cell = previewCellDp(settings.layout, tablet)
                     WidgetPreview(cell) {
-                        WeatherClockWidget(
-                            settings = settings,
+                        if (realPreview && funPreview == null) {
+                            RealWidgetPreview(settings, weather, cell.width, cell.height)
+                        } else WeatherClockWidget(
+                            settings = WidgetColors.resolve(context, settings),
                             clockFont = font.family,
                             clockFontWeight = font.weight,
                             digitHeightEm = font.digitHeightEm,
@@ -168,7 +182,26 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    WidgetTargetSection(
+                        placed = placed,
+                        own = own,
+                        target = target,
+                        onSelect = viewModel::editWidget,
+                        onReset = viewModel::resetWidget,
+                    )
                     Section(stringResource(R.string.settings_appearance)) {
+                        Label(stringResource(R.string.preview_mode))
+                        ChipRow(
+                            listOf(true, false),
+                            selected = realPreview,
+                            label = { stringResource(if (it) R.string.preview_real else R.string.preview_animated) },
+                            onSelect = { realPreview = it },
+                        )
+                        Text(
+                            stringResource(if (realPreview) R.string.preview_real_hint else R.string.preview_animated_hint),
+                            color = Color(0x99FFFFFF),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         Label(stringResource(R.string.settings_style))
                         ChipRow(
                             WidgetStyle.entries,
@@ -230,6 +263,8 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         }
                     }
 
+                    IconsAndPanelSection(settings, update)
+                    NightModeSection(settings, weather, update)
                     HomeWidgetSection(settings, update)
                     FunAnimationSection(settings, update) { mode -> funPreview = FunPreviewRequest(mode, ++funPreviewSerial) }
 
@@ -269,6 +304,8 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         )
                         Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
                     }
+
+                    BackupSection(viewModel)
 
                     Text(
                         stringResource(R.string.app_version, stringResource(R.string.app_name), BuildConfig.VERSION_NAME),
@@ -360,8 +397,11 @@ private fun SimpleClockSettings(settings: WidgetSettings, update: ((WidgetSettin
         Toggle(stringResource(R.string.settings_separator), settings.showSeparator) { v -> update { it.copy(showSeparator = v) } }
 
         HorizontalDivider(color = Color(0x22FFFFFF))
-        ColorPicker(stringResource(R.string.settings_hour_color), settings.hourColor, { c -> update { it.copy(hourColor = c) } })
-        ColorPicker(stringResource(R.string.settings_minute_color), settings.minuteColor, { c -> update { it.copy(minuteColor = c) } })
+        MaterialYouToggle(settings, update)
+        if (!(settings.materialYou && WidgetColors.available)) {
+            ColorPicker(stringResource(R.string.settings_hour_color), settings.hourColor, { c -> update { it.copy(hourColor = c) } })
+            ColorPicker(stringResource(R.string.settings_minute_color), settings.minuteColor, { c -> update { it.copy(minuteColor = c) } })
+        }
     }
 }
 
@@ -428,7 +468,7 @@ private fun WidgetPreview(cell: CellSizeDp, content: @Composable () -> Unit) {
 
 private const val TWO_PANE_MIN_WIDTH_DP = 700
 
-private fun ClockFont.labelRes(): Int = when (this) {
+internal fun ClockFont.labelRes(): Int = when (this) {
     ClockFont.LOCKSCREEN -> R.string.font_lockscreen
     ClockFont.ANTON -> R.string.font_anton
     ClockFont.BEBAS_NEUE -> R.string.font_bebas

@@ -46,6 +46,10 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
         HomeWidgets.updateAsync(context, goAsync(), intArrayOf(appWidgetId))
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        HomeWidgets.deletedAsync(context, goAsync(), appWidgetIds)
+    }
+
     override fun onDisabled(context: Context) {
         // Posledný widget odstránený → zruší aj polnočný a minútový budík.
         HomeWidgets.updateAsync(context, goAsync())

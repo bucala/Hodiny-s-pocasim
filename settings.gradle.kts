@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "HodinySPocasim"
 include(":app")
+include(":wear")

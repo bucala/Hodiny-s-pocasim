@@ -76,6 +76,32 @@ enum class FunPosition {
     TOP_END,
 }
 
+/** Sada ikon počasia vo widgete aj v okne s počasím. */
+enum class IconSet {
+    /** Pôvodné priestorové ikony (jediné animované). */
+    CURRENT,
+
+    /** Ploché farebné tvary bez tieňov. */
+    FLAT,
+
+    /** Tenké biele obrysy. */
+    LINE,
+
+    /** Lesklé retro ikony v duchu starých telefónov (vlastná kresba). */
+    RETRO,
+}
+
+/** Nočný režim widgetu: od západu do východu slnka. */
+enum class NightMode {
+    OFF,
+
+    /** Celý widget stlmený. */
+    DIM,
+
+    /** Červený odtieň (nerozbije nočné videnie) a mierne stlmenie. */
+    RED,
+}
+
 enum class DeviceMode {
     /** Tablet, ak má displej najkratšiu stranu aspoň 600 dp. */
     AUTO,
@@ -137,7 +163,52 @@ data class WidgetSettings(
     val funEasterEgg: Boolean = true,
     /** Počet rýchlych ťuknutí pre easter egg ([MIN_FUN_TAPS]–[MAX_FUN_TAPS]). */
     val funTapCount: Int = 3,
+    /** Sada ikon počasia. */
+    val iconSet: IconSet = IconSet.CURRENT,
+    /** Doska (sklo) pod jednoduchým štýlom – preklápací štýl ju má vždy. */
+    val simplePanel: Boolean = false,
+    /** Farba dosky podľa počasia a dennej doby (svitanie, deň, západ, noc) – iba sklo. */
+    val skyBackground: Boolean = false,
+    /** Zaoblenie dosky voči predvolenému (0 = hranatá, 2 = dvojnásobné). */
+    val panelCorner: Float = 1f,
+    /** Krytie dosky voči predvolenému (0 = neviditeľná, 2 = dvojnásobne nepriehľadná). */
+    val panelOpacity: Float = 1f,
+    /** Farby hodín a minút z tapety (Material You, Android 12+). */
+    val materialYou: Boolean = false,
+    val nightMode: NightMode = NightMode.OFF,
 ) {
+    /**
+     * Vzhľad widgetu (štýl, font, farby, obsah…) prevzatý z [from]; správanie (aktualizácie,
+     * GIF, animácia po odomknutí) ostáva z tohto objektu. Widget s vlastným nastavením má
+     * vzhľad svoj a správanie spoločné.
+     */
+    fun withAppearanceOf(from: WidgetSettings) = copy(
+        style = from.style,
+        layout = from.layout,
+        theme = from.theme,
+        use24h = from.use24h,
+        clockFont = from.clockFont,
+        fontWidth = from.fontWidth,
+        customFontPath = from.customFontPath,
+        hourColor = from.hourColor,
+        minuteColor = from.minuteColor,
+        showSeparator = from.showSeparator,
+        alignment = from.alignment,
+        showWeather = from.showWeather,
+        showForecast = from.showForecast,
+        showDetails = from.showDetails,
+        clockOnly = from.clockOnly,
+        clockSize = from.clockSize,
+        deviceMode = from.deviceMode,
+        iconSet = from.iconSet,
+        simplePanel = from.simplePanel,
+        skyBackground = from.skyBackground,
+        panelCorner = from.panelCorner,
+        panelOpacity = from.panelOpacity,
+        materialYou = from.materialYou,
+        nightMode = from.nightMode,
+    )
+
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =
         copy(clockFont = font, fontWidth = font.defaultWidth, customFontPath = customPath)
 
@@ -158,6 +229,10 @@ data class WidgetSettings(
         val FUN_INTERVALS = listOf(30, 60, 120, 180)
         const val MIN_FUN_TAPS = 2
         const val MAX_FUN_TAPS = 6
+        const val MIN_PANEL_CORNER = 0f
+        const val MAX_PANEL_CORNER = 2f
+        const val MIN_PANEL_OPACITY = 0f
+        const val MAX_PANEL_OPACITY = 2f
 
         private val json = Json { ignoreUnknownKeys = true }
 

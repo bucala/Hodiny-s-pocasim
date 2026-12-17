@@ -44,6 +44,57 @@
             android:taskAffinity="sk.bucala.flipweather.detail"
             android:theme="@style/Theme.FlipWeather.Popup" />
 
+        <!-- Pri pridaní widgetu (a „Upraviť widget"): štýl, font, téma a ikony s náhľadom. -->
+        <activity
+            android:name=".WidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="sk.bucala.flipweather.configure">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Dlaždica v rýchlych nastaveniach: okamžitá aktualizácia počasia. -->
+        <service
+            android:name=".tile.RefreshTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_refresh"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="false" />
+        </service>
+
+        <!-- Šetrič obrazovky (napr. tablet v nabíjačke): hodiny a počasie na čiernom pozadí. -->
+        <service
+            android:name=".dream.ClockDreamService"
+            android:exported="true"
+            android:label="@string/dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
+        <!-- Wear OS: hodinky si vyžiadajú počasie pre dlaždicu. -->
+        <service
+            android:name=".wear.PhoneWearListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/weather"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <!-- Fáza 3: widget na domovskej obrazovke. -->
         <receiver
             android:name=".homewidget.ClockWeatherWidgetProvider"

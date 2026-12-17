@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Náhľad dlaždice vo výbere dlaždíc: čierny kruh s „hodinami" a slnkom. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M96,0a96,96 0,1 1,0 192a96,96 0,1 1,0 -192z" />
+    <path
+        android:fillColor="#FFFFFAF7"
+        android:pathData="M44,60h14v44h-14zM64,60h14v44h-14z" />
+    <path
+        android:fillColor="#FFFFAD80"
+        android:pathData="M100,60h14v44h-14zM120,60h14v44h-14z" />
+    <path
+        android:fillColor="#FFFFC53D"
+        android:pathData="M76,138a10,10 0,1 1,20 0a10,10 0,1 1,-20 0z" />
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M104,132h40v12h-40z" />
+</vector>

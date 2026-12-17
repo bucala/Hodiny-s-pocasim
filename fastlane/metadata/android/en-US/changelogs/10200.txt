@@ -1,0 +1,6 @@
+• Sky background by weather and time of day, Material You, night mode
+• Icon sets, panel corner and opacity sliders
+• Exact preview, setup when adding a widget, per-widget appearance
+• Settings export/import, quick settings tile to refresh weather
+• Rain radar (RainViewer)
+• Screen saver, Wear OS tile

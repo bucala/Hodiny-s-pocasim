@@ -52,6 +52,13 @@ def wrap_fun(inner):
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Voliteľná doska (sklo) pod jednoduchým štýlom; bitmapu kreslí HomeWidgetRenderer. -->
+    <ImageView
+        android:id="@+id/simple_panel"
+        style="@style/WidgetImage"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
 {body}
 {fun_anim()}
 </FrameLayout>
