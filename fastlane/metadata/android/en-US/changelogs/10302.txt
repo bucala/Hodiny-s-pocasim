@@ -1,0 +1,2 @@
+• The home-screen GIF starts smoothly and fades out at the end
+• Smoother animated weather icon
