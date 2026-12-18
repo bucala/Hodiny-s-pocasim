@@ -27,6 +27,7 @@ import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.WidgetAppearance
 import sk.bucala.flipweather.ui.homewidget.FunAnimation
 import sk.bucala.flipweather.ui.homewidget.TapCounter
+import sk.bucala.flipweather.ui.weather.isAnimated
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -128,7 +129,11 @@ object HomeWidgets {
         return ids.associateWith { id -> own[id]?.let(global::withAppearanceOf) ?: global }
     }
 
-    suspend fun update(context: Context, ids: IntArray) {
+    /**
+     * @param keepLayout prekresliť do toho istého rozloženia (launcher pohľady iba prepoužije,
+     *   nevytvára ich nanovo → nepreblikne). Vhodné, keď sa iba odoberá animácia ikony.
+     */
+    suspend fun update(context: Context, ids: IntArray, keepLayout: Boolean = false) {
         val app = context.applicationContext as FlipWeatherApp
         val global = app.container.settingsStore.settings.first()
         val byId = settingsById(context, ids)
@@ -140,7 +145,9 @@ object HomeWidgets {
             for (id in ids) {
                 val settings = byId.getValue(id)
                 renderedSizes.remove(id)
-                val alt = lastAlt(context, id) != true
+                val previous = lastAlt(context, id)
+                // Preklápacie karty dostanú GIF vo ViewFlipperi – ten sa na HyperOS rozbehne iba v novom rozložení.
+                val alt = if (keepLayout && previous != null && settings.style == WidgetStyle.SIMPLE) previous else previous != true
                 val live = funNow && settings.style == WidgetStyle.SIMPLE
                 runCatching {
                     manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow, alt, funLive = live))
@@ -186,43 +193,33 @@ object HomeWidgets {
             liveCleanEnd = false
             val ids = widgetIds(context)
             if (ids.isEmpty()) return
-            val byId = settingsById(context, ids)
-            val snapshot = app.container.repository.snapshot.first()
-            val manager = AppWidgetManager.getInstance(context)
-            val today = LocalDate.now(ZoneId.systemDefault())
-            val prepared = HashMap<Int, HomeWidgetRenderer.FunLivePlan>()
-            val full = ArrayList<Int>()
-            val bitmaps = HashMap<Int, List<Bitmap>>()
-            withContext(Dispatchers.Default) {
-                for (id in ids) {
-                    val own = byId.getValue(id)
-                    val alt = lastAlt(context, id)
-                    val plan = if (own.style == WidgetStyle.SIMPLE && alt != null) {
-                        runCatching { HomeWidgetRenderer.funLivePlan(context, manager, id, own, snapshot, today, alt) }.getOrNull()
-                    } else null
-                    if (plan != null && plan.size == renderedSizes[id]) prepared[id] = plan else full += id
-                }
-                // Snímky dekódovať vopred – inak prvé sekundy animácie trhane preskakovali.
-                for (plan in prepared.values) bitmaps.getOrPut(plan.heightPx) { FunFrames.load(context, plan.heightPx) }
-            }
-            // Koniec tesne po poslednej snímke (rátané až po príprave); budík je iba poistka.
-            funUntilMs = System.currentTimeMillis() + FunAnimation.durationMs(
+            fun until() = System.currentTimeMillis() + FunAnimation.durationMs(
                 FunFrames.count(context),
                 FunFrames.frameMs(context),
                 (settings.funFadeS * 1000).toInt(),
                 settings.funCycles,
             ) + FUN_END_MARGIN_MS
-            if (full.isNotEmpty()) update(context, full.toIntArray())
+            // Celé prekreslenie do toho istého rozloženia (bez nového vytvorenia → nepreblikne):
+            // aktuálny čas a statická ikona počasia. Launcher (HyperOS) pri každej čiastočnej
+            // aktualizácii znova použije celý widget – s 36 snímkami animovanej ikony by to pri
+            // 10 snímkach GIF-u za sekundu obsah rozhádzalo (poskakovanie) a launcher zahltilo.
+            funUntilMs = until()
+            update(context, ids, keepLayout = true)
+            val manager = AppWidgetManager.getInstance(context)
+            val bitmaps = HashMap<Int, List<Bitmap>>()
             withContext(Dispatchers.Default) {
-                for ((id, plan) in prepared) {
+                // Snímky dekódovať vopred – inak prvé sekundy animácie trhane preskakovali.
+                for (plan in livePlans.values) bitmaps.getOrPut(plan.heightPx) { FunFrames.load(context, plan.heightPx) }
+                for ((id, plan) in livePlans) {
                     runCatching { manager.partiallyUpdateAppWidget(id, HomeWidgetRenderer.funLiveSetup(context, plan)) }
-                        .onSuccess {
-                            livePlans[id] = plan
-                            FunDiagnostics.recordResult(context, FunDiagnostics.Result.SHOWN)
+                        .onFailure {
+                            Log.w(TAG, "Vrstvu GIF-u pre widget $id sa nepodarilo pripraviť", it)
+                            livePlans.remove(id)
                         }
-                        .onFailure { Log.w(TAG, "Vrstvu GIF-u pre widget $id sa nepodarilo pripraviť", it) }
                 }
             }
+            // Koniec tesne po poslednej snímke (rátané až po príprave); budík je iba poistka.
+            funUntilMs = until()
             FunScheduler.scheduleEnd(context, funUntilMs)
             // Volajúci (receiver s goAsync) počká, kým snímky dobehnú – inak by systém proces
             // po skončení broadcastu mohol zmraziť uprostred animácie. Celé je to ~16 s (< 60 s).
@@ -231,7 +228,8 @@ object HomeWidgets {
             liveJob?.cancelAndJoin()
             val wasPlaying = funUntilMs != 0L || !start
             // Živé snímky sa skončili samé a vrstvu skryli → netreba celé prekreslenie (bliklo by).
-            val clean = liveCleanEnd && !flipperFun
+            // Animovanú ikonu počasia treba po GIF-e vrátiť → celé prekreslenie (už po zmiznutí).
+            val clean = liveCleanEnd && !flipperFun && !animatedIcon(context)
             funUntilMs = 0L
             flipperFun = false
             liveCleanEnd = false
@@ -240,6 +238,12 @@ object HomeWidgets {
                 settings.funAnimation -> FunScheduler.scheduleNext(context, settings.funIntervalMin)
             }
         }
+    }
+
+    private suspend fun animatedIcon(context: Context): Boolean {
+        val ids = widgetIds(context)
+        if (ids.isEmpty()) return false
+        return settingsById(context, ids).values.any { it.homeAnimation && it.iconSet.isAnimated }
     }
 
     /** Pre BroadcastReceiver (budíky [FunScheduler]). */
@@ -392,6 +396,12 @@ object HomeWidgets {
             }
         }
         if (stale.isNotEmpty()) update(context, stale.toIntArray()) else ClockTicker.scheduleNext(context)
+    }
+
+    /** Hneď po odomknutí: čas na ploche nesmie čakať na oneskorený minútový budík. */
+    fun tickNow(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch { runCatching { tick(appContext) } }
     }
 
     /** Pre BroadcastReceiver: obnoví čas na pozadí a potom uvoľní [pending]. */

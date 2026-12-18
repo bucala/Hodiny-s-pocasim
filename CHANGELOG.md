@@ -4,6 +4,16 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.4.1] – 2026-12-18
+
+### Opravené
+- **Poskakovanie widgetu počas GIF-u (napr. po odomknutí):** launcher HyperOS pri každej snímke
+  GIF-u znova použil celý widget vrátane 36 snímok animovanej ikony počasia – hodiny a dátum
+  preto skákali hore-dole. Počas GIF-u je ikona statická (widget sa pred ním prekreslí bez
+  nového vytvárania) a animácia ikony sa vráti až po skončení.
+- **Starý čas po odomknutí:** pred GIF-om sa vykreslí aktuálny čas a pri zapnutej animácii po
+  odomknutí sa čas obnoví hneď pri odomknutí (minútový budík systém po prebudení oneskoril).
+
 ## [1.4.0] – 2026-12-18
 
 ### Zmenené
