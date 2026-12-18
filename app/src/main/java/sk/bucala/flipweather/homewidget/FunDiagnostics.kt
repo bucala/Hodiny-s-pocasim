@@ -17,6 +17,9 @@ object FunDiagnostics {
         val lastResultMs: Long,
         val result: Result?,
         val detail: String?,
+        /** Snímky, ktoré aplikácia poslala do widgetu pri poslednom prehraní (-1 = nikdy). */
+        val liveFrames: Int,
+        val liveAtMs: Long,
     )
 
     private const val PREFS = "fun_diagnostics"
@@ -39,6 +42,13 @@ object FunDiagnostics {
             .apply()
     }
 
+    fun recordLiveFrames(context: Context, frames: Int) {
+        prefs(context).edit()
+            .putInt("live_frames", frames)
+            .putLong("live_at", System.currentTimeMillis())
+            .apply()
+    }
+
     fun read(context: Context): Snapshot {
         val p = prefs(context)
         return Snapshot(
@@ -48,6 +58,8 @@ object FunDiagnostics {
             lastResultMs = p.getLong("result_at", 0L),
             result = p.getString("result", null)?.let { name -> Result.entries.firstOrNull { it.name == name } },
             detail = p.getString("detail", null),
+            liveFrames = p.getInt("live_frames", -1),
+            liveAtMs = p.getLong("live_at", 0L),
         )
     }
 }

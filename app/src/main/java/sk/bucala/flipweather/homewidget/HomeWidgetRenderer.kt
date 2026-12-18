@@ -80,6 +80,9 @@ internal object HomeWidgetRenderer {
 
     private const val MAX_SIZES = 4
 
+    /** Výška živej snímky GIF-u (px) – jedna bitmapa na aktualizáciu, launcher ju zväčší. */
+    private const val MAX_LIVE_FRAME_PX = 420
+
     fun build(
         context: Context,
         manager: AppWidgetManager,
@@ -89,13 +92,14 @@ internal object HomeWidgetRenderer {
         today: LocalDate,
         funActive: Boolean = false,
         alt: Boolean = false,
+        funLive: Boolean = false,
     ): RemoteViews {
         val options = manager.getAppWidgetOptions(appWidgetId)
         val sizes = sizesDp(options)
         if (settings.style == WidgetStyle.SIMPLE) {
             // Čas sa každú minútu obnovuje čiastočnou aktualizáciou ([clockTick]), ktorá sa spoľahlivo
             // zlúči iba s jednoduchým RemoteViews → jedno rozloženie pre aktuálnu orientáciu.
-            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive, alt)
+            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive, alt, funLive)
         }
         val budget = bitmapBudgetBytes(context) / sizes.size
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.size > 1) {
@@ -150,6 +154,30 @@ internal object HomeWidgetRenderer {
         return renderContext(context, settings, snapshot, today, size, 0L, alt = alt).simpleClockOnly(size)
     }
 
+    /** Kam a v akej veľkosti posielať živé snímky GIF-u (jednoduchý dizajn), null = nedá sa. */
+    data class FunLivePlan(val layoutId: Int, val heightPx: Int, val size: SizeF)
+
+    fun funLivePlan(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        settings: WidgetSettings,
+        snapshot: WeatherSnapshot?,
+        today: LocalDate,
+        alt: Boolean,
+    ): FunLivePlan? {
+        if (settings.style != WidgetStyle.SIMPLE || FunFrames.count(context) == 0) return null
+        val size = currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
+        return renderContext(context, settings, snapshot, today, size, 0L, alt = alt).funLivePlan(size)
+    }
+
+    /** Čiastočná aktualizácia s jednou snímkou GIF-u (bitmapa + priehľadnosť 0..255). */
+    fun funLiveFrame(context: Context, plan: FunLivePlan, bitmap: android.graphics.Bitmap?, alpha: Int): RemoteViews =
+        RemoteViews(context.packageName, plan.layoutId).apply {
+            if (bitmap != null) setImageViewBitmap(R.id.fun_live, bitmap)
+            setInt(R.id.fun_live, "setImageAlpha", alpha.coerceIn(0, 255))
+        }
+
     /** Veľkosť, pre ktorú [build] vykreslí jednoduchý dizajn. */
     fun renderedSize(context: Context, manager: AppWidgetManager, appWidgetId: Int): SizeF =
         currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
@@ -198,8 +226,9 @@ internal object HomeWidgetRenderer {
         budgetBytes: Long,
         funActive: Boolean,
         alt: Boolean,
+        funLive: Boolean = false,
     ): RemoteViews {
-        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes, funActive, alt)
+        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes, funActive, alt, funLive = funLive)
         return when (settings.style) {
             WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
             WidgetStyle.FLIP -> ctx.flip(sizeDp)
@@ -216,6 +245,7 @@ internal object HomeWidgetRenderer {
         funActive: Boolean = false,
         alt: Boolean = false,
         interactive: Boolean = true,
+        funLive: Boolean = false,
     ): RenderContext {
         val dm = context.resources.displayMetrics
         val config = context.resources.configuration
@@ -233,6 +263,7 @@ internal object HomeWidgetRenderer {
             funActive,
             alt,
             interactive,
+            funLive,
         )
     }
 
@@ -251,6 +282,8 @@ internal object HomeWidgetRenderer {
         val alt: Boolean,
         /** False = náhľad v aplikácii: bez ťukov (nič sa neotvára). */
         val interactive: Boolean,
+        /** GIF neprehráva ViewFlipper, ale aplikácia posiela snímky do `fun_live` ([funLiveFrame]). */
+        val funLive: Boolean = false,
     ) {
         val now: LocalDateTime = LocalDateTime.now()
         val sun = WidgetAppearance.sunTimes(snapshot, now.toLocalDate())
@@ -351,6 +384,22 @@ internal object HomeWidgetRenderer {
             val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW, alt = alt))
             clockImage(rv, frame)
             return rv
+        }
+
+        fun funLivePlan(sizeDp: SizeF): FunLivePlan {
+            val frame = simpleFrame(sizeDp)
+            val place = funPlace(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density)
+            return FunLivePlan(
+                WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW, alt = alt),
+                // Jedna snímka na aktualizáciu – stačí rozumné rozlíšenie, ImageView ju roztiahne.
+                place.height.roundToInt().coerceIn(1, MAX_LIVE_FRAME_PX),
+                sizeDp,
+            )
+        }
+
+        private fun funPlace(widthPx: Float, heightPx: Float): androidx.compose.ui.geometry.Rect {
+            val edge = widthPx * HomeWidgetSpecs.EDGE_FRACTION
+            return FunAnimation.placement(widthPx, heightPx, FunFrames.aspect(context), settings.funPosition, settings.funSize, edge)
         }
 
         /** Čas, deň a dátum ako bitmapy; dvojbodka zvlášť vo ViewFlipperi (blikanie). */
@@ -666,13 +715,25 @@ internal object HomeWidgetRenderer {
         private fun RemoteViews.funAnimation(widthPx: Float, heightPx: Float) {
             removeAllViews(R.id.fun_anim)
             val count = if (funActive && settings.funAnimation) FunFrames.count(context) else 0
-            if (count == 0) {
+            if (count == 0 || funLive) {
                 setInt(R.id.fun_anim, "setFlipInterval", HomeAnimation.IDLE_MS)
                 setViewVisibility(R.id.fun_anim, View.GONE)
+            }
+            if (count == 0) {
+                setViewVisibility(R.id.fun_live_holder, View.GONE)
+                setImageViewBitmap(R.id.fun_live, null)
                 return
             }
-            val edge = widthPx * HomeWidgetSpecs.EDGE_FRACTION
-            val place = FunAnimation.placement(widthPx, heightPx, FunFrames.aspect(context), settings.funPosition, settings.funSize, edge)
+            val place = funPlace(widthPx, heightPx)
+            if (funLive) {
+                // Snímky pošle aplikácia (HomeWidgets.pushFunFrames); tu iba miesto, zatiaľ neviditeľné.
+                setViewPadding(R.id.fun_live_holder, place.left.roundToInt().coerceAtLeast(0), place.top.roundToInt().coerceAtLeast(0), 0, 0)
+                exactSize(R.id.fun_live, place.width, place.height)
+                setInt(R.id.fun_live, "setImageAlpha", 0)
+                setViewVisibility(R.id.fun_live_holder, View.VISIBLE)
+                return
+            }
+            setViewVisibility(R.id.fun_live_holder, View.GONE)
             // Snímky zaberú najviac ~55 % pamäťového limitu launchera (ikona počasia je počas
             // prekvapenia statická); väčšie sa zmenšia a ImageView ich roztiahne.
             val fullBytes = place.width * place.height * 4f * count

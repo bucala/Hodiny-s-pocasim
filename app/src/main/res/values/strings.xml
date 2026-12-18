@@ -164,6 +164,7 @@
     <string name="fun_diag_shown">Posledné spustenie %1$s – GIF odoslaný do widgetu</string>
     <string name="fun_diag_fallback">Posledné spustenie %1$s – GIF sa nezmestil, widget je statický (%2$s)</string>
     <string name="fun_diag_disabled">Posledné spustenie %1$s – easter egg alebo prekvapenie je vypnuté</string>
+    <string name="fun_diag_live">Prehranie na ploche %1$s – odoslaných snímok: %2$d</string>
     <string name="fun_diag_no_frames">Posledné spustenie %1$s – chýbajú snímky GIF-u</string>
     <string name="fun_anim_preview_hint">Pri zmene polohy alebo veľkosti sa animácia ukáže v náhľade hore.</string>
     <string name="fun_anim_position">Poloha</string>

@@ -14,7 +14,8 @@ HEADER = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generované: tools/genera
 NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
 
 def weather_anim(extra=""):
-    """Animovaná ikona: snímky (widget_anim_frame) pridáva HomeWidgetRenderer, prelínajú sa.
+    """Animovaná ikona: snímky (widget_anim_frame) pridáva HomeWidgetRenderer. Bez prelínania:
+    dva prekryté polopriehľadné snímky (mraky) by na chvíľu zhustli a ikona by blikala.
     Nečinný interval je 1 s (nie „nikdy"): ViewFlipper si nový interval prečíta až pri
     ďalšom preklopení, takže by sa po čiastočnom prekreslení inak nikdy nerozbehol."""
     attrs = f"\n    {extra}" if extra else ""
@@ -24,8 +25,6 @@ def weather_anim(extra=""):
     android:layout_height="wrap_content"{attrs}
     android:autoStart="true"
     android:flipInterval="1000"
-    android:inAnimation="@anim/widget_frame_in"
-    android:outAnimation="@anim/widget_frame_out"
     android:visibility="gone" />"""
 
 
@@ -41,7 +40,22 @@ def fun_anim():
         android:clickable="false"
         android:focusable="false"
         android:flipInterval="1000"
-        android:visibility="gone" />"""
+        android:visibility="gone" />
+
+    <!-- Živé snímky GIF-u: jednoduchý dizajn ich dostáva čiastočnými aktualizáciami z aplikácie
+         (nezávisí od toho, či launcher rozbehne ViewFlipper). Poloha = odsadenie rámu. -->
+    <FrameLayout
+        android:id="@+id/fun_live_holder"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/fun_live"
+            style="@style/WidgetImage" />
+    </FrameLayout>"""
 
 
 def wrap_fun(inner):

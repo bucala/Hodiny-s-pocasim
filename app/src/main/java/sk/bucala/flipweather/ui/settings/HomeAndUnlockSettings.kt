@@ -158,7 +158,9 @@ private fun FunDiagnosticsText() {
             FunDiagnostics.Result.NO_FRAMES -> stringResource(R.string.fun_diag_no_frames, at)
         }
     }
-    Text(listOfNotNull(tap, result).joinToString("\n"), color = HintColor)
+    val live = if (diag.liveFrames < 0) null
+    else stringResource(R.string.fun_diag_live, time(diag.liveAtMs), diag.liveFrames)
+    Text(listOfNotNull(tap, result, live).joinToString("\n"), color = HintColor)
 }
 
 @Composable

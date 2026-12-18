@@ -1,0 +1,3 @@
+• GIF na ploche (easter egg aj prekvapenie) posiela do widgetu priamo aplikácia, takže hrá aj na HyperOS
+• Animovaná ikona počasia už nebliká
+• Náhľad v nastaveniach pri prekreslení nepreblikne

@@ -1,0 +1,3 @@
+• The home-screen GIF (easter egg and surprise) is now pushed by the app, so it plays on HyperOS too
+• The animated weather icon no longer flickers
+• The settings preview no longer blinks when it redraws
