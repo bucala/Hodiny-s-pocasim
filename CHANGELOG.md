@@ -16,6 +16,8 @@ verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 - **Animácia po odomknutí – nová grafika:** oblaky majú tieňované, vrstvené kopy, ktoré pomaly
   plávajú; hmla sú pomalé pásy oparu s orosenými okrajmi; dážď a búrka majú oblačný strop
   a kvapky na skle. Blesk rozsvieti oblaky namiesto bieleho záblesku celej obrazovky.
+  Slnko má kotúč s korónou, mäkké lúče a zlatisto presvetlené oblaky; jasná noc tmavú oblohu,
+  trblietavé hviezdy, mesiac s halo a padajúcu hviezdu.
 
 ## [1.3.2] – 2026-12-18
 

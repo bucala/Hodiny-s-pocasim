@@ -130,36 +130,44 @@ private fun Color.a(alpha: Float) = copy(alpha = (this.alpha * alpha).coerceIn(0
 
 private val SunWarm = Color(0xFFFFD58A)
 private val SunCore = Color(0xFFFFF6E0)
+private val SunCloud = CloudTone(Color(0xFFFFF6E6), Color(0xFFB7BFCC))
 
 private fun DrawScope.drawSunRays(t: Float, p: Float, env: Float) {
     val w = size.width
     val h = size.height
     val diag = sqrt(w * w + h * h)
-    val source = Offset(w * 0.9f, -h * 0.03f)
+    // Slnko mierne vychádza spoza horného okraja.
+    val rise = smoothstep(0f, 1f, p) * h * 0.02f
+    val source = Offset(w * 0.76f, h * 0.085f - rise)
 
-    // Teplý závoj z rohu.
+    // Teplé nebo zhora: modrá obloha prechádza do zlatého svetla okolo slnka.
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color(0xFF5E9BD6).a(0.42f * env),
+            0.45f to Color(0xFF9CC4E8).a(0.16f * env),
+            0.75f to Color.Transparent,
+        ),
+    )
     drawCircle(
         Brush.radialGradient(
-            0f to SunWarm.a(0.55f * env),
-            0.45f to SunWarm.a(0.18f * env),
+            0f to SunWarm.a(0.6f * env),
+            0.3f to SunWarm.a(0.22f * env),
             1f to Color.Transparent,
             center = source,
-            radius = diag * 0.75f,
+            radius = diag * 0.7f,
         ),
-        radius = diag * 0.75f,
+        radius = diag * 0.7f,
         center = source,
     )
 
-    // God rays – klinové lúče, ktoré sa pomaly otáčajú a pulzujú.
-    val rays = 11
-    val drift = p * 7f
+    // Mäkké lúče: málo, široké, s veľmi nízkou intenzitou a pomalým „dýchaním".
+    val rays = 7
     for (i in 0 until rays) {
-        val base = 112f + i * (62f / (rays - 1)) + (rnd(i, 1) - 0.5f) * 6f + drift
-        val half = 1.2f + rnd(i, 2) * 2.8f
-        val pulse = 0.55f + 0.45f * sin(t * (1.1f + rnd(i, 3)) + i * 1.7f)
-        val length = diag * (0.8f + rnd(i, 4) * 0.5f)
-        // Široký slabý lúč + užšie jadro → mäkké okraje bez rozostrenia (blur je drahý).
-        for ((spread, strength) in listOf(2.4f to 0.35f, 1f to 1f)) {
+        val base = 100f + i * (80f / (rays - 1)) + (rnd(i, 1) - 0.5f) * 8f + p * 5f
+        val half = 3f + rnd(i, 2) * 4f
+        val pulse = 0.5f + 0.5f * sin(t * (0.7f + rnd(i, 3) * 0.6f) + i * 1.7f)
+        val length = diag * (0.55f + rnd(i, 4) * 0.35f)
+        for ((spread, strength) in listOf(2.2f to 0.45f, 1f to 0.8f)) {
             val a1 = (base - half * spread) * PI.toFloat() / 180f
             val a2 = (base + half * spread) * PI.toFloat() / 180f
             val ray = Path().apply {
@@ -171,8 +179,8 @@ private fun DrawScope.drawSunRays(t: Float, p: Float, env: Float) {
             drawPath(
                 ray,
                 Brush.radialGradient(
-                    0f to SunCore.a(0.36f * strength * pulse * env),
-                    0.55f to SunWarm.a(0.12f * strength * pulse * env),
+                    0f to SunCore.a(0.2f * strength * pulse * env),
+                    0.35f to SunWarm.a(0.08f * strength * pulse * env),
                     1f to Color.Transparent,
                     center = source,
                     radius = length,
@@ -181,32 +189,63 @@ private fun DrawScope.drawSunRays(t: Float, p: Float, env: Float) {
         }
     }
 
-    // Prach vznášajúci sa vo svetle.
-    for (i in 0 until 36) {
-        val x = w * (0.25f + rnd(i, 5) * 0.75f) - t * w * 0.012f * (0.5f + rnd(i, 6))
-        val y = h * rnd(i, 7) * 0.7f + sin(t * 0.8f + i) * h * 0.01f
-        val r = (1.2f + rnd(i, 8) * 2.4f) * density
-        val glow = 0.25f + 0.75f * frac(rnd(i, 9) + t * 0.35f).let { 1f - abs(it * 2f - 1f) }
-        drawCircle(SunCore.a(0.5f * glow * env), r, Offset(x, y))
+    // Pár ľahkých oblakov, ktoré slnko presvetľuje zospodu do zlata.
+    for (j in 0 until 3) {
+        val x = w * (-0.1f + j * 0.48f) + t * w * (0.018f + j * 0.008f)
+        val y = h * (0.2f + j * 0.06f)
+        drawCloud(x, y, w * (0.42f + j * 0.08f), 140 + j, SunCloud, (0.55f - j * 0.1f) * env)
     }
 
-    // Lens flare na priamke zo zdroja cez stred displeja.
-    val axisEnd = Offset(w * 0.18f, h * 0.82f)
-    val flares = listOf(
-        Triple(0.22f, 0.05f, Color(0xFFFFE9B8)),
-        Triple(0.38f, 0.022f, Color(0xFF9FE3FF)),
-        Triple(0.52f, 0.075f, Color(0xFFB8A6FF)),
-        Triple(0.66f, 0.03f, Color(0xFFFFC98A)),
-        Triple(0.86f, 0.11f, Color(0xFF8AD8FF)),
+    // Slnečný kotúč s jemnou korónou.
+    val disc = w * 0.07f
+    drawCircle(
+        Brush.radialGradient(
+            0f to Color.White.a(0.9f * env),
+            0.35f to SunCore.a(0.55f * env),
+            1f to Color.Transparent,
+            center = source,
+            radius = disc * 4f,
+        ),
+        radius = disc * 4f,
+        center = source,
     )
-    val flareAlpha = env * (0.7f + 0.3f * sin(t * 1.3f))
-    for ((pos, radiusFactor, color) in flares) {
+    drawCircle(
+        Brush.radialGradient(
+            0f to Color.White.a(env),
+            0.8f to Color(0xFFFFFBEF).a(env),
+            1f to SunCore.a(0.6f * env),
+            center = source,
+            radius = disc,
+        ),
+        radius = disc,
+        center = source,
+    )
+
+    // Zlatý prach vo svetle – iba v kuželi pod slnkom.
+    for (i in 0 until 30) {
+        val ang = (105f + rnd(i, 5) * 70f) * PI.toFloat() / 180f
+        val dist = diag * (0.12f + rnd(i, 6) * 0.55f)
+        val x = source.x + cos(ang) * dist - t * w * 0.01f * rnd(i, 7)
+        val y = source.y + sin(ang) * dist + sin(t * 0.8f + i) * h * 0.008f
+        val r = (1f + rnd(i, 8) * 2f) * density
+        val glow = 0.2f + 0.8f * frac(rnd(i, 9) + t * 0.3f).let { 1f - abs(it * 2f - 1f) }
+        drawCircle(SunCore.a(0.45f * glow * env), r, Offset(x, y))
+    }
+
+    // Jemný lens flare smerom do stredu displeja.
+    val axisEnd = Offset(w * 0.25f, h * 0.7f)
+    val flareAlpha = env * (0.7f + 0.3f * sin(t * 1.1f))
+    for ((pos, radiusFactor, color) in listOf(
+        Triple(0.35f, 0.03f, Color(0xFFFFE9B8)),
+        Triple(0.6f, 0.06f, Color(0xFFB8D8FF)),
+        Triple(0.85f, 0.025f, Color(0xFFFFD0A0)),
+    )) {
         val c = Offset(source.x + (axisEnd.x - source.x) * pos, source.y + (axisEnd.y - source.y) * pos)
         val r = w * radiusFactor
         drawCircle(
             Brush.radialGradient(
-                0f to color.a(0.05f * flareAlpha),
-                0.8f to color.a(0.16f * flareAlpha),
+                0f to color.a(0.04f * flareAlpha),
+                0.8f to color.a(0.12f * flareAlpha),
                 1f to Color.Transparent,
                 center = c,
                 radius = r,
@@ -215,65 +254,102 @@ private fun DrawScope.drawSunRays(t: Float, p: Float, env: Float) {
             center = c,
         )
     }
-
-    // Jadro slnka a anamorfný pruh.
-    val coreR = w * 0.16f
-    drawCircle(
-        Brush.radialGradient(
-            0f to Color.White.a(0.95f * env),
-            0.25f to SunCore.a(0.7f * env),
-            1f to Color.Transparent,
-            center = source,
-            radius = coreR,
-        ),
-        radius = coreR,
-        center = source,
-    )
-    drawLine(
-        Brush.horizontalGradient(
-            0f to Color.Transparent,
-            0.5f to SunCore.a(0.55f * env),
-            1f to Color.Transparent,
-            startX = source.x - w * 0.6f,
-            endX = source.x + w * 0.6f,
-        ),
-        start = Offset(source.x - w * 0.6f, source.y + h * 0.035f),
-        end = Offset(source.x + w * 0.6f, source.y + h * 0.035f),
-        strokeWidth = 2.2f * density,
-    )
 }
 
 // ----------------------------------------------------------------------------------- mesiac
 
+private val MoonCloud = CloudTone(Color(0xFF7F93B8), Color(0xFF141C2C))
+
 private fun DrawScope.drawMoonlight(t: Float, env: Float) {
     val w = size.width
     val h = size.height
-    val source = Offset(w * 0.86f, h * 0.06f)
-    drawRect(Color(0xFF0A1830).a(0.28f * env))
+    val source = Offset(w * 0.74f, h * 0.12f)
+    val moonR = w * 0.075f
+
+    // Nočná obloha: tmavomodrá zhora, dole sa stratí.
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color(0xFF07122A).a(0.78f * env),
+            0.5f to Color(0xFF0E1C3A).a(0.4f * env),
+            0.85f to Color.Transparent,
+        ),
+    )
+
+    // Hviezdy (pod oblakmi) – jasnejšie majú krížik, ktorý trblieta.
+    for (i in 0 until 90) {
+        val x = w * rnd(i, 1)
+        val y = h * rnd(i, 2) * 0.6f
+        val twinkle = 0.3f + 0.7f * (0.5f + 0.5f * sin(t * (1.5f + rnd(i, 3) * 3f) + i))
+        val bright = rnd(i, 4)
+        val r = (0.5f + bright * 1.3f) * density
+        val c = Offset(x, y)
+        drawCircle(Color.White.a(0.9f * twinkle * env), r, c)
+        if (bright > 0.88f) {
+            val arm = r * 5f * twinkle
+            val col = Color(0xFFDDE7FF).a(0.5f * twinkle * env)
+            drawLine(col, Offset(x - arm, y), Offset(x + arm, y), strokeWidth = 0.8f * density)
+            drawLine(col, Offset(x, y - arm), Offset(x, y + arm), strokeWidth = 0.8f * density)
+        }
+    }
+
+    // Padajúca hviezda raz za animáciu.
+    val sp = smoothstep(1.1f, 1.9f, t)
+    if (sp > 0f && sp < 1f) {
+        val start = Offset(w * 0.15f, h * 0.06f)
+        val head = Offset(start.x + w * 0.45f * sp, start.y + h * 0.12f * sp)
+        val tail = Offset(head.x - w * 0.12f, head.y - h * 0.032f)
+        val fade = sin(sp * PI.toFloat())
+        drawLine(
+            Brush.linearGradient(listOf(Color.Transparent, Color.White.a(0.85f * fade * env)), tail, head),
+            tail, head, strokeWidth = 1.6f * density,
+        )
+    }
+
+    // Halo okolo mesiaca a mesačné svetlo.
     drawCircle(
         Brush.radialGradient(
-            0f to Color(0xFFDDE8FF).a(0.5f * env),
-            0.35f to Color(0xFF9DB7E8).a(0.16f * env),
+            0f to Color(0xFFDDE8FF).a(0.45f * env),
+            0.12f to Color(0xFFB9CBEF).a(0.22f * env),
+            0.4f to Color(0xFF7E98C8).a(0.08f * env),
             1f to Color.Transparent,
             center = source,
-            radius = w * 0.9f,
+            radius = w * 0.85f,
         ),
-        radius = w * 0.9f,
+        radius = w * 0.85f,
         center = source,
     )
-    drawCircle(Color(0xFFF4F7FF).a(0.9f * env), w * 0.055f, source)
-    // Tenké nočné oblaky, ktoré pomaly prechádzajú popred mesiac.
-    val night = CloudTone(Color(0xFF8FA0BE), Color(0xFF1A2438))
-    for (j in 0 until 3) {
-        val x = w * (0.2f + j * 0.35f) + t * w * 0.03f * (1 + j)
-        drawCloud(x, h * (0.12f + j * 0.07f), w * 0.5f, 90 + j, night, 0.35f * env)
+    // Mesiac s jemne tieňovaným povrchom (svetlo zľava hore, mory ako tmavšie škvrny).
+    drawCircle(
+        Brush.radialGradient(
+            0f to Color(0xFFFFFFFF).a(env),
+            0.7f to Color(0xFFE9EEF8).a(env),
+            1f to Color(0xFFC3CCDD).a(env),
+            center = Offset(source.x - moonR * 0.3f, source.y - moonR * 0.3f),
+            radius = moonR * 1.5f,
+        ),
+        radius = moonR,
+        center = source,
+    )
+    for ((dx, dy, rr) in listOf(Triple(-0.25f, -0.15f, 0.32f), Triple(0.3f, 0.1f, 0.24f), Triple(-0.05f, 0.4f, 0.2f), Triple(0.15f, -0.4f, 0.14f))) {
+        val c = Offset(source.x + dx * moonR, source.y + dy * moonR)
+        drawCircle(
+            Brush.radialGradient(
+                0f to Color(0xFF9AA6BE).a(0.45f * env),
+                1f to Color.Transparent,
+                center = c,
+                radius = rr * moonR,
+            ),
+            radius = rr * moonR,
+            center = c,
+        )
     }
-    for (i in 0 until 70) {
-        val x = w * rnd(i, 1)
-        val y = h * rnd(i, 2) * 0.62f
-        val twinkle = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * (2f + rnd(i, 3) * 4f) + i))
-        val r = (0.7f + rnd(i, 4) * 1.6f) * density
-        drawCircle(Color.White.a(0.85f * twinkle * env), r, Offset(x, y))
+
+    // Tenké oblaky prechádzajú popred mesiac; okraje blízko mesiaca žiaria.
+    for (j in 0 until 3) {
+        val x = w * (-0.05f + j * 0.42f) + t * w * (0.025f + j * 0.012f)
+        val y = h * (0.1f + j * 0.08f)
+        val near = 1f - (abs(x - source.x) / w).coerceIn(0f, 1f)
+        drawCloud(x, y, w * (0.45f + j * 0.06f), 90 + j, MoonCloud, (0.5f - j * 0.08f) * env, glow = near * 0.5f)
     }
 }
 
