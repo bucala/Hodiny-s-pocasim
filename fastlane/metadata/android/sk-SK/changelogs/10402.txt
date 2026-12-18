@@ -1,0 +1,2 @@
+• GIF už nehrá po každom odomknutí
+• Opravené „Aplikácia nereaguje“ počas GIF-u

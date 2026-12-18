@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.data.model.WeatherSnapshot
 import sk.bucala.flipweather.settings.WidgetSettings
@@ -221,8 +222,8 @@ object HomeWidgets {
             // Koniec tesne po poslednej snímke (rátané až po príprave); budík je iba poistka.
             funUntilMs = until()
             FunScheduler.scheduleEnd(context, funUntilMs)
-            // Volajúci (receiver s goAsync) počká, kým snímky dobehnú – inak by systém proces
-            // po skončení broadcastu mohol zmraziť uprostred animácie. Celé je to ~16 s (< 60 s).
+            // Snímky dobehnú tu; receiver broadcast drží najviac 8 s ([holdBriefly]), potom
+            // proces žije ďalej (zmrazenie nečinného procesu prichádza až s oneskorením).
             playLive(context, settings, bitmaps)
         } else {
             liveJob?.cancelAndJoin()
@@ -249,14 +250,38 @@ object HomeWidgets {
     /** Pre BroadcastReceiver (budíky [FunScheduler]). */
     fun funAsync(context: Context, pending: BroadcastReceiver.PendingResult, start: Boolean) {
         val appContext = context.applicationContext
+        holdBriefly(pending, scope.launch { playFun(appContext, start) })
+    }
+
+    /** Zmeškané prehranie (displej bol zhasnutý) → iba naplánovať ďalšie. */
+    fun funMissedAsync(context: Context, pending: BroadcastReceiver.PendingResult) {
+        val appContext = context.applicationContext
         scope.launch {
             try {
-                playFun(appContext, start)
+                val settings = (appContext as FlipWeatherApp).container.settingsStore.settings.first()
+                if (settings.funAnimation) FunScheduler.scheduleNext(appContext, settings.funIntervalMin)
             } finally {
                 pending.finish()
             }
         }
     }
+
+    /**
+     * Broadcast sa drží, kým [job] beží (proces sa medzitým nezmrazí), najviac však
+     * [MAX_HOLD_MS]. GIF trvá ~16 s – pri otvorenom okne aplikácie (napr. detail počasia) by
+     * dlhšie držaný broadcast systém ohlásil ako „aplikácia nereaguje" (limit 10 s).
+     */
+    private fun holdBriefly(pending: BroadcastReceiver.PendingResult, job: Job) {
+        scope.launch {
+            try {
+                withTimeoutOrNull(MAX_HOLD_MS) { job.join() }
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private const val MAX_HOLD_MS = 8_000L
 
     /** Tlačidlo „Prehrať teraz" v nastaveniach – aplikácia je v popredí. */
     fun playFunNow(context: Context) {
@@ -343,21 +368,18 @@ object HomeWidgets {
             pending.finish()
             return
         }
-        scope.launch {
-            try {
-                val app = appContext as FlipWeatherApp
-                val settings = app.container.settingsStore.settings.first()
-                when {
-                    !(settings.funAnimation && settings.funEasterEgg) ->
-                        FunDiagnostics.recordResult(appContext, FunDiagnostics.Result.DISABLED)
-                    FunFrames.count(appContext) == 0 ->
-                        FunDiagnostics.recordResult(appContext, FunDiagnostics.Result.NO_FRAMES)
-                    else -> playFun(appContext, start = true, force = true)
-                }
-            } finally {
-                pending.finish()
+        val job = scope.launch {
+            val app = appContext as FlipWeatherApp
+            val settings = app.container.settingsStore.settings.first()
+            when {
+                !(settings.funAnimation && settings.funEasterEgg) ->
+                    FunDiagnostics.recordResult(appContext, FunDiagnostics.Result.DISABLED)
+                FunFrames.count(appContext) == 0 ->
+                    FunDiagnostics.recordResult(appContext, FunDiagnostics.Result.NO_FRAMES)
+                else -> playFun(appContext, start = true, force = true)
             }
         }
+        holdBriefly(pending, job)
     }
 
     /**

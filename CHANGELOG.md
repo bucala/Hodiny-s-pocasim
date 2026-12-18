@@ -4,6 +4,15 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.4.2] – 2026-12-19
+
+### Opravené
+- **GIF po každom odomknutí:** budík hodinového prekvapenia systém pri zhasnutom displeji
+  odloží a doručí až po rozsvietení – zmeškané prehranie sa teraz vynechá a naplánuje sa ďalšie.
+- **„Aplikácia nereaguje":** pri prehrávaní GIF-u sa broadcast držal celých ~16 s; s otvoreným
+  oknom aplikácie (napr. detail počasia) to systém po 10 s ohlásil ako nereagovanie. Drží sa
+  najviac 8 s, snímky bežia ďalej.
+
 ## [1.4.1] – 2026-12-18
 
 ### Opravené
