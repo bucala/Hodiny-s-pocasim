@@ -25,7 +25,22 @@ object FunScheduler {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val offset = java.util.TimeZone.getDefault().getOffset(nowMs).toLong()
         val at = FunAnimation.nextSlot(nowMs, offset, intervalMin)
-        alarms.setWindow(AlarmManager.RTC, at, 60_000L, intent(context, ACTION_START, REQUEST_START))
+        val start = PendingIntent.getBroadcast(
+            context,
+            REQUEST_START,
+            Intent(context, ClockWeatherWidgetProvider::class.java).setAction(ACTION_START).putExtra(EXTRA_SLOT_MS, at),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        alarms.setWindow(AlarmManager.RTC, at, WINDOW_MS, start)
+    }
+
+    /**
+     * Budík RTC počas spánku čaká a systém ho doručí až po rozsvietení displeja – zmeškané
+     * prehranie by tak hralo pri (skoro) každom odomknutí. Také sa vynechá.
+     */
+    fun missed(intent: Intent, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val slot = intent.getLongExtra(EXTRA_SLOT_MS, 0L)
+        return slot > 0L && nowMs - slot > WINDOW_MS + MAX_LATE_MS
     }
 
     fun scheduleEnd(context: Context, atMs: Long) {
@@ -52,6 +67,10 @@ object FunScheduler {
         Intent(context, ClockWeatherWidgetProvider::class.java).setAction(action),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    private const val EXTRA_SLOT_MS = "slot_ms"
+    private const val WINDOW_MS = 60_000L
+    private const val MAX_LATE_MS = 60_000L
 
     private const val REQUEST_START = 8
     private const val REQUEST_END = 9

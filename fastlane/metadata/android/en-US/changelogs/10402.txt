@@ -1,0 +1,2 @@
+• GIF no longer plays after every unlock
+• Fixed "app not responding" during the GIF
