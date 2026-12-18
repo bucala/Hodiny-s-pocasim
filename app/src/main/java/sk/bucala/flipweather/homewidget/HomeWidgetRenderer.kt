@@ -155,7 +155,15 @@ internal object HomeWidgetRenderer {
     }
 
     /** Kam a v akej veľkosti posielať živé snímky GIF-u (jednoduchý dizajn), null = nedá sa. */
-    data class FunLivePlan(val layoutId: Int, val heightPx: Int, val size: SizeF)
+    data class FunLivePlan(
+        val layoutId: Int,
+        val heightPx: Int,
+        val size: SizeF,
+        val left: Int,
+        val top: Int,
+        val widthPx: Float,
+        val boxHeightPx: Float,
+    )
 
     fun funLivePlan(
         context: Context,
@@ -170,6 +178,35 @@ internal object HomeWidgetRenderer {
         val size = currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
         return renderContext(context, settings, snapshot, today, size, 0L, alt = alt).funLivePlan(size)
     }
+
+    /**
+     * Čiastočná aktualizácia, ktorá pripraví vrstvu živých snímok (miesto, rozmer, zatiaľ
+     * neviditeľná) – bez celého prekreslenia, takže launcher widget nevytvára nanovo a nebliká.
+     */
+    fun funLiveSetup(context: Context, plan: FunLivePlan): RemoteViews =
+        RemoteViews(context.packageName, plan.layoutId).apply {
+            val w = plan.widthPx.roundToInt().coerceAtLeast(1)
+            val h = plan.boxHeightPx.roundToInt().coerceAtLeast(1)
+            setViewPadding(R.id.fun_live_holder, plan.left, plan.top, 0, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setViewLayoutWidth(R.id.fun_live, w.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+                setViewLayoutHeight(R.id.fun_live, h.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+            }
+            setBoolean(R.id.fun_live, "setAdjustViewBounds", true)
+            setInt(R.id.fun_live, "setMinimumWidth", w)
+            setInt(R.id.fun_live, "setMinimumHeight", h)
+            setInt(R.id.fun_live, "setMaxWidth", w)
+            setInt(R.id.fun_live, "setMaxHeight", h)
+            setInt(R.id.fun_live, "setImageAlpha", 0)
+            setViewVisibility(R.id.fun_live_holder, View.VISIBLE)
+        }
+
+    /** Koniec živých snímok: vrstva preč (bez celého prekreslenia). */
+    fun funLiveHide(context: Context, plan: FunLivePlan): RemoteViews =
+        RemoteViews(context.packageName, plan.layoutId).apply {
+            setInt(R.id.fun_live, "setImageAlpha", 0)
+            setViewVisibility(R.id.fun_live_holder, View.GONE)
+        }
 
     /** Čiastočná aktualizácia s jednou snímkou GIF-u (bitmapa + priehľadnosť 0..255). */
     fun funLiveFrame(context: Context, plan: FunLivePlan, bitmap: android.graphics.Bitmap?, alpha: Int): RemoteViews =
@@ -394,6 +431,10 @@ internal object HomeWidgetRenderer {
                 // Jedna snímka na aktualizáciu – stačí rozumné rozlíšenie, ImageView ju roztiahne.
                 place.height.roundToInt().coerceIn(1, MAX_LIVE_FRAME_PX),
                 sizeDp,
+                place.left.roundToInt().coerceAtLeast(0),
+                place.top.roundToInt().coerceAtLeast(0),
+                place.width,
+                place.height,
             )
         }
 

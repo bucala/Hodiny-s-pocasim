@@ -14,9 +14,9 @@ import android.graphics.Bitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,6 +77,14 @@ object HomeWidgets {
 
     @Volatile
     private var liveJob: Job? = null
+
+    /** Živé snímky dobehli a vrstvu skryli samé (koncový budík potom nič neprekresľuje). */
+    @Volatile
+    private var liveCleanEnd = false
+
+    /** Niektorý widget (preklápacie karty) dostal GIF vo ViewFlipperi → na konci prekresliť. */
+    @Volatile
+    private var flipperFun = false
 
     private const val LAYOUT_PREFS = "widget_layout"
 
@@ -139,6 +147,7 @@ object HomeWidgets {
                     rememberAlt(context, id, alt)
                     val plan = if (live) HomeWidgetRenderer.funLivePlan(context, manager, id, settings, snapshot, today, alt) else null
                     if (plan != null) livePlans[id] = plan else livePlans.remove(id)
+                    if (funNow && !live) flipperFun = true
                     if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.SHOWN)
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
                 }.recoverCatching { error ->
@@ -162,32 +171,74 @@ object HomeWidgets {
     }
 
     /**
-     * Hodinové prekvapenie: [start] = prekreslí widgety so snímkami animácie (iba pri svietiacom
-     * displeji, ak nejde o [force] z aplikácie) a naplánuje koniec; inak widgety vráti do pokoja.
+     * Hodinové prekvapenie: [start] = spustí animáciu (iba pri svietiacom displeji, ak nejde o
+     * [force] z aplikácie) a naplánuje poistný koniec; inak widgety vráti do pokoja.
+     *
+     * Jednoduchý dizajn: vrstva sa pripraví čiastočnou aktualizáciou a snímky posiela aplikácia
+     * (žiadne celé prekreslenie → launcher widget nevytvára nanovo a na začiatku nepreblikne).
+     * Preklápacie karty (RemoteViews pre viac veľkostí) dostanú snímky vo ViewFlipperi.
      */
     suspend fun playFun(context: Context, start: Boolean, force: Boolean = false) {
         val app = context.applicationContext as FlipWeatherApp
         val settings = app.container.settingsStore.settings.first()
         if (start && settings.funAnimation && (force || FunScheduler.screenOn(context)) && FunFrames.count(context) > 0) {
-            val now = System.currentTimeMillis()
-            // Koniec tesne po poslednej snímke; prázdny chvost pokryje prípadné meškanie budíka.
-            funUntilMs = now + FunAnimation.durationMs(
+            liveJob?.cancelAndJoin()
+            liveCleanEnd = false
+            val ids = widgetIds(context)
+            if (ids.isEmpty()) return
+            val byId = settingsById(context, ids)
+            val snapshot = app.container.repository.snapshot.first()
+            val manager = AppWidgetManager.getInstance(context)
+            val today = LocalDate.now(ZoneId.systemDefault())
+            val prepared = HashMap<Int, HomeWidgetRenderer.FunLivePlan>()
+            val full = ArrayList<Int>()
+            val bitmaps = HashMap<Int, List<Bitmap>>()
+            withContext(Dispatchers.Default) {
+                for (id in ids) {
+                    val own = byId.getValue(id)
+                    val alt = lastAlt(context, id)
+                    val plan = if (own.style == WidgetStyle.SIMPLE && alt != null) {
+                        runCatching { HomeWidgetRenderer.funLivePlan(context, manager, id, own, snapshot, today, alt) }.getOrNull()
+                    } else null
+                    if (plan != null && plan.size == renderedSizes[id]) prepared[id] = plan else full += id
+                }
+                // Snímky dekódovať vopred – inak prvé sekundy animácie trhane preskakovali.
+                for (plan in prepared.values) bitmaps.getOrPut(plan.heightPx) { FunFrames.load(context, plan.heightPx) }
+            }
+            // Koniec tesne po poslednej snímke (rátané až po príprave); budík je iba poistka.
+            funUntilMs = System.currentTimeMillis() + FunAnimation.durationMs(
                 FunFrames.count(context),
                 FunFrames.frameMs(context),
                 (settings.funFadeS * 1000).toInt(),
                 settings.funCycles,
             ) + FUN_END_MARGIN_MS
-            liveJob?.cancel()
-            updateAll(context)
+            if (full.isNotEmpty()) update(context, full.toIntArray())
+            withContext(Dispatchers.Default) {
+                for ((id, plan) in prepared) {
+                    runCatching { manager.partiallyUpdateAppWidget(id, HomeWidgetRenderer.funLiveSetup(context, plan)) }
+                        .onSuccess {
+                            livePlans[id] = plan
+                            FunDiagnostics.recordResult(context, FunDiagnostics.Result.SHOWN)
+                        }
+                        .onFailure { Log.w(TAG, "Vrstvu GIF-u pre widget $id sa nepodarilo pripraviť", it) }
+                }
+            }
             FunScheduler.scheduleEnd(context, funUntilMs)
             // Volajúci (receiver s goAsync) počká, kým snímky dobehnú – inak by systém proces
             // po skončení broadcastu mohol zmraziť uprostred animácie. Celé je to ~16 s (< 60 s).
-            playLive(context, settings, funUntilMs)
+            playLive(context, settings, bitmaps)
         } else {
-            liveJob?.cancel()
+            liveJob?.cancelAndJoin()
             val wasPlaying = funUntilMs != 0L || !start
+            // Živé snímky sa skončili samé a vrstvu skryli → netreba celé prekreslenie (bliklo by).
+            val clean = liveCleanEnd && !flipperFun
             funUntilMs = 0L
-            if (wasPlaying) updateAll(context) else if (settings.funAnimation) FunScheduler.scheduleNext(context, settings.funIntervalMin)
+            flipperFun = false
+            liveCleanEnd = false
+            when {
+                wasPlaying && !clean -> updateAll(context)
+                settings.funAnimation -> FunScheduler.scheduleNext(context, settings.funIntervalMin)
+            }
         }
     }
 
@@ -209,17 +260,17 @@ object HomeWidgets {
         scope.launch { playFun(appContext, start = true, force = true) }
     }
 
-    private const val FUN_END_MARGIN_MS = 400L
+    private const val FUN_END_MARGIN_MS = 1_500L
 
     /** Pošle snímky GIF-u do widgetov z [livePlans] v rytme `fun_frame_ms` a počká na koniec. */
-    private suspend fun playLive(context: Context, settings: WidgetSettings, untilMs: Long) {
+    private suspend fun playLive(context: Context, settings: WidgetSettings, bitmaps: HashMap<Int, List<Bitmap>>) {
         if (livePlans.isEmpty()) return
-        val job = scope.launch { pushFunFrames(context, settings, untilMs) }
+        val job = scope.launch { pushFunFrames(context, settings, bitmaps) }
         liveJob = job
         job.join()
     }
 
-    private suspend fun pushFunFrames(context: Context, settings: WidgetSettings, untilMs: Long) {
+    private suspend fun pushFunFrames(context: Context, settings: WidgetSettings, bitmaps: HashMap<Int, List<Bitmap>>) {
         val manager = AppWidgetManager.getInstance(context)
         val stepMs = FunFrames.frameMs(context).coerceAtLeast(MIN_LIVE_STEP_MS).toLong()
         val steps = FunAnimation.steps(
@@ -228,19 +279,24 @@ object HomeWidgets {
             (settings.funFadeS * 1000).toInt(),
             settings.funCycles,
         )
-        val bitmaps = HashMap<Int, List<Bitmap>>()
         fun frames(height: Int) = bitmaps.getOrPut(height) { FunFrames.load(context, height) }
         val start = SystemClock.elapsedRealtime()
         var last = -1
         var pushed = 0
+        var finished = false
         try {
-            while (scope.isActive) {
+            while (true) {
                 val elapsed = SystemClock.elapsedRealtime() - start
                 // Pri meškaní sa snímky preskočia – animácia drží tempo, nespomalí sa.
                 val index = (elapsed / stepMs).toInt()
-                if (index >= steps.size || System.currentTimeMillis() > untilMs || livePlans.isEmpty()) break
+                if (index >= steps.size) {
+                    finished = true
+                    break
+                }
+                if (livePlans.isEmpty()) break
                 if (index != last) {
                     last = index
+                    // Pri zhasnutom displeji netreba posielať ďalej – zvyšok vrstvu iba skryje.
                     if (index % SCREEN_CHECK_STEPS == 0 && !FunScheduler.screenOn(context)) break
                     val step = steps[index]
                     for ((id, plan) in livePlans) {
@@ -253,10 +309,12 @@ object HomeWidgets {
                 delay((stepMs - (SystemClock.elapsedRealtime() - start) % stepMs).coerceAtLeast(1))
             }
         } finally {
-            // Skryť poslednú snímku hneď; plné prekreslenie na konci (budík) vrstvu odstráni.
+            // Posledná snímka už je takmer priehľadná (miznutie); vrstvu hneď skryť bez prekreslenia.
             for ((id, plan) in livePlans) {
-                runCatching { manager.partiallyUpdateAppWidget(id, HomeWidgetRenderer.funLiveFrame(context, plan, null, 0)) }
+                runCatching { manager.partiallyUpdateAppWidget(id, HomeWidgetRenderer.funLiveHide(context, plan)) }
             }
+            livePlans.clear()
+            liveCleanEnd = finished || !FunScheduler.screenOn(context)
             FunDiagnostics.recordLiveFrames(context, pushed)
         }
     }

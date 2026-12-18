@@ -57,7 +57,7 @@ private const val STILL_FRAME_TIME = 0.35f
 object HomeAnimation {
     /** Dĺžka slučky – frekvencie v [drawWeather] sa na ňu zaokrúhlia, takže je bez švu. */
     const val LOOP_S = 6f
-    const val FRAMES = 18
+    const val FRAMES = 36
 
     /** Menej snímok už nevyzerá ako pohyb – vtedy radšej statická ikona. */
     const val MIN_FRAMES = 8
@@ -77,7 +77,7 @@ object HomeAnimation {
         return if (fit < MIN_FRAMES) 0 else minOf(FRAMES, fit)
     }
 
-    /** Strop rozmeru jednej snímky (launcher ju zväčší). 18 snímok ≈ 1,2 MB. */
+    /** Strop rozmeru jednej snímky (launcher ju zväčší). 36 snímok ≈ 2,4 MB. */
     const val MAX_FRAME_PX = 128
 
     /** Interval blikania dvojbodky v hodinách. */

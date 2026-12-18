@@ -4,6 +4,15 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.3.2] – 2026-12-18
+
+### Opravené
+- **Začiatok GIF-u na ploche:** vrstva sa pripraví čiastočnou aktualizáciou (widget sa nevytvára
+  nanovo) a snímky sa dekódujú vopred. Prvé sekundy už nepreblikávajú ani netrhajú.
+- **Koniec GIF-u:** animácia sa vždy dohrá vrátane miznutia a vrstva sa hneď skryje. Už nezostane
+  stáť na jednej snímke, kým ju po pár sekundách neodstráni koncové prekreslenie.
+- **Animovaná ikona počasia:** 36 snímok namiesto 18 (6 za sekundu), pohyb je plynulejší, bez skokov.
+
 ## [1.3.1] – 2026-12-18
 
 ### Opravené
