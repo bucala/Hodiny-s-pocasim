@@ -69,7 +69,7 @@ enum class OverlayScene {
 object UnlockOverlayTiming {
     /** Celková dĺžka animácie v sekundách (špecifikácia: 2.5–4 s). */
     const val DURATION_S = 3.4f
-    const val FADE_IN_S = 0.35f
+    const val FADE_IN_S = 0.6f
     const val FADE_OUT_S = 0.9f
 
     /** Po prvom ťuknutí (napr. na ikonu aplikácie) animácia plynulo zmizne za tento čas. */
@@ -103,8 +103,8 @@ fun DrawScope.drawUnlockOverlay(
     when (scene) {
         OverlayScene.SUN -> drawSunRays(t, p, env)
         OverlayScene.MOON -> drawMoonlight(t, env)
-        OverlayScene.CLOUDS -> drawPartingVeil(t, duration, env, dense = false)
-        OverlayScene.FOG -> drawPartingVeil(t, duration, env, dense = true)
+        OverlayScene.CLOUDS -> drawCloudScene(t, duration, env)
+        OverlayScene.FOG -> drawFogScene(t, env)
         OverlayScene.DRIZZLE -> drawRainScene(t, env, intensity = 0.45f, storm = false)
         OverlayScene.RAIN -> drawRainScene(t, env, intensity = 1f, storm = false)
         OverlayScene.STORM -> drawRainScene(t, env, intensity = 1.6f, storm = true)
@@ -262,6 +262,12 @@ private fun DrawScope.drawMoonlight(t: Float, env: Float) {
         center = source,
     )
     drawCircle(Color(0xFFF4F7FF).a(0.9f * env), w * 0.055f, source)
+    // Tenké nočné oblaky, ktoré pomaly prechádzajú popred mesiac.
+    val night = CloudTone(Color(0xFF8FA0BE), Color(0xFF1A2438))
+    for (j in 0 until 3) {
+        val x = w * (0.2f + j * 0.35f) + t * w * 0.03f * (1 + j)
+        drawCloud(x, h * (0.12f + j * 0.07f), w * 0.5f, 90 + j, night, 0.35f * env)
+    }
     for (i in 0 until 70) {
         val x = w * rnd(i, 1)
         val y = h * rnd(i, 2) * 0.62f
@@ -273,42 +279,196 @@ private fun DrawScope.drawMoonlight(t: Float, env: Float) {
 
 // ---------------------------------------------------------------------- oblaky / hmla
 
-private fun DrawScope.drawPartingVeil(t: Float, duration: Float, env: Float, dense: Boolean) {
+/** Farby oblaku: osvetlený vrch, tieň spodku. */
+private class CloudTone(val lit: Color, val shade: Color)
+
+private val DayCloud = CloudTone(Color(0xFFFBFCFE), Color(0xFF8E9DB2))
+private val RainCloud = CloudTone(Color(0xFFB9C3D0), Color(0xFF3E4A5C))
+private val StormCloud = CloudTone(Color(0xFF8B96A8), Color(0xFF1E2532))
+
+/**
+ * Objemný oblak z mäkkých „chumáčov" pozdĺž kupoly: najprv tiene (posunuté nadol), potom
+ * osvetlené telá so svetlom zhora – spodok ostane tmavší, vrch žiari. Bez rozostrenia
+ * (blur je drahý), mäkkosť dávajú radiálne prechody.
+ */
+private fun DrawScope.drawCloud(
+    cx: Float,
+    cy: Float,
+    width: Float,
+    seed: Int,
+    tone: CloudTone,
+    alpha: Float,
+    glow: Float = 0f,
+) {
+    if (alpha <= 0.003f) return
+    val n = 9
+    val lit = if (glow > 0f) lerpColor(tone.lit, Color(0xFFE3EBFF), glow) else tone.lit
+    // Plochý tmavší spodok, na ktorom chumáče „sedia".
+    val base = Offset(cx, cy + width * 0.05f)
+    withTransform({ scale(1f, 0.32f, pivot = base) }) {
+        drawCircle(
+            Brush.radialGradient(
+                0f to tone.shade.a(0.6f * alpha),
+                0.7f to tone.shade.a(0.3f * alpha),
+                1f to Color.Transparent,
+                center = base,
+                radius = width * 0.5f,
+            ),
+            radius = width * 0.5f,
+            center = base,
+        )
+    }
+    for (pass in 0..1) {
+        for (i in 0 until n) {
+            val u = i / (n - 1f) - 0.5f
+            val dome = 1f - (u * 2f) * (u * 2f)
+            val r = width * (0.15f + 0.17f * dome) * (0.85f + 0.3f * rnd(seed * 13 + i, 31))
+            val x = cx + u * width * 0.74f + (rnd(seed * 13 + i, 32) - 0.5f) * width * 0.05f
+            val y = cy - r * 0.6f * dome + (rnd(seed * 13 + i, 33) - 0.5f) * r * 0.25f
+            if (pass == 0) {
+                val c = Offset(x, y + r * 0.32f)
+                drawCircle(
+                    Brush.radialGradient(
+                        0f to tone.shade.a(0.75f * alpha),
+                        0.6f to tone.shade.a(0.42f * alpha),
+                        1f to Color.Transparent,
+                        center = c,
+                        radius = r * 1.05f,
+                    ),
+                    radius = r * 1.05f,
+                    center = c,
+                )
+            } else {
+                val c = Offset(x - r * 0.12f, y - r * 0.18f)
+                drawCircle(
+                    Brush.radialGradient(
+                        0f to lit.a(0.96f * alpha),
+                        0.45f to lit.a(0.78f * alpha),
+                        0.78f to lit.a(0.22f * alpha),
+                        1f to Color.Transparent,
+                        center = c,
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = c,
+                )
+            }
+        }
+    }
+}
+
+private fun lerpColor(a: Color, b: Color, f: Float): Color {
+    val k = f.coerceIn(0f, 1f)
+    return Color(
+        a.red + (b.red - a.red) * k,
+        a.green + (b.green - a.green) * k,
+        a.blue + (b.blue - a.blue) * k,
+        a.alpha + (b.alpha - a.alpha) * k,
+    )
+}
+
+/**
+ * Pás oblakov v troch hĺbkach (vzdialené menšie a pomalšie). [part] 0→1 rozostúpi blízke
+ * oblaky do strán; [glow] rozžiari oblaky zvnútra (blesk).
+ */
+private fun DrawScope.drawCloudDeck(
+    t: Float,
+    env: Float,
+    tone: CloudTone,
+    topY: Float,
+    bottomY: Float,
+    part: Float = 0f,
+    density: Float = 1f,
+    glow: Float = 0f,
+) {
+    val w = size.width
+    val layers = listOf(
+        Triple(0.55f, 0.010f, 0.55f), // ďaleko: veľkosť, rýchlosť, krytie
+        Triple(0.8f, 0.022f, 0.78f),
+        Triple(1.15f, 0.04f, 0.95f),
+    )
+    for ((layer, spec) in layers.withIndex()) {
+        val (scale, speed, opacity) = spec
+        val count = ((3 + layer) * density).toInt().coerceAtLeast(2)
+        for (j in 0 until count) {
+            val seed = layer * 40 + j
+            val width = w * 0.55f * scale * (0.8f + 0.4f * rnd(seed, 41))
+            val baseX = w * ((j + rnd(seed, 42) * 0.6f) / count) * 1.3f - w * 0.15f
+            val drift = t * w * speed * (if (rnd(seed, 43) > 0.5f) 1f else -1f)
+            val side = if (baseX < w / 2f) -1f else 1f
+            val push = part * w * 0.7f * (0.4f + layer * 0.3f)
+            val x = baseX + drift + side * push
+            val y = topY + (bottomY - topY) * (layer / 2.6f + rnd(seed, 44) * 0.25f)
+            drawCloud(x, y, width, seed, tone, opacity * env * (1f - part * 0.5f), glow)
+        }
+    }
+}
+
+/** Oblačno: jemne zafarbená obloha hore a objemné oblaky, ktoré sa pomaly rozostúpia. */
+private fun DrawScope.drawCloudScene(t: Float, duration: Float, env: Float) {
+    val h = size.height
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color(0xFF4F6A8C).a(0.5f * env),
+            0.45f to Color(0xFF7D93AE).a(0.18f * env),
+            0.7f to Color.Transparent,
+        ),
+    )
+    val part = smoothstep(duration * 0.45f, duration, t)
+    drawCloudDeck(t, env, DayCloud, topY = h * 0.08f, bottomY = h * 0.5f, part = part)
+}
+
+/** Hmla: pomaly sa posúvajúce pásy pri zemi a zarosené okraje skla (nie biely záves). */
+private fun DrawScope.drawFogScene(t: Float, env: Float) {
     val w = size.width
     val h = size.height
-    val tone = if (dense) Color(0xFFDCE1E7) else Color(0xFFF2F4F7)
-    // 0 → 1: oblaky sa rozostupujú od ~0.3 s až do konca animácie.
-    val part = smoothstep(0.25f, duration - 0.35f, t)
-    val ease = part * part * (3f - 2f * part)
-
-    // Celoplošný závoj, ktorý rednúce oblaky odhaľujú.
-    drawRect(tone.a((if (dense) 0.5f else 0.32f) * (1f - ease) * env))
-
-    val blobs = if (dense) 22 else 16
-    for (i in 0 until blobs) {
-        val x0 = w * (rnd(i, 1) * 1.2f - 0.1f)
-        val y0 = h * (rnd(i, 2) * 1.1f - 0.05f)
-        val r = w * (0.32f + rnd(i, 3) * 0.38f)
-        // Ľavé oblaky odchádzajú doľava, pravé doprava; vzdialenejšie od stredu rýchlejšie.
-        val side = if (x0 < w / 2f) -1f else 1f
-        val push = (0.55f + abs(x0 - w / 2f) / w) * w * 0.9f
-        val drift = sin(t * 0.6f + i) * w * 0.015f
-        val x = x0 + side * push * ease + drift
-        val y = y0 - ease * h * 0.04f * rnd(i, 4)
-        val alpha = (if (dense) 0.62f else 0.5f) * (1f - ease * 0.65f) * env
-        withTransform({ scale(1.6f, 1f, pivot = Offset(x, y)) }) {
-            drawCircle(
-                Brush.radialGradient(
-                    0f to tone.a(alpha),
-                    0.55f to tone.a(alpha * 0.55f),
-                    1f to Color.Transparent,
-                    center = Offset(x, y),
+    val mist = Color(0xFFC9D2DC)
+    // Zarosené okraje skla.
+    drawRect(
+        Brush.radialGradient(
+            0f to Color.Transparent,
+            0.6f to Color.Transparent,
+            1f to mist.a(0.38f * env),
+            center = Offset(w / 2f, h / 2f),
+            radius = maxOf(w, h) * 0.75f,
+        ),
+    )
+    // Pásy hmly: pretiahnuté mäkké elipsy v niekoľkých výškach, každá vrstva iným tempom.
+    for (band in 0 until 6) {
+        val y = h * (0.34f + band * 0.11f)
+        val speed = w * (0.025f + 0.02f * band) * (if (band % 2 == 0) 1f else -1f)
+        val bandAlpha = (0.22f + band * 0.04f) * env
+        for (k in 0 until 5) {
+            val seed = band * 10 + k
+            val r = w * (0.28f + rnd(seed, 51) * 0.2f)
+            val span = w * 1.6f
+            val x = ((w * rnd(seed, 52) * 1.6f + speed * t) % span + span) % span - w * 0.3f
+            val c = Offset(x, y + (rnd(seed, 53) - 0.5f) * h * 0.04f)
+            withTransform({ scale(2.6f, 0.55f, pivot = c) }) {
+                drawCircle(
+                    Brush.radialGradient(
+                        0f to mist.a(bandAlpha),
+                        0.6f to mist.a(bandAlpha * 0.5f),
+                        1f to Color.Transparent,
+                        center = c,
+                        radius = r,
+                    ),
                     radius = r,
-                ),
-                radius = r,
-                center = Offset(x, y),
-            )
+                    center = c,
+                )
+            }
         }
+    }
+    // Drobné kvapôčky rosy na skle.
+    for (i in 0 until 60) {
+        val appear = rnd(i, 54) * 1.4f
+        val grow = smoothstep(appear, appear + 0.5f, t)
+        if (grow <= 0f) continue
+        val x = w * rnd(i, 55)
+        val y = h * rnd(i, 56)
+        val r = (1.2f + rnd(i, 57) * 2.2f) * density * grow
+        drawCircle(Color.White.a(0.35f * env), r, Offset(x, y))
+        drawCircle(Color.White.a(0.7f * env), r * 0.35f, Offset(x - r * 0.3f, y - r * 0.3f))
     }
 }
 
@@ -326,6 +486,17 @@ private fun DrawScope.drawRainScene(t: Float, env: Float, intensity: Float, stor
         Brush.verticalGradient(
             listOf(Color(0xFF0B1220).a(dim * 1.25f * env), Color(0xFF0B1220).a(dim * 0.7f * env)),
         ),
+    )
+    // Strop z dažďových oblakov; pri búrke ich blesk rozžiari zvnútra.
+    val glow = if (storm) lightningFlash(t) else 0f
+    drawCloudDeck(
+        t,
+        env * if (storm) 0.95f else 0.8f,
+        if (storm) StormCloud else RainCloud,
+        topY = -h * 0.06f,
+        bottomY = h * 0.22f,
+        density = if (storm) 1.3f else 1f,
+        glow = glow,
     )
 
     // Padajúce dažďové pruhy.
@@ -345,6 +516,16 @@ private fun DrawScope.drawRainScene(t: Float, env: Float, intensity: Float, stor
             strokeWidth = (0.8f + depth * 1.4f) * density,
             cap = StrokeCap.Round,
         )
+    }
+
+    // Drobné korálky vody na skle – pribúdajú, kým dážď trvá.
+    val beads = (if (storm) 110 else 90 * intensity.coerceAtMost(1f)).toInt()
+    for (i in 0 until beads) {
+        val appear = rnd(i, 61) * 2.2f
+        val grow = smoothstep(appear, appear + 0.15f, t)
+        if (grow <= 0f) continue
+        val r = (1.6f + rnd(i, 62) * 3.4f) * density * grow
+        drawGlassDrop(Offset(w * rnd(i, 63), h * rnd(i, 64)), r, stretch = 1f, env = env * 0.85f)
     }
 
     // Kvapky na skle displeja (refrakcia: tmavý okraj, svetlá kaustika dole, odlesk hore).
@@ -414,6 +595,12 @@ private fun DrawScope.drawGlassDrop(c: Offset, r: Float, stretch: Float, env: Fl
     }
 }
 
+/** Sila záblesku v čase [t] (0–1), rovnaká ako v [drawLightning]. */
+private fun lightningFlash(t: Float): Float = Strikes.maxOf { start ->
+    val dt = t - start
+    if (dt < 0f || dt > 0.7f) 0f else (exp(-dt * 9f) + 0.6f * exp(-abs(dt - 0.11f) * 26f)).coerceIn(0f, 1f)
+}
+
 /** Dva záblesky (každý s dvojitým „stroboskopom") v pevných časoch. */
 private val Strikes = listOf(0.55f, 1.75f)
 
@@ -426,11 +613,11 @@ private fun DrawScope.drawLightning(t: Float, env: Float) {
         val flash = exp(-dt * 9f) + 0.6f * exp(-abs(dt - 0.11f) * 26f)
         val f = (flash * env).coerceIn(0f, 1f)
 
-        // Zosvetlenie celej scény.
-        drawRect(Color(0xFFE8EEFF).a(0.38f * f))
+        // Jemné zosvetlenie scény (hlavné svetlo nesú rozžiarené oblaky, nie biely záblesk).
+        drawRect(Color(0xFFE8EEFF).a(0.12f * f))
         // Osvetlenie okrajov obrazovky.
         val edge = w * 0.22f
-        val glow = Color(0xFFCAD8FF).a(0.6f * f)
+        val glow = Color(0xFFCAD8FF).a(0.3f * f)
         drawRect(Brush.horizontalGradient(listOf(glow, Color.Transparent), startX = 0f, endX = edge))
         drawRect(Brush.horizontalGradient(listOf(Color.Transparent, glow), startX = w - edge, endX = w))
         drawRect(Brush.verticalGradient(listOf(glow, Color.Transparent), startY = 0f, endY = edge * 1.2f))
@@ -478,7 +665,13 @@ private fun DrawScope.drawBolt(seed: Int, w: Float, h: Float, f: Float) {
 private fun DrawScope.drawSnowScene(t: Float, env: Float) {
     val w = size.width
     val h = size.height
-    drawRect(Color(0xFFDDE8FF).a(0.08f * env))
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color(0xFF6F86A6).a(0.4f * env),
+            0.5f to Color(0xFFB9C8DC).a(0.12f * env),
+            1f to Color(0xFFDDE8FF).a(0.08f * env),
+        ),
+    )
     val wind = w * 0.05f
     // Tri hĺbky: ďaleko (malé, pomalé), stred, popredie (veľké rozostrené bokeh vločky).
     drawFlakeLayer(t, env, count = 90, seed = 0, minR = 1.4f, maxR = 2.8f, speed = 0.12f, wind = wind * 0.5f, alpha = 0.7f, bokeh = false)
@@ -521,6 +714,16 @@ private fun DrawScope.drawFlakeLayer(
                 radius = r,
                 center = c,
             )
+        } else if (r > 4f * density) {
+            // Bližšie vločky ako šesťramenné kryštáliky, ktoré sa pomaly otáčajú.
+            val spin = t * (0.6f + rnd(i, 6)) + i
+            for (arm in 0 until 3) {
+                val ang = spin + arm * (PI.toFloat() / 3f)
+                val dx = cos(ang) * r
+                val dy = sin(ang) * r
+                drawLine(Color.White.a(alpha * env), c - Offset(dx, dy), c + Offset(dx, dy), strokeWidth = r * 0.16f, cap = StrokeCap.Round)
+            }
+            drawCircle(Color.White.a(alpha * env), r * 0.22f, c)
         } else {
             drawCircle(
                 Brush.radialGradient(

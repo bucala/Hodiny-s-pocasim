@@ -37,10 +37,6 @@ class WeatherViewModel(
     private val settingsStore: WidgetSettingsStore,
 ) : ViewModel() {
 
-    /** Upravovaný widget (null = spoločné nastavenia všetkých widgetov). */
-    private val _editTarget = MutableStateFlow<Int?>(null)
-    val editTarget: StateFlow<Int?> = _editTarget.asStateFlow()
-
     /** Widgety na ploche (obnovuje sa pri návrate do aplikácie). */
     private val _placedWidgets = MutableStateFlow<List<Int>>(emptyList())
     val placedWidgets: StateFlow<List<Int>> = _placedWidgets.asStateFlow()
@@ -49,29 +45,28 @@ class WeatherViewModel(
     val ownWidgets: StateFlow<Set<Int>> =
         settingsStore.perWidget.map { it.keys }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    /**
+     * Upravovaný widget sa vyberá sám: jediný widget na ploche s vlastným vzhľadom (ten, ktorý
+     * používaš), inak spoločné nastavenia všetkých widgetov. Vlastný vzhľad ďalších widgetov
+     * sa mení cez ich konfiguráciu na ploche (dlhé podržanie → Upraviť).
+     */
+    val editTarget: StateFlow<Int?> =
+        combine(_placedWidgets, settingsStore.perWidget) { placed, own -> placed.singleOrNull()?.takeIf { it in own } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** Nastavenia upravovaného widgetu: spoločné, alebo s jeho vlastným vzhľadom. */
     val widgetSettings: StateFlow<WidgetSettings> =
-        combine(settingsStore.settings, settingsStore.perWidget, _editTarget) { global, own, target ->
+        combine(settingsStore.settings, settingsStore.perWidget, editTarget) { global, own, target ->
             target?.let { own[it] }?.let(global::withAppearanceOf) ?: global
         }.stateIn(viewModelScope, SharingStarted.Eagerly, WidgetSettings())
 
     fun updateWidgetSettings(transform: (WidgetSettings) -> WidgetSettings) {
-        val target = _editTarget.value
+        val target = editTarget.value
         viewModelScope.launch { settingsStore.update(target, transform) }
     }
 
     fun setPlacedWidgets(ids: List<Int>) {
         _placedWidgets.value = ids
-        if (_editTarget.value != null && _editTarget.value !in ids) _editTarget.value = null
-    }
-
-    fun editWidget(id: Int?) {
-        _editTarget.value = id
-    }
-
-    /** Widget sa vráti k spoločnému vzhľadu. */
-    fun resetWidget(id: Int) {
-        viewModelScope.launch { settingsStore.clearWidget(id) }
     }
 
     /** Záloha nastavení (JSON) pre súbor. */

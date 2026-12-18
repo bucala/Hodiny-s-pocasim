@@ -102,31 +102,22 @@ import java.time.LocalTime
 fun SettingsScreen(viewModel: WeatherViewModel) {
     val settings by viewModel.widgetSettings.collectAsStateWithLifecycle()
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
-    var liveData by rememberSaveable { mutableStateOf(true) }
-    var sampleCondition by rememberSaveable { mutableStateOf(WeatherCondition.RAIN) }
-    var secondsDemo by rememberSaveable { mutableStateOf(false) }
     val update = viewModel::updateWidgetSettings
 
-    val now by rememberTicker()
-    val sample = SampleWeather.bratislava(sampleCondition)
-    val weather = if (liveData) snapshot ?: sample else sample
-    val font = rememberClockFont(settings.clockFont, settings.customFontPath)
+    // Náhľad ukazuje skutočné počasie (keď prší, prší); vzorka iba kým nie sú žiadne dáta.
+    val weather = snapshot ?: SampleWeather.bratislava(WeatherCondition.CLOUDY)
 
-    LocationPermissionEffect(enabled = liveData, onResult = { viewModel.refresh(force = true) })
-    LifecycleResumeEffect(liveData) {
-        if (liveData) viewModel.refresh()
+    LocationPermissionEffect(enabled = true, onResult = { viewModel.refresh(force = true) })
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
         onPauseOrDispose { }
     }
 
     val context = LocalContext.current
-    val placed by viewModel.placedWidgets.collectAsStateWithLifecycle()
-    val own by viewModel.ownWidgets.collectAsStateWithLifecycle()
-    val target by viewModel.editTarget.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.setPlacedWidgets(HomeWidgets.widgetIds(context).toList())
         onPauseOrDispose { }
     }
-    var realPreview by rememberSaveable { mutableStateOf(true) }
 
     var previewScene by remember { mutableStateOf<OverlayScene?>(null) }
     var funPreview by remember { mutableStateOf<FunPreviewRequest?>(null) }
@@ -148,21 +139,8 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                 ) {
                     val cell = previewCellDp(settings.layout, tablet)
                     WidgetPreview(cell) {
-                        if (realPreview && funPreview == null) {
-                            RealWidgetPreview(settings, weather, cell.width, cell.height)
-                        } else WeatherClockWidget(
-                            settings = WidgetColors.resolve(context, settings),
-                            clockFont = font.family,
-                            clockFontWeight = font.weight,
-                            digitHeightEm = font.digitHeightEm,
-                            time = now,
-                            date = LocalDate.now(),
-                            weather = weather,
-                            tablet = tablet,
-                            secondsDemo = secondsDemo,
-                            canCrop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        // Vždy skutočný widget (rovnaké RemoteViews ako na ploche, s animáciami).
+                        RealWidgetPreview(settings, weather, cell.width, cell.height)
                         FunPreviewOverlay(
                             settings = settings,
                             request = funPreview,
@@ -182,26 +160,7 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    WidgetTargetSection(
-                        placed = placed,
-                        own = own,
-                        target = target,
-                        onSelect = viewModel::editWidget,
-                        onReset = viewModel::resetWidget,
-                    )
                     Section(stringResource(R.string.settings_appearance)) {
-                        Label(stringResource(R.string.preview_mode))
-                        ChipRow(
-                            listOf(true, false),
-                            selected = realPreview,
-                            label = { stringResource(if (it) R.string.preview_real else R.string.preview_animated) },
-                            onSelect = { realPreview = it },
-                        )
-                        Text(
-                            stringResource(if (realPreview) R.string.preview_real_hint else R.string.preview_animated_hint),
-                            color = Color(0x99FFFFFF),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                         Label(stringResource(R.string.settings_style))
                         ChipRow(
                             WidgetStyle.entries,
@@ -225,7 +184,7 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                             onSelect = { l -> update { it.copy(layout = l) } },
                         )
                         Toggle(stringResource(R.string.demo_24h), settings.use24h) { v -> update { it.copy(use24h = v) } }
-                        Label(stringResource(R.string.settings_device))
+                        Label(stringResource(R.string.settings_device), info = stringResource(R.string.device_hint))
                         ChipRow(
                             DeviceMode.entries,
                             selected = settings.deviceMode,
@@ -238,7 +197,6 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                             },
                             onSelect = { m -> update { it.copy(deviceMode = m) } },
                         )
-                        Text(stringResource(R.string.device_hint), color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
                     }
 
                     ContentSettings(settings, update)
@@ -270,22 +228,7 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                     FunAnimationSection(settings, update) { mode -> funPreview = FunPreviewRequest(mode, ++funPreviewSerial) }
 
                     Section(stringResource(R.string.settings_location)) {
-                        ChipRow(
-                            listOf(true, false),
-                            selected = liveData,
-                            label = { stringResource(if (it) R.string.data_live else R.string.data_sample) },
-                            onSelect = { liveData = it },
-                        )
-                        if (liveData) {
-                            LiveDataControls(viewModel)
-                        } else {
-                            ChipRow(
-                                WeatherCondition.entries,
-                                selected = sampleCondition,
-                                label = { stringResource(it.labelRes()) },
-                                onSelect = { sampleCondition = it },
-                            )
-                        }
+                        LiveDataControls(viewModel)
                     }
 
                     UnlockAnimationSection(
@@ -303,7 +246,6 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                             label = { stringResource(R.string.minutes_value, it) },
                             onSelect = { m -> update { it.copy(refreshIntervalMinutes = m) } },
                         )
-                        Toggle(stringResource(R.string.demo_seconds), secondsDemo) { secondsDemo = it }
                     }
 
                     BackupSection(viewModel)
@@ -366,7 +308,7 @@ private fun SimpleClockSettings(settings: WidgetSettings, update: ((WidgetSettin
             onSelect = { a -> update { it.copy(alignment = a) } },
         )
 
-        Label(stringResource(R.string.settings_font))
+        Label(stringResource(R.string.settings_font), info = stringResource(R.string.font_lockscreen_hint))
         ChipRow(
             ClockFont.entries,
             selected = settings.clockFont,
@@ -387,7 +329,6 @@ private fun SimpleClockSettings(settings: WidgetSettings, update: ((WidgetSettin
         if (fontError) {
             Text(stringResource(R.string.font_invalid), color = Color(0xFFFF8A80), style = MaterialTheme.typography.bodySmall)
         }
-        Text(stringResource(R.string.font_lockscreen_hint), color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
 
         Label(stringResource(R.string.settings_font_width, (settings.fontWidth * 100).toInt()))
         Slider(
@@ -412,13 +353,12 @@ private fun SimpleClockSettings(settings: WidgetSettings, update: ((WidgetSettin
  */
 @Composable
 private fun ContentSettings(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
-    Section(stringResource(R.string.settings_content)) {
+    Section(stringResource(R.string.settings_content), info = stringResource(R.string.content_auto_hint)) {
         Toggle(stringResource(R.string.content_clock_only), settings.clockOnly) { v -> update { it.copy(clockOnly = v) } }
         if (!settings.clockOnly) {
             VisibilityRow(stringResource(R.string.content_weather), settings.showWeather) { v -> update { it.copy(showWeather = v) } }
             VisibilityRow(stringResource(R.string.content_forecast), settings.showForecast) { v -> update { it.copy(showForecast = v) } }
             VisibilityRow(stringResource(R.string.content_details), settings.showDetails) { v -> update { it.copy(showDetails = v) } }
-            Text(stringResource(R.string.content_auto_hint), color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
         }
         Label(stringResource(R.string.settings_clock_size, (settings.clockSize * 100).toInt()))
         Slider(
@@ -484,19 +424,6 @@ internal fun ClockFont.labelRes(): Int = when (this) {
     ClockFont.CUSTOM -> R.string.font_custom
 }
 
-@Composable
-internal fun Section(title: String, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Color(0xFF1A1F27), MaterialTheme.shapes.large)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
-}
 
 /** Stav dát, výber polohy (zariadenie / vyhľadávanie / nedávne mestá) a obnovenie. */
 @Composable
@@ -610,24 +537,6 @@ private fun LocationPermissionEffect(enabled: Boolean, onResult: (Boolean) -> Un
     }
 }
 
-/**
- * Aktuálny čas zarovnaný na celé sekundy (karty preklopia len pri zmene zobrazenej hodnoty).
- * Tiká iba pri viditeľnom okne – pri zhasnutom displeji sa korutina úplne uspí.
- */
-@Composable
-private fun rememberTicker() = remember { mutableStateOf(LocalTime.now()) }.also { state ->
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                val t = LocalTime.now()
-                state.value = t.withNano(0)
-                delay(1000L - t.nano / 1_000_000L)
-            }
-        }
-    }
-}
-
 /** Náhradná „tapeta" pod náhľadom – aby bolo vidieť sklo aj čitateľnosť textov s tieňom. */
 private fun Modifier.wallpaper() = this
     .background(Brush.verticalGradient(listOf(Color(0xFF1F3B5C), Color(0xFF3E6E8E), Color(0xFFB98A6A))))
@@ -644,8 +553,6 @@ private fun Modifier.wallpaper() = this
         )
     }
 
-@Composable
-internal fun Label(text: String) = Text(text, color = Color.White, style = MaterialTheme.typography.titleSmall)
 
 @Composable
 internal fun <T> ChipRow(items: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
@@ -656,10 +563,3 @@ internal fun <T> ChipRow(items: List<T>, selected: T, label: @Composable (T) -> 
     }
 }
 
-@Composable
-internal fun Toggle(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Color.White, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}

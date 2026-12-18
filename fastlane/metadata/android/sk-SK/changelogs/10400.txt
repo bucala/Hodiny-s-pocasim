@@ -1,0 +1,3 @@
+• Prehľadnejšie nastavenia s ikonami vysvetlení
+• Náhľad vždy ukazuje skutočné počasie
+• Nová grafika animácie po odomknutí

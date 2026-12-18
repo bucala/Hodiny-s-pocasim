@@ -25,11 +25,8 @@
     <string name="demo_theme_glass">Sklo</string>
     <string name="demo_condition">Počasie</string>
     <string name="demo_24h">24-hodinový formát</string>
-    <string name="demo_seconds">Demo: preklápať každú sekundu (MM:SS)</string>
     <string name="demo_night">Noc</string>
     <string name="current_location">Aktuálna poloha</string>
-    <string name="data_sample">Ukážkové dáta</string>
-    <string name="data_live">Reálne počasie</string>
     <string name="location_device">Poloha zariadenia</string>
     <string name="location_search_hint">Hľadať mesto…</string>
     <string name="location_recent">Nedávne mestá</string>
@@ -90,7 +87,6 @@
 
     <!-- Animácia pri odomknutí -->
     <string name="settings_unlock">Animácia pri odomknutí</string>
-    <string name="unlock_toggle">Fullscreen animácia počasia po odomknutí</string>
     <string name="unlock_hint">Po odomknutí sa na 3 – 4 sekundy cez celú obrazovku prehrá animácia aktuálneho počasia. Okno je priepustné pre dotyk, ikony pod ním sa dajú hneď ovládať.</string>
     <string name="unlock_permission_missing">Chýba povolenie „Zobrazovať cez iné aplikácie“.</string>
     <string name="unlock_grant">Udeliť povolenie</string>
@@ -179,19 +175,6 @@
     <string name="fun_pos_bottom_start">Vľavo dole</string>
     <string name="fun_pos_top_end">Vpravo hore</string>
     <!-- 1.2.0: vzhľad, pohodlie, radar, šetrič -->
-    <string name="target_title">Upravovaný widget</string>
-    <string name="target_all">Všetky widgety</string>
-    <string name="target_widget">Widget %1$d</string>
-    <string name="target_widget_own">Widget %1$d ★</string>
-    <string name="target_all_hint">Zmeny platia pre všetky widgety bez vlastného vzhľadu (★).</string>
-    <string name="target_own_hint">Tento widget má vlastný vzhľad. Aktualizácie, GIF a animácia po odomknutí sú spoločné.</string>
-    <string name="target_shared_hint">Prvá zmena vzhľadu dá tomuto widgetu vlastný vzhľad.</string>
-    <string name="target_reset">Použiť spoločný vzhľad</string>
-    <string name="preview_mode">Náhľad</string>
-    <string name="preview_real">Skutočný widget</string>
-    <string name="preview_animated">Animovaný návrh</string>
-    <string name="preview_real_hint">Presne to, čo dostane plocha – vrátane ikon, dosky a nočného režimu.</string>
-    <string name="preview_animated_hint">Plynulé preklápanie a sekundy; niektoré nové voľby sa tu nezobrazia.</string>
     <string name="panel_title">Ikony a doska</string>
     <string name="icons_title">Sada ikon</string>
     <string name="icons_current">Priestorové</string>
@@ -255,4 +238,6 @@
     <string name="detail_window_blur">Rozmazanie plochy za oknom: %1$d %%</string>
     <string name="detail_window_blur_hint">Rozmazanie robí systém (Android 12+), aplikácia nič neprekresľuje. Ak ho systém vypne (napr. šetrič batérie), ostane len priehľadnosť.</string>
     <string name="detail_window_try">Vyskúšať okno</string>
+    <string name="info_open">Vysvetlenie</string>
+    <string name="info_close">Zavrieť</string>
 </resources>

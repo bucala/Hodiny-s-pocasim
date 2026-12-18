@@ -48,48 +48,11 @@ import java.time.format.DateTimeFormatter
 
 private val Hint = Color(0x99FFFFFF)
 
-/** Výber, ktorý widget sa upravuje: všetky spolu, alebo jeden s vlastným vzhľadom. */
-@Composable
-fun WidgetTargetSection(
-    placed: List<Int>,
-    own: Set<Int>,
-    target: Int?,
-    onSelect: (Int?) -> Unit,
-    onReset: (Int) -> Unit,
-) {
-    if (placed.isEmpty()) return
-    Section(stringResource(R.string.target_title)) {
-        val items = listOf<Int?>(null) + placed
-        ChipRow(
-            items,
-            selected = target,
-            label = { id ->
-                if (id == null) {
-                    stringResource(R.string.target_all)
-                } else {
-                    val n = placed.indexOf(id) + 1
-                    if (id in own) stringResource(R.string.target_widget_own, n) else stringResource(R.string.target_widget, n)
-                }
-            },
-            onSelect = onSelect,
-        )
-        val hint = when {
-            target == null -> stringResource(R.string.target_all_hint)
-            target in own -> stringResource(R.string.target_own_hint)
-            else -> stringResource(R.string.target_shared_hint)
-        }
-        Text(hint, color = Hint, style = MaterialTheme.typography.bodySmall)
-        if (target != null && target in own) {
-            TextButton(onClick = { onReset(target) }) { Text(stringResource(R.string.target_reset)) }
-        }
-    }
-}
-
 /** Sada ikon, doska (sklo), farba podľa oblohy, zaoblenie a krytie. */
 @Composable
 fun IconsAndPanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
     Section(stringResource(R.string.panel_title)) {
-        Label(stringResource(R.string.icons_title))
+        Label(stringResource(R.string.icons_title), info = stringResource(R.string.icons_static_hint))
         ChipRow(
             IconSet.entries,
             selected = settings.iconSet,
@@ -97,9 +60,6 @@ fun IconsAndPanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> 
             onSelect = { set -> update { it.copy(iconSet = set) } },
         )
         IconSample(settings.iconSet)
-        if (settings.iconSet != IconSet.CURRENT) {
-            Text(stringResource(R.string.icons_static_hint), color = Hint, style = MaterialTheme.typography.bodySmall)
-        }
 
         if (settings.style == WidgetStyle.SIMPLE) {
             Toggle(stringResource(R.string.panel_simple), settings.simplePanel) { v -> update { it.copy(simplePanel = v) } }
@@ -107,10 +67,9 @@ fun IconsAndPanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> 
         val hasPanel = settings.style == WidgetStyle.FLIP || settings.simplePanel
         if (hasPanel) {
             val skyPossible = settings.style == WidgetStyle.SIMPLE || settings.theme == WidgetThemeMode.GLASS
-            Toggle(stringResource(R.string.panel_sky), settings.skyBackground && skyPossible) { v ->
+            Toggle(stringResource(R.string.panel_sky), settings.skyBackground && skyPossible, info = stringResource(R.string.panel_sky_hint)) { v ->
                 update { it.copy(skyBackground = v, theme = if (v && it.style == WidgetStyle.FLIP) WidgetThemeMode.GLASS else it.theme) }
             }
-            Text(stringResource(R.string.panel_sky_hint), color = Hint, style = MaterialTheme.typography.bodySmall)
 
             Label(stringResource(R.string.panel_corner, (settings.panelCorner * 100).toInt()))
             Slider(
@@ -156,8 +115,9 @@ private fun IconSample(set: IconSet) {
 @Composable
 fun MaterialYouToggle(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
     if (WidgetColors.available) {
-        Toggle(stringResource(R.string.material_you), settings.materialYou) { v -> update { it.copy(materialYou = v) } }
-        Text(stringResource(R.string.material_you_hint), color = Hint, style = MaterialTheme.typography.bodySmall)
+        Toggle(stringResource(R.string.material_you), settings.materialYou, info = stringResource(R.string.material_you_hint)) { v ->
+            update { it.copy(materialYou = v) }
+        }
     } else {
         Text(stringResource(R.string.material_you_unavailable), color = Hint, style = MaterialTheme.typography.bodySmall)
     }
@@ -170,7 +130,9 @@ fun NightModeSection(
     snapshot: WeatherSnapshot?,
     update: ((WidgetSettings) -> WidgetSettings) -> Unit,
 ) {
-    Section(stringResource(R.string.night_title)) {
+    val sun = WidgetAppearance.sunTimes(snapshot, LocalDate.now())
+    val f = DateTimeFormatter.ofPattern("H:mm")
+    Section(stringResource(R.string.night_title), info = stringResource(R.string.night_hint, sun.sunset.format(f), sun.sunrise.format(f))) {
         ChipRow(
             NightMode.entries,
             selected = settings.nightMode,
@@ -182,13 +144,6 @@ fun NightModeSection(
                 }
             },
             onSelect = { m -> update { it.copy(nightMode = m) } },
-        )
-        val sun = WidgetAppearance.sunTimes(snapshot, LocalDate.now())
-        val f = DateTimeFormatter.ofPattern("H:mm")
-        Text(
-            stringResource(R.string.night_hint, sun.sunset.format(f), sun.sunrise.format(f)),
-            color = Hint,
-            style = MaterialTheme.typography.bodySmall,
         )
     }
 }
@@ -233,8 +188,7 @@ fun BackupSection(viewModel: WeatherViewModel) {
         }
     }
 
-    Section(stringResource(R.string.backup_title)) {
-        Text(stringResource(R.string.backup_hint), color = Hint, style = MaterialTheme.typography.bodySmall)
+    Section(stringResource(R.string.backup_title), info = stringResource(R.string.backup_hint)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { exportLauncher.launch("my-clock-weather-nastavenia.json") }) {
                 Text(stringResource(R.string.backup_export))
