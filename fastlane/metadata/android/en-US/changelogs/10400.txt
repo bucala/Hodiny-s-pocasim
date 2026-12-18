@@ -1,0 +1,3 @@
+• Cleaner settings with info icons
+• Preview always shows the real weather
+• New unlock animation graphics

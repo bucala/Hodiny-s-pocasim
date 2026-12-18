@@ -4,6 +4,21 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.4.0] – 2026-12-18
+
+### Zmenené
+- **Prehľadnejšie nastavenia:** dlhé vysvetlivky nahradila ikona „i“, ktorá ukáže vysvetlenie
+  v okne. Doplnkové funkcie (GIF animácia, animácia po odomknutí) majú v hlavičke prepínač
+  a po vypnutí sa ich voľby zbalia.
+- **Náhľad je vždy skutočný widget** so skutočným počasím a animáciami (keď prší, prší).
+  Voľba „Skutočný widget / Animovaný návrh“, ukážkové počasie a ukážka sekúnd sú preč.
+- **Bez výberu upravovaného widgetu:** nastavenia upravujú widget, ktorý máš na ploche.
+- **Animácia po odomknutí – nová grafika:** oblaky majú tieňované, vrstvené kopy, ktoré pomaly
+  plávajú; hmla sú pomalé pásy oparu s orosenými okrajmi; dážď a búrka majú oblačný strop
+  a kvapky na skle. Blesk rozsvieti oblaky namiesto bieleho záblesku celej obrazovky.
+  Slnko má kotúč s korónou, mäkké lúče a zlatisto presvetlené oblaky; jasná noc tmavú oblohu,
+  trblietavé hviezdy, mesiac s halo a padajúcu hviezdu.
+
 ## [1.3.2] – 2026-12-18
 
 ### Opravené

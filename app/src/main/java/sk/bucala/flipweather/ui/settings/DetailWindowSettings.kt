@@ -72,14 +72,13 @@ fun DetailWindowSection(settings: WidgetSettings, update: ((WidgetSettings) -> W
             onValueChange = { v -> update { it.copy(detailOpacity = (v * 20).toInt() / 20f) } },
             valueRange = WidgetSettings.MIN_DETAIL_OPACITY..1f,
         )
-        Label(stringResource(R.string.detail_window_blur, (settings.detailBlur * 100).toInt()))
+        Label(stringResource(R.string.detail_window_blur, (settings.detailBlur * 100).toInt()), info = stringResource(R.string.detail_window_blur_hint))
         Slider(
             value = settings.detailBlur,
             onValueChange = { v -> update { it.copy(detailBlur = (v * 20).toInt() / 20f) } },
             valueRange = 0f..1f,
             enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
         )
-        Text(stringResource(R.string.detail_window_blur_hint), color = Hint, style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = {
             context.startActivity(Intent(context, WeatherDetailActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Text(stringResource(R.string.detail_window_try)) }

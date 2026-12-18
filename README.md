@@ -147,9 +147,9 @@ s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorku
   s počasím. **Zaoblenie** a **priehľadnosť** dosky nastavíš posuvníkmi.
 - **Každý widget zvlášť:** pri pridaní widgetu sa otvorí výber štýlu, fontu (alebo témy) a ikon.
   Widget môže mať *vlastný* vzhľad alebo používať *spoločný*. Správanie (obnovovanie, GIF,
-  animácia po odomknutí) je vždy spoločné. V nastaveniach hore vyberieš, ktorý widget upravuješ.
-- **Presný náhľad:** náhľad v nastaveniach je skutočný widget z plochy (rovnaký kód), mení sa pri
-  každej zmene. Animovaný náhľad ostal ako druhá voľba.
+  animácia po odomknutí) je vždy spoločné. Nastavenia upravujú widget, ktorý máš na ploche.
+- **Presný náhľad:** náhľad v nastaveniach je skutočný widget z plochy (rovnaký kód) so skutočným
+  počasím a jeho animáciami, mení sa pri každej zmene.
 - **Záloha:** *Exportovať* uloží nastavenia a polohu do súboru `.json`, *Importovať* ich obnoví.
 - **Dlaždica v rýchlych nastaveniach** „Počasie“ – ťuk okamžite stiahne počasie a prekreslí widgety.
 

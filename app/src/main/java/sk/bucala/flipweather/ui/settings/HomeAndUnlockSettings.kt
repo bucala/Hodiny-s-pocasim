@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,12 +46,10 @@ internal fun HomeWidgetSection(
 ) {
     val context = LocalContext.current
     val manager = remember { AppWidgetManager.getInstance(context) }
-    Section(stringResource(R.string.settings_home_widget)) {
-        Text(stringResource(R.string.home_widget_hint), color = HintColor)
-        Toggle(stringResource(R.string.home_animation_toggle), settings.homeAnimation) { enabled ->
+    Section(stringResource(R.string.settings_home_widget), info = stringResource(R.string.home_widget_hint)) {
+        Toggle(stringResource(R.string.home_animation_toggle), settings.homeAnimation, info = stringResource(R.string.home_animation_hint)) { enabled ->
             update { it.copy(homeAnimation = enabled) }
         }
-        Text(stringResource(R.string.home_animation_hint), color = HintColor)
         if (manager.isRequestPinAppWidgetSupported) {
             TextButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
                 Text(stringResource(R.string.home_widget_add))
@@ -66,13 +66,15 @@ internal fun FunAnimationSection(
     onPreview: (FunPreviewMode) -> Unit,
 ) {
     val context = LocalContext.current
-    Section(stringResource(R.string.fun_anim_section)) {
-        Toggle(stringResource(R.string.fun_anim_toggle), settings.funAnimation) { enabled ->
+    ToggleSection(
+        stringResource(R.string.fun_anim_section),
+        checked = settings.funAnimation,
+        onChange = { enabled ->
             update { it.copy(funAnimation = enabled) }
             if (enabled) onPreview(FunPreviewMode.PLACEMENT)
-        }
-        Text(stringResource(R.string.fun_anim_hint), color = HintColor)
-        if (!settings.funAnimation) return@Section
+        },
+        info = stringResource(R.string.fun_anim_hint),
+    ) {
 
         Label(stringResource(R.string.fun_anim_position))
         ChipRow(FunPosition.entries, settings.funPosition, { stringResource(it.labelRes()) }) { p ->
@@ -80,7 +82,7 @@ internal fun FunAnimationSection(
             onPreview(FunPreviewMode.PLACEMENT)
         }
 
-        Label(stringResource(R.string.fun_anim_size, (settings.funSize * 100).roundToInt()))
+        Label(stringResource(R.string.fun_anim_size, (settings.funSize * 100).roundToInt()), info = stringResource(R.string.fun_anim_preview_hint))
         Slider(
             value = settings.funSize,
             onValueChange = { v ->
@@ -89,7 +91,6 @@ internal fun FunAnimationSection(
             },
             valueRange = WidgetSettings.MIN_FUN_SIZE..WidgetSettings.MAX_FUN_SIZE,
         )
-        Text(stringResource(R.string.fun_anim_preview_hint), color = HintColor)
 
         Label(stringResource(R.string.fun_anim_fade, settings.funFadeS))
         Slider(
@@ -112,10 +113,9 @@ internal fun FunAnimationSection(
             update { it.copy(funIntervalMin = m) }
         }
 
-        Toggle(stringResource(R.string.fun_anim_easter_egg), settings.funEasterEgg) { enabled ->
+        Toggle(stringResource(R.string.fun_anim_easter_egg), settings.funEasterEgg, info = stringResource(R.string.fun_anim_easter_egg_hint)) { enabled ->
             update { it.copy(funEasterEgg = enabled) }
         }
-        Text(stringResource(R.string.fun_anim_easter_egg_hint), color = HintColor)
         if (settings.funEasterEgg) {
             Label(stringResource(R.string.fun_anim_taps, settings.funTapCount))
             Slider(
@@ -200,30 +200,34 @@ internal fun UnlockAnimationSection(
     // Notifikácia služby je tichá; bez povolenia sa len nezobrazí (služba beží aj tak).
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    Section(stringResource(R.string.settings_unlock)) {
-        Toggle(stringResource(R.string.unlock_toggle), settings.unlockAnimation) { enabled ->
+    ToggleSection(
+        stringResource(R.string.settings_unlock),
+        checked = settings.unlockAnimation,
+        onChange = { enabled ->
             update { it.copy(unlockAnimation = enabled) }
-            if (!enabled) return@Toggle
-            if (!UnlockOverlay.canDrawOverlays(context)) {
-                context.startActivity(UnlockOverlay.permissionIntent(context))
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (enabled) {
+                if (!UnlockOverlay.canDrawOverlays(context)) {
+                    context.startActivity(UnlockOverlay.permissionIntent(context))
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
-        }
-        if (settings.unlockAnimation && !overlayGranted) {
+        },
+        info = stringResource(R.string.unlock_hint),
+    ) {
+        if (!overlayGranted) {
             Text(stringResource(R.string.unlock_permission_missing), color = WarningColor)
             TextButton(onClick = { context.startActivity(UnlockOverlay.permissionIntent(context)) }) {
                 Text(stringResource(R.string.unlock_grant))
             }
         }
-        Text(stringResource(R.string.unlock_hint), color = HintColor)
-        if (settings.unlockAnimation) {
-            Text(stringResource(R.string.unlock_battery_hint), color = HintColor)
+        Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { runCatching { context.startActivity(UnlockOverlay.batterySettingsIntent()) } }) {
                 Text(stringResource(R.string.unlock_battery))
             }
+            InfoDot(stringResource(R.string.unlock_battery), stringResource(R.string.unlock_battery_hint))
         }
         Label(stringResource(R.string.unlock_try))
         ChipRow(
