@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.MainActivity
 import sk.bucala.flipweather.R
+import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.ui.overlay.OverlayScene
 import sk.bucala.flipweather.work.RefreshScheduler
 
@@ -89,6 +90,8 @@ class UnlockOverlayService : Service() {
     }
 
     private fun onUnlocked() {
+        // Minútový budík (RTC) po prebudení niektoré systémy doručia s oneskorením → čas hneď.
+        HomeWidgets.tickNow(this)
         refreshIfStale()
         val now = SystemClock.elapsedRealtime()
         if (now - lastShownAt < MIN_INTERVAL_MS || window.isShowing) return

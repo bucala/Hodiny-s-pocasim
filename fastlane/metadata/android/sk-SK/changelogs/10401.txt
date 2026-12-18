@@ -1,0 +1,2 @@
+• Opravené poskakovanie widgetu počas GIF-u
+• Po odomknutí hneď aktuálny čas

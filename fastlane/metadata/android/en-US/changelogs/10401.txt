@@ -1,0 +1,2 @@
+• Fixed widget jumping during the GIF
+• Current time right after unlock
