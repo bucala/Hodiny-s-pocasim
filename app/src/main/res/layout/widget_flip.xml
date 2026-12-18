@@ -94,8 +94,6 @@
                 android:layout_gravity="top|center_horizontal"
                 android:autoStart="true"
                 android:flipInterval="1000"
-                android:inAnimation="@anim/widget_frame_in"
-                android:outAnimation="@anim/widget_frame_out"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -296,4 +294,19 @@
         android:focusable="false"
         android:flipInterval="1000"
         android:visibility="gone" />
+
+    <!-- Živé snímky GIF-u: jednoduchý dizajn ich dostáva čiastočnými aktualizáciami z aplikácie
+        (nezávisí od toho, či launcher rozbehne ViewFlipper). Poloha = odsadenie rámu. -->
+    <FrameLayout
+        android:id="@+id/fun_live_holder"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/fun_live"
+            style="@style/WidgetImage" />
+    </FrameLayout>
 </FrameLayout>

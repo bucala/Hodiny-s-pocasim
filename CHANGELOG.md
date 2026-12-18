@@ -4,6 +4,18 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.3.1] – 2026-12-18
+
+### Opravené
+- **GIF na ploche (easter egg aj hodinové prekvapenie):** v jednoduchom štýle snímky posiela do
+  widgetu priamo aplikácia, rovnakou cestou ako každú minútu čas. Prehranie už nezávisí od toho,
+  či launcher (napr. HyperOS) rozbehne ViewFlipper. V nastaveniach diagnostika ukáže, koľko
+  snímok sa na plochu poslalo.
+- **Blikanie animovanej ikony počasia:** snímky sa už neprelínajú. Dve prekryté polopriehľadné
+  snímky (mraky, dážď) na chvíľu zhustli a potom skočili späť.
+- **Preblikávanie náhľadu v nastaveniach:** pri prekreslení sa widget aktualizuje na mieste,
+  prípadne sa nový vloží skôr, než zmizne starý, takže už nezostane prázdny rám.
+
 ## [1.3.0] – 2026-12-17
 
 ### Pridané

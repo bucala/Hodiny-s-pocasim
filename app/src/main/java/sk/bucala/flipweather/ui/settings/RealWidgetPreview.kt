@@ -72,12 +72,24 @@ private class PreviewFrame(context: Context) : FrameLayout(context) {
 
     fun show(views: RemoteViews?) {
         if (views == null || views === shown) return
+        val previous = shown
         shown = views
+        val current = getChildAt(childCount - 1)
+        // Rovnaké rozloženie → prekresliť existujúce pohľady na mieste (bez nového inflate).
+        if (current != null && previous != null && previous.layoutId == views.layoutId) {
+            val ok = runCatching { views.reapply(context, current) }
+                .onFailure { Log.w("RealWidgetPreview", "RemoteViews sa nedali prekresliť na mieste", it) }
+                .isSuccess
+            if (ok) return
+        }
         val view = runCatching { views.apply(context, this) }
             .onFailure { Log.w("RealWidgetPreview", "RemoteViews sa nedali použiť", it) }
             .getOrNull() ?: return
-        removeAllViews()
+        // Nový widget najprv navrch, starý preč až po jeho prvom vykreslení – inak na jeden
+        // snímok zostal prázdny rám (náhľad „preblikol").
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val stale = (0 until childCount - 1).map { getChildAt(it) }
+        if (stale.isNotEmpty()) post { stale.forEach { if (it.parent === this) removeView(it) } }
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
