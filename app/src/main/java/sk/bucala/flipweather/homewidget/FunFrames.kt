@@ -45,6 +45,17 @@ internal object FunFrames {
         return cache
     }
 
+    /**
+     * Po prehraní uvoľniť – snímky GIF-u zaberajú niekoľko MB a ďalšie prehranie príde najskôr
+     * o desiatky minút (nové dekódovanie trvá zlomok sekundy). Bitmapy sa nerecyklujú:
+     * môžu ich ešte držať RemoteViews.
+     */
+    @Synchronized
+    fun release() {
+        cache = emptyList()
+        cacheKey = -1
+    }
+
     fun ids(context: Context): List<Int> {
         val array = context.resources.obtainTypedArray(R.array.fun_frames)
         return try {

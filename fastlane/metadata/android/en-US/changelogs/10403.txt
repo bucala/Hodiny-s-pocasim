@@ -1,0 +1,2 @@
+• Weather icon no longer vanishes in its animation
+• Leaner widget (fewer redraws, less memory)

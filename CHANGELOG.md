@@ -4,6 +4,22 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.4.3] – 2026-12-19
+
+### Opravené
+- **Ikona počasia v slučke mizla (~2 s z každých 6 s):** snímky animácie boli vnorené RemoteViews
+  a launcher HyperOS ich bitmapy pri každej čiastočnej aktualizácii (každú minútu čas) strácal.
+  Snímky sú teraz pevné ImageView priamo v rozložení – pri prepoužití sa iba vymenia bitmapy,
+  nič sa neskladá nanovo.
+
+### Zlepšené (audit widgetu)
+- Skrytá animácia ikony sa už neprepína každú sekundu (launcher zbytočne prepočítaval rozloženie).
+- Po reštarte procesu (na HyperOS časté) sa čas obnoví čiastočne – widget sa nevytvára nanovo
+  a nebliká.
+- Snímky GIF-u (niekoľko MB) sa po prehraní uvoľnia z pamäte.
+- Pri menšom pamäťovom limite sa rovnaká bitmapa ikony použije pre viac snímok (prenesie sa raz).
+- Opravené zastarané komentáre v kóde (čas jednoduchého dizajnu je bitmapa, nie TextClock).
+
 ## [1.4.2] – 2026-12-19
 
 ### Opravené

@@ -1,0 +1,2 @@
+• Ikona počasia už v animácii nemizne
+• Úspornejší widget (menej prekresľovania a pamäte)

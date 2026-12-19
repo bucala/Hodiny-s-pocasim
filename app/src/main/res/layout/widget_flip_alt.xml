@@ -94,7 +94,153 @@
                 android:layout_gravity="top|center_horizontal"
                 android:autoStart="true"
                 android:flipInterval="1000"
-                android:visibility="gone" />
+                android:measureAllChildren="true"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/anim_0"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_1"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_2"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_3"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_4"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_5"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_6"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_7"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_8"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_9"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_10"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_11"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_12"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_13"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_14"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_15"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_16"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_17"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_18"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_19"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_20"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_21"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_22"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_23"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_24"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_25"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_26"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_27"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_28"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_29"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_30"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_31"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_32"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_33"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_34"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_35"
+                    style="@style/WidgetImage" />
+            </ViewFlipper>
 
             <LinearLayout
                 android:id="@+id/info_left"
