@@ -72,8 +72,8 @@ import kotlin.math.roundToInt
  * - API 31+: mapa veľkosť → RemoteViews (launcher si vyberie presnú podľa aktuálnej mriežky),
  * - staršie: dvojica na šírku / na výšku.
  *
- * Čas a dátum kreslí systémový TextClock (presný, bez budíkov). Grafika (karty, sklo, ikony
- * počasia) je predrenderovaná do bitmáp; celková pamäť bitmáp v jednom RemoteViews je
+ * Čas jednoduchého dizajnu je bitmapa vo zvolenom fonte (každú minútu čiastočná aktualizácia),
+ * preklápacie karty majú TextClock. Grafika (karty, sklo, ikony počasia) je predrenderovaná do bitmáp; celková pamäť bitmáp v jednom RemoteViews je
  * obmedzená, preto sa pri veľkých widgetoch sklo renderuje v polovičnom rozlíšení.
  */
 internal object HomeWidgetRenderer {
@@ -728,23 +728,27 @@ internal object HomeWidgetRenderer {
         private fun RemoteViews.weatherIcon(sizePx: Float, condition: WeatherCondition, isDay: Boolean, top: Int = 0, right: Int = 0) {
             val animate = settings.homeAnimation && !funActive && settings.iconSet.isAnimated && night == null
             val frames = if (animate) HomeAnimation.framesFor(sizePx, budgetBytes) else 0
-            removeAllViews(R.id.weather_anim)
             if (frames == 0) {
                 image(R.id.weather_icon, sizePx, sizePx, padTop = top, padEnd = right) { drawStaticWeather(condition, isDay, settings.iconSet) }
-                setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.IDLE_MS)
+                // Skrytý flipper by inak každú sekundu preklápal snímky a launcher zbytočne
+                // prepočítaval rozloženie. Animácia sa vracia vždy novým rozložením (autoStart).
+                setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
                 setViewVisibility(R.id.weather_anim, View.GONE)
                 return
             }
             setViewVisibility(R.id.weather_icon, View.GONE)
             val scale = HomeAnimation.frameScale(sizePx)
-            for (i in 0 until frames) {
-                val frame = RemoteViews(context.packageName, R.layout.widget_anim_frame)
-                frame.image(R.id.anim_frame, sizePx, sizePx, scale) { drawWeatherLoopFrame(condition, isDay, i, frames) }
-                addView(R.id.weather_anim, frame)
+            // Pevné snímky v layoute (nie vnorené RemoteViews, ktoré HyperOS pri prepoužití
+            // stratil). Pri menšom rozpočte pamäte sa rovnaká bitmapa použije pre viac snímok –
+            // RemoteViews ju prenesie iba raz.
+            val distinct = List(frames) { i -> bitmap(sizePx, sizePx, scale) { drawWeatherLoopFrame(condition, isDay, i, frames) } }
+            ANIM_FRAME_IDS.forEachIndexed { i, id ->
+                setImageViewBitmap(id, distinct[i * frames / ANIM_FRAME_IDS.size])
+                exactSize(id, sizePx, sizePx)
             }
             setViewPadding(R.id.weather_anim, 0, top, right, 0)
             // Prepoužitý flipper prevezme interval pri najbližšom nečinnom preklopení (≤ 1 s).
-            setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.frameMs(frames))
+            setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.frameMs(ANIM_FRAME_IDS.size))
             setViewVisibility(R.id.weather_anim, View.VISIBLE)
         }
 
@@ -802,7 +806,6 @@ internal object HomeWidgetRenderer {
 
         private fun RemoteViews.noWeatherIcon() {
             setViewVisibility(R.id.weather_icon, View.GONE)
-            removeAllViews(R.id.weather_anim)
             setInt(R.id.weather_anim, "setFlipInterval", HomeAnimation.NEVER_MS)
             setViewVisibility(R.id.weather_anim, View.GONE)
         }

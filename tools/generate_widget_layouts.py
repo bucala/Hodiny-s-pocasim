@@ -13,19 +13,51 @@ RES = Path(__file__).resolve().parent.parent / "app/src/main/res/layout"
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->\n'
 NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
 
+# Počet snímok animovanej ikony (= HomeAnimation.FRAMES). Snímky sú pevné ImageView v layoute,
+# nie vnorené RemoteViews: launcher HyperOS pri každej čiastočnej aktualizácii znova použije
+# celý widget a bitmapy vnorených snímok sa pri tom strácali (ikona v slučke mizla).
+ANIM_FRAMES = 36
+
+
 def weather_anim(extra=""):
-    """Animovaná ikona: snímky (widget_anim_frame) pridáva HomeWidgetRenderer. Bez prelínania:
-    dva prekryté polopriehľadné snímky (mraky) by na chvíľu zhustli a ikona by blikala.
-    Nečinný interval je 1 s (nie „nikdy"): ViewFlipper si nový interval prečíta až pri
-    ďalšom preklopení, takže by sa po čiastočnom prekreslení inak nikdy nerozbehol."""
+    """Animovaná ikona: pevné snímky anim_0…anim_N, bitmapy nastavuje HomeWidgetRenderer.
+    Bez prelínania: dva prekryté polopriehľadné snímky (mraky) by na chvíľu zhustli a ikona
+    by blikala. Nečinný interval je 1 s (nie „nikdy"): ViewFlipper si nový interval prečíta
+    až pri ďalšom preklopení, takže by sa po prepoužití pohľadov inak nikdy nerozbehol."""
     attrs = f"\n    {extra}" if extra else ""
+    frames = "\n".join(
+        f"""
+    <ImageView
+        android:id="@+id/anim_{i}"
+        style="@style/WidgetImage" />""" for i in range(ANIM_FRAMES)
+    )
     return f"""<ViewFlipper
     android:id="@+id/weather_anim"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"{attrs}
     android:autoStart="true"
     android:flipInterval="1000"
-    android:visibility="gone" />"""
+    android:measureAllChildren="true"
+    android:visibility="gone">
+{frames}
+</ViewFlipper>"""
+
+
+IDS_KT = Path(__file__).resolve().parent.parent / "app/src/main/java/sk/bucala/flipweather/homewidget/AnimFrameIds.kt"
+
+
+def anim_ids_kotlin():
+    ids = ",\n".join(f"    R.id.anim_{i}" for i in range(ANIM_FRAMES))
+    return f"""// Generované: tools/generate_widget_layouts.py – needitovať ručne.
+package sk.bucala.flipweather.homewidget
+
+import sk.bucala.flipweather.R
+
+/** ID pevných snímok animovanej ikony počasia (deti ViewFlipperu weather_anim). */
+internal val ANIM_FRAME_IDS = intArrayOf(
+{ids},
+)
+"""
 
 
 def fun_anim():
@@ -465,13 +497,6 @@ def flip(wide=False):
 """
 
 
-ANIM_FRAME = f"""{HEADER}<!-- Jeden snímok animovanej ikony počasia (dieťa ViewFlipperu weather_anim). -->
-<ImageView {NS}
-    android:id="@+id/anim_frame"
-    style="@style/WidgetImage" />
-"""
-
-
 FUN_FRAME = f"""{HEADER}<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlipperu fun_anim); poloha = odsadenie rámu. -->
 <FrameLayout {NS}
     android:id="@+id/fun_holder"
@@ -501,7 +526,10 @@ def main():
         text = reindent(body)
         (RES / f"{name}.xml").write_text(text, encoding="utf-8")
         (RES / f"{name}_alt.xml").write_text(text, encoding="utf-8")
-    (RES / "widget_anim_frame.xml").write_text(reindent(ANIM_FRAME), encoding="utf-8")
+    old_frame = RES / "widget_anim_frame.xml"
+    if old_frame.exists():
+        old_frame.unlink()
+    IDS_KT.write_text(anim_ids_kotlin(), encoding="utf-8")
     (RES / "widget_fun_frame.xml").write_text(reindent(FUN_FRAME), encoding="utf-8")
     print("ok:", sorted(p.name for p in RES.glob("widget_*.xml")))
 

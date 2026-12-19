@@ -23,8 +23,8 @@ import sk.bucala.flipweather.ui.weather.drawWeatherIcon
 
 /*
  * Statická grafika pre widget na ploche. RemoteViews nevedia kresliť vlastný Canvas, preto
- * sa rovnaký kód ako v aplikácii vyrenderuje do bitmáp. Čas (číslice) kreslí systémový
- * TextClock, ktorý launcher sám presne preklápa každú minútu – bez budíkov a bez behu na pozadí.
+ * sa rovnaký kód ako v aplikácii vyrenderuje do bitmáp (aj čas jednoduchého dizajnu, ktorý sa
+ * každú minútu obnovuje čiastočnou aktualizáciou).
  */
 
 /** Vyrenderuje [block] do ARGB bitmapy mimo obrazovky (funguje aj bez okna / Activity). */

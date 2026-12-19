@@ -343,6 +343,7 @@ object HomeWidgets {
                 runCatching { manager.partiallyUpdateAppWidget(id, HomeWidgetRenderer.funLiveHide(context, plan)) }
             }
             livePlans.clear()
+            FunFrames.release()
             liveCleanEnd = finished || !FunScheduler.screenOn(context)
             FunDiagnostics.recordLiveFrames(context, pushed)
         }
@@ -408,8 +409,14 @@ object HomeWidgets {
                 if (settings.style != WidgetStyle.SIMPLE) continue
                 runCatching {
                     val alt = lastAlt(context, id)
+                    // Po reštarte procesu (na HyperOS časté) veľkosť v pamäti chýba – rozloženie je
+                    // však uložené a zmenu veľkosti hlási launcher sám (onAppWidgetOptionsChanged),
+                    // takže netreba celé prekreslenie, ktoré by widget vytvorilo nanovo (bliklo by).
+                    val rendered = renderedSizes[id] ?: if (alt != null) {
+                        HomeWidgetRenderer.renderedSize(context, manager, id).also { renderedSizes[id] = it }
+                    } else null
                     val partial = if (alt == null) null
-                    else HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, renderedSizes[id], alt)
+                    else HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, rendered, alt)
                     if (partial == null) stale += id else manager.partiallyUpdateAppWidget(id, partial)
                 }.onFailure {
                     Log.w(TAG, "Čas widgetu $id sa nepodarilo obnoviť", it)
