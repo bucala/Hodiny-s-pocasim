@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sk.bucala.flipweather.R
+import sk.bucala.flipweather.data.model.DailyForecast
 import sk.bucala.flipweather.data.model.WeatherSnapshot
 import sk.bucala.flipweather.settings.ClockAlignment
 import sk.bucala.flipweather.ui.homewidget.FontMetricsEm
@@ -202,10 +203,11 @@ private fun Extras(
                     listOf(
                         stringResource(c.condition.labelRes()),
                         weather.locationName.ifBlank { stringResource(R.string.current_location) },
-                    ).joinToString(" · "),
+                    ).joinToString(if (spec.labelLines > 1) "\n" else " · "),
                     style = TextStyle(color = SecondaryText, fontSize = pxSp(spec.labelPx), fontWeight = FontWeight.Medium, shadow = TextShadow),
-                    maxLines = 1,
-                    softWrap = false,
+                    maxLines = spec.labelLines,
+                    // softWrap = false by obmedzil text s trojbodkou na jeden riadok.
+                    softWrap = spec.labelLines > 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -218,19 +220,15 @@ private fun Extras(
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
             for (i in 0 until 3) {
                 val day = upcoming.getOrNull(i)
-                Row(
-                    Modifier.weight(1f),
-                    horizontalArrangement = when (i) {
-                        0 -> Arrangement.Start
-                        1 -> Arrangement.Center
-                        else -> Arrangement.End
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (day == null) return@Row
+                @Composable
+                fun ForecastDay(day: DailyForecast) {
                     WeatherHeroIcon(day.condition, isDay = true, modifier = Modifier.size(px(spec.forecastIconPx)), animate = false, timeOffset = 0.35f)
-                    Spacer(Modifier.width(px(spec.forecastIconPx * 0.1f)))
-                    Column {
+                    if (spec.forecastStacked) {
+                        Spacer(Modifier.height(px(spec.forecastIconPx * 0.1f)))
+                    } else {
+                        Spacer(Modifier.width(px(spec.forecastIconPx * 0.1f)))
+                    }
+                    Column(horizontalAlignment = if (spec.forecastStacked) Alignment.CenterHorizontally else Alignment.Start) {
                         Text(
                             day.date.dayOfWeek.getDisplayName(DateTextStyle.SHORT, locale).trimEnd('.').uppercase(locale),
                             style = TextStyle(color = SecondaryText, fontSize = pxSp(spec.forecastTextPx), fontWeight = FontWeight.Medium, shadow = TextShadow),
@@ -242,6 +240,23 @@ private fun Extras(
                             maxLines = 1,
                             softWrap = false,
                         )
+                    }
+                }
+                if (spec.forecastStacked) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (day != null) ForecastDay(day)
+                    }
+                } else {
+                    Row(
+                        Modifier.weight(1f),
+                        horizontalArrangement = when (i) {
+                            0 -> Arrangement.Start
+                            1 -> Arrangement.Center
+                            else -> Arrangement.End
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (day != null) ForecastDay(day)
                     }
                 }
             }

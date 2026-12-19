@@ -2,6 +2,8 @@
 <!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_frame"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -13,6 +15,8 @@
         android:visibility="gone" />
 
     <LinearLayout
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:id="@+id/widget_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -21,6 +25,8 @@
         android:orientation="horizontal">
 
         <LinearLayout
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:id="@+id/clock_block"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -29,6 +35,8 @@
 
             <!-- Čas (hodiny, minúty, AM/PM, deň a dátum) ako jedna bitmapa vo zvolenom fonte. -->
             <FrameLayout
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:id="@+id/clock_frame"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
@@ -59,6 +67,8 @@
         </LinearLayout>
 
         <LinearLayout
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:id="@+id/extras_column"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -67,6 +77,8 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:id="@+id/weather_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -232,6 +244,8 @@
                 </ViewFlipper>
 
                 <LinearLayout
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
@@ -249,6 +263,8 @@
             </LinearLayout>
 
             <LinearLayout
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:id="@+id/forecast_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -257,20 +273,25 @@
                 android:paddingEnd="4dp">
 
                 <LinearLayout
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:id="@+id/forecast_0"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="start|center_vertical"
-                    android:orientation="horizontal">
+                    android:gravity="center_horizontal|center_vertical"
+                    android:orientation="vertical">
 
                     <ImageView
                         android:id="@+id/forecast_0_icon"
                         style="@style/WidgetImage" />
 
                     <LinearLayout
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
                         android:orientation="vertical">
 
                         <TextView
@@ -287,20 +308,25 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:id="@+id/forecast_1"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center_horizontal|center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="vertical">
 
                     <ImageView
                         android:id="@+id/forecast_1_icon"
                         style="@style/WidgetImage" />
 
                     <LinearLayout
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
                         android:orientation="vertical">
 
                         <TextView
@@ -317,20 +343,25 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:id="@+id/forecast_2"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="end|center_vertical"
-                    android:orientation="horizontal">
+                    android:gravity="center_horizontal|center_vertical"
+                    android:orientation="vertical">
 
                     <ImageView
                         android:id="@+id/forecast_2_icon"
                         style="@style/WidgetImage" />
 
                     <LinearLayout
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
                         android:orientation="vertical">
 
                         <TextView
@@ -348,6 +379,8 @@
             </LinearLayout>
 
             <LinearLayout
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:id="@+id/details_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
