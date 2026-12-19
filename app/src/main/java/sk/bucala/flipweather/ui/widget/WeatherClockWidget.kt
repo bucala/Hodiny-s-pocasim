@@ -95,6 +95,7 @@ fun WeatherClockWidget(
                         content = content,
                         arrangement = arrangement,
                         clockSize = settings.clockSize,
+                        tablet = tablet,
                     )
                 }
                 SimpleClockWeatherWidget(

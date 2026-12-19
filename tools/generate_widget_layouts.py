@@ -7,6 +7,7 @@ doplnky vpravo) vlastnú „_wide" variantu s rovnakými ID. Čas a teplotu jedn
 kreslí aplikácia do bitmáp (launcher by font z aplikácie nahradil systémovým), v layoute sú
 preto ImageView. Spustenie z koreňa repozitára:  python3 tools/generate_widget_layouts.py
 """
+import re
 from pathlib import Path
 
 RES = Path(__file__).resolve().parent.parent / "app/src/main/res/layout"
@@ -90,11 +91,23 @@ def fun_anim():
     </FrameLayout>"""
 
 
+def no_clip(xml):
+    """Bez orezávania: bitmapy času a teploty majú okraje (tieň, oblé spodky číslic) vtiahnuté
+    zápornými okrajmi do rámca – s predvoleným clipChildren by ich rodičia odrezali na účiari."""
+    return re.sub(
+        r"<(LinearLayout|FrameLayout)\n(\s+)",
+        lambda m: f'<{m.group(1)}\n{m.group(2)}android:clipChildren="false"\n{m.group(2)}android:clipToPadding="false"\n{m.group(2)}',
+        xml,
+    )
+
+
 def wrap_fun(inner):
     """Jednoduchý dizajn: koreň (LinearLayout widget_root) + vrstva s postavičkou vo FrameLayoute."""
-    body = indent(inner.replace(f" {NS}", "").strip("\n"))
+    body = no_clip(indent(inner.replace(f" {NS}", "").strip("\n")))
     return f"""{HEADER}<FrameLayout {NS}
     android:id="@+id/widget_frame"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -112,6 +125,9 @@ def wrap_fun(inner):
 
 
 def simple(wide=False):
+    # Široký (tablet): úzky stĺpec vedľa hodín → ikona predpovede nad textom, všetko na stred.
+    fc_orientation = "vertical" if wide else "horizontal"
+    fc_text_gravity = '\n                android:gravity="center_horizontal"' if wide else ""
     fc = "\n".join(
         f"""
         <LinearLayout
@@ -120,7 +136,7 @@ def simple(wide=False):
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="{g}|center_vertical"
-            android:orientation="horizontal">
+            android:orientation="{fc_orientation}">
 
             <ImageView
                 android:id="@+id/forecast_{i}_icon"
@@ -128,7 +144,7 @@ def simple(wide=False):
 
             <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="wrap_content"{fc_text_gravity}
                 android:orientation="vertical">
 
                 <TextView
@@ -143,7 +159,7 @@ def simple(wide=False):
                     android:textColor="#FFFFFFFF" />
             </LinearLayout>
         </LinearLayout>"""
-        for i, g in enumerate(["start", "center_horizontal", "end"])
+        for i, g in enumerate(["center_horizontal"] * 3 if wide else ["start", "center_horizontal", "end"])
     )
     clock_block = """
     <LinearLayout

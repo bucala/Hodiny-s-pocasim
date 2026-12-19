@@ -411,6 +411,7 @@ internal object HomeWidgetRenderer {
                 content = content,
                 arrangement = arrangement,
                 clockSize = settings.clockSize,
+                tablet = tablet,
             )
             return SimpleFrame(spec, layout, widthPx, metrics, datePattern)
         }
@@ -531,7 +532,9 @@ internal object HomeWidgetRenderer {
                         val p = tempLayout.pad
                         rv.margins(R.id.weather_temp, -p, -p, -p, -p)
                     }
-                    rv.setTextViewText(R.id.weather_label, "${context.getString(current.condition.labelRes())} · ${placeName()}")
+                    val separator = if (spec.labelLines > 1) "\n" else " · "
+                    rv.setInt(R.id.weather_label, "setMaxLines", spec.labelLines)
+                    rv.setTextViewText(R.id.weather_label, "${context.getString(current.condition.labelRes())}$separator${placeName()}")
                 } else {
                     rv.noWeatherIcon()
                     rv.setViewVisibility(R.id.weather_temp, View.GONE)
@@ -548,7 +551,12 @@ internal object HomeWidgetRenderer {
                     val day = upcoming.getOrNull(i)
                     rv.setViewVisibility(ids.column, if (day != null) View.VISIBLE else View.INVISIBLE)
                     if (day == null) return@forEachIndexed
-                    rv.image(ids.icon, spec.forecastIconPx, spec.forecastIconPx, padEnd = (spec.forecastIconPx * 0.1f).roundToInt()) {
+                    val gap = (spec.forecastIconPx * 0.1f).roundToInt()
+                    rv.image(
+                        ids.icon, spec.forecastIconPx, spec.forecastIconPx,
+                        padEnd = if (spec.forecastStacked) 0 else gap,
+                        padBottom = if (spec.forecastStacked) gap else 0,
+                    ) {
                         drawStaticWeather(day.condition, isDay = true, set = settings.iconSet)
                     }
                     rv.setTextViewText(ids.day, shortDay(day))
@@ -859,12 +867,13 @@ internal object HomeWidgetRenderer {
             scale: Float = 1f,
             padTop: Int = 0,
             padEnd: Int = 0,
+            padBottom: Int = 0,
             block: DrawScope.() -> Unit,
         ) {
             setImageViewBitmap(id, bitmap(widthPx, heightPx, scale, block))
             // Rozmer view zahŕňa odsadenie, obrázok tak ostane presne widthPx × heightPx.
-            setViewPadding(id, 0, padTop, padEnd, 0)
-            exactSize(id, widthPx + padEnd, heightPx + padTop)
+            setViewPadding(id, 0, padTop, padEnd, padBottom)
+            exactSize(id, widthPx + padEnd, heightPx + padTop + padBottom)
             setViewVisibility(id, View.VISIBLE)
         }
 

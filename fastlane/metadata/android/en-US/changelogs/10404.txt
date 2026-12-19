@@ -1,0 +1,2 @@
+• Clock digits no longer clipped at the bottom
+• Larger weather on tablets

@@ -4,6 +4,20 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.4.4] – 2026-12-19
+
+### Opravené
+- **Spodok hodín bol orezaný:** obrázok času má okraje pre tieň a oblé spodky číslic, ktoré sú
+  zápornými okrajmi vtiahnuté do rámca – rodičovské layouty ich však orezávali na účiari
+  (aj v náhľade). Jednoduchý dizajn má teraz orezávanie vypnuté (`clipChildren="false"`).
+
+### Zlepšené
+- **Väčšie počasie na tablete:**
+  - Na šírku (doplnky vedľa hodín) sa počasie a predpoveď zväčšia, kým nevyplnia stĺpec
+    na výšku aj na šírku (až 2,4×). Popis je v dvoch riadkoch (stav / miesto), ikona
+    predpovede je nad textom.
+  - Na výšku (doplnky pod hodinami) je počasie o 30 % väčšie; hodiny sa podľa potreby zmenšia.
+
 ## [1.4.3] – 2026-12-19
 
 ### Opravené

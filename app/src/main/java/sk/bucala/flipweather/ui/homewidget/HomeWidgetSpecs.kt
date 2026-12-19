@@ -75,10 +75,14 @@ data class SimpleHomeSpec(
     val iconPx: Float,
     val tempPx: Float,
     val labelPx: Float,
+    /** Popis počasia: 1 riadok „Stav · Miesto", 2 riadky stav / miesto (úzky stĺpec vedľa hodín). */
+    val labelLines: Int,
     /** Medzera nad predpoveďou. */
     val forecastTopPx: Float,
     val forecastIconPx: Float,
     val forecastTextPx: Float,
+    /** Ikona predpovede nad textom (úzky stĺpec vedľa hodín), inak vedľa neho. */
+    val forecastStacked: Boolean,
     /** Medzera nad detailmi. */
     val detailsTopPx: Float,
     val detailsTextPx: Float,
@@ -99,6 +103,21 @@ object HomeWidgetSpecs {
     /** Medzera medzi hodinami a minútami pod sebou (× výška číslic). */
     const val STACK_GAP = 0.14f
 
+    /** Tablet, doplnky pod hodinami: počasie väčšie (číta sa z diaľky); hodiny sa podľa potreby zmenšia. */
+    const val TABLET_EXTRAS_BOOST = 1.3f
+
+    /** Doplnky vedľa hodín: najviac toľkokrát väčšie, než by vychádzali z hodín. */
+    const val ROW_EXTRAS_MAX_BOOST = 2.4f
+
+    /** Odhad dĺžky popisu „Polojasno · Bratislava" v znakoch (dlhší sa skráti trojbodkou). */
+    const val LABEL_CHARS = 20f
+
+    /** To isté v dvoch riadkoch (dlhší z „Polojasno" / „Bratislava"). */
+    const val LABEL_CHARS_TWO_LINES = 12f
+
+    /** Priemerná šírka znaku sans-serif-medium × veľkosť písma. */
+    private const val CHAR_EM = 0.56f
+
     fun simple(
         widthPx: Float,
         heightPx: Float,
@@ -114,6 +133,8 @@ object HomeWidgetSpecs {
         arrangement: WidgetArrangement = WidgetArrangement.COLUMN,
         /** Veľkosť hodín voči najväčšej možnej (0.4–1). Doplnky ostávajú rovnako veľké. */
         clockSize: Float = 1f,
+        /** Tablet: väčšie počasie a predpoveď. */
+        tablet: Boolean = false,
     ): SimpleHomeSpec {
         val stacked = alignment == ClockAlignment.STACKED
         val withDate = alignment == ClockAlignment.START_WITH_DATE
@@ -156,8 +177,9 @@ object HomeWidgetSpecs {
         }
         val refFont = min(targetWidth / timeWidthEm, maxFontByHeight)
         val size = clockSize.coerceIn(0.1f, 1f)
+        val labelLines = if (row) 2 else 1
 
-        fun build(k: Float): SimpleHomeSpec {
+        fun build(k: Float, boost: Float): SimpleHomeSpec {
             val font = refFont * size * k
             val cap = font * metrics.capHeight
             val timeH = font * rowBoxEm
@@ -172,18 +194,19 @@ object HomeWidgetSpecs {
             val dateLineBox = dateLine * rowBoxEm
 
             // Doplnky: veľkosť odvodená od hodín pri plnej veľkosti → zmenšenie hodín ich nezmenší.
-            val extrasCap = min(refFont * metrics.capHeight, widthRef * if (row) 0.38f else 0.5f) * k
+            // [boost] zväčší všetky doplnky naraz (tablet), medzery sa odvodzujú z [extrasCap].
+            val extrasCap = min(refFont * metrics.capHeight, widthRef * if (row) 0.38f else 0.5f) * k * boost
             val extrasFont = extrasCap / metrics.capHeight
             val w = widthRef * k
             val icon = extrasCap * if (layout == WidgetLayout.COMPACT) 0.42f else 0.45f
-            val label = max(max(icon * 0.24f, w * 0.03f), minTextPx)
+            val label = max(max(icon * 0.24f, w * 0.03f * boost), minTextPx)
             val tempBox = extrasFont * 0.3f * rowBoxEm
             // Riadok počasia: ikona vedľa stĺpca teplota + popis (4 dp ≈ 0.35 popisu).
-            val weatherRow = max(icon, tempBox + label * 1.55f)
-            val forecastText = max(w * 0.036f, minTextPx * 0.95f)
-            val forecastIcon = max(w * (if (layout == WidgetLayout.MAX_AREA) 0.09f else 0.08f), forecastText * 2.3f)
-            val forecastH = max(forecastIcon, forecastText * 2.5f)
-            val details = max(w * 0.032f, minTextPx * 0.95f)
+            val weatherRow = max(icon, tempBox + label * 1.55f + (labelLines - 1) * label * 1.2f)
+            val forecastText = max(w * 0.036f * boost, minTextPx * 0.95f)
+            val forecastIcon = max(w * (if (layout == WidgetLayout.MAX_AREA) 0.09f else 0.08f) * boost, forecastText * 2.3f)
+            val forecastH = if (row) forecastIcon * 1.1f + forecastText * 2.5f else max(forecastIcon, forecastText * 2.5f)
+            val details = max(w * 0.032f * boost, minTextPx * 0.95f)
 
             // Medzery: nad prvým doplnkom pod hodinami 0.16, medzi doplnkami 0.18 / 0.12 výšky číslic.
             val firstGap = if (row) 0f else extrasCap * 0.16f
@@ -219,9 +242,11 @@ object HomeWidgetSpecs {
                 iconPx = icon,
                 tempPx = extrasFont * 0.3f,
                 labelPx = label,
+                labelLines = labelLines,
                 forecastTopPx = forecastTop,
                 forecastIconPx = forecastIcon,
                 forecastTextPx = forecastText,
+                forecastStacked = row,
                 detailsTopPx = detailsTop,
                 detailsTextPx = details,
                 extrasHeightPx = extrasH,
@@ -229,13 +254,32 @@ object HomeWidgetSpecs {
             )
         }
 
+        val boost = when {
+            // Vedľa hodín je voľná celá výška stĺpca: doplnky sa zväčšia, kým sa zmestia na výšku aj na šírku.
+            row -> {
+                val base = build(1f, 1f)
+                val byHeight = available * 0.9f / base.extrasHeightPx.coerceAtLeast(1f)
+                val weatherW = base.iconPx * 1.12f + max(base.tempPx * 0.5f * 4, base.labelPx * CHAR_EM * LABEL_CHARS_TWO_LINES)
+                // Stĺpec predpovede: ikona nad „-3° / 1°" (4×4) alebo „-12°C".
+                val forecastChars = if (layout == WidgetLayout.MAX_AREA) 8 else 5
+                val forecastW = max(base.forecastIconPx, base.forecastTextPx * 1.1f * CHAR_EM * forecastChars)
+                val byWidth = min(
+                    if (content.weather) extrasW / weatherW else Float.MAX_VALUE,
+                    if (content.forecast) extrasW / 3f / forecastW else Float.MAX_VALUE,
+                )
+                min(byHeight, byWidth).coerceIn(1f, ROW_EXTRAS_MAX_BOOST)
+            }
+            tablet -> TABLET_EXTRAS_BOOST
+            else -> 1f
+        }
+
         // Výška rastie so zmenšovacím faktorom (okrem minimálnych veľkostí textu) → pár krokov stačí.
         var k = 1f
-        var spec = build(k)
+        var spec = build(k, boost)
         repeat(8) {
             if (spec.totalHeightPx <= available) return spec
             k *= (available / spec.totalHeightPx) * 0.995f
-            spec = build(k)
+            spec = build(k, boost)
         }
         return spec
     }
