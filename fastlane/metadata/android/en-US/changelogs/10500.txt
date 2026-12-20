@@ -1,0 +1,3 @@
+• Animation refresh rate: Auto or 30/60/90/120 Hz to match the display
+• Widget resizes 2 rows and columns larger, weather grows with it
+• Faster widget and preview redraws

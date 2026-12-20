@@ -4,6 +4,29 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.5.0] – 2026-12-20
+
+### Pridané
+- **Frekvencia animácií** (Nastavenia → Widget na ploche): *Auto* alebo pevne 30 / 60 / 90 /
+  120 Hz – v ponuke sú iba frekvencie, ktoré displej podporuje (TV 60 Hz, tablet 90 Hz,
+  telefón 120 Hz). *Auto* nechá frekvenciu na systéme, trvalé animácie (ikony počasia v aplikácii
+  a v okne s počasím) kreslí najviac 60 snímok/s, animácia pri odomknutí a jej ukážka idú plnou
+  frekvenciou displeja. Pevná hodnota platí pre všetky animácie a okná si ju vyžiadajú aj od
+  systému. Snímky sa iba vynechávajú (vždy na vsync), takže pohyb ostáva rovnomerný.
+- **Väčší widget:** dá sa roztiahnuť o 2 riadky aj stĺpce viac (`maxResizeWidth/Height`,
+  napr. 4×6, tablet 6×6). Vo vysokom widgete sa počasie, predpoveď a údaje zväčšia do voľného
+  miesta (až 1,6×), menšie hodiny ich nezväčšia. Na tablete na šírku sa zmestia aj údaje.
+
+### Zlepšené (audit výkonu)
+- Zmena nastavení, ktoré widget nepoužíva (okno s počasím, interval, animácia pri odomknutí,
+  frekvencia), už widget na ploche ani náhľad neprekreslí – na HyperOS by sa zbytočne vytvoril
+  nanovo.
+- Snímky animovanej ikony počasia sa pamätajú (posledné 2 veľkosti) – celé prekreslenie widgetu
+  a minútová obnova náhľadu ich nekreslia znova (36 kreslení scény). Pri nedostatku pamäte sa
+  uvoľnia.
+- Animácia pri odomknutí sa plánuje cez `Choreographer` s vynechávaním snímok; pri nízkej
+  frekvencii medzi snímkami spí.
+
 ## [1.4.4] – 2026-12-19
 
 ### Opravené

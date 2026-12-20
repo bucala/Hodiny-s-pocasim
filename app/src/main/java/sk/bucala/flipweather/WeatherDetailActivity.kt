@@ -13,7 +13,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,9 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import sk.bucala.flipweather.settings.IconSet
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.ui.detail.DetailStyle
@@ -36,7 +32,7 @@ import sk.bucala.flipweather.ui.detail.DetailLabels
 import sk.bucala.flipweather.ui.radar.RadarLabels
 import sk.bucala.flipweather.ui.radar.RadarView
 import sk.bucala.flipweather.ui.detail.WeatherDetailScreen
-import sk.bucala.flipweather.ui.weather.LocalAnimationsActive
+import sk.bucala.flipweather.display.AnimationEnvironment
 import sk.bucala.flipweather.ui.widget.labelRes
 
 /**
@@ -69,7 +65,6 @@ class WeatherDetailActivity : ComponentActivity() {
         val container = (application as FlipWeatherApp).container
         val repository = container.repository
         setContent {
-            val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
             val snapshot by repository.snapshot.collectAsState(initial = null)
             val settings by container.settingsStore.settings.collectAsState(initial = null)
             var blurSupported by remember { mutableStateOf(crossWindowBlurEnabled()) }
@@ -138,7 +133,7 @@ class WeatherDetailActivity : ComponentActivity() {
             val blur = style.blur
             LaunchedEffect(blur) { applyWindowBlur(blur) }
             val conditionNames = sk.bucala.flipweather.data.model.WeatherCondition.entries.associateWith { stringResource(it.labelRes()) }
-            CompositionLocalProvider(LocalAnimationsActive provides lifecycleState.isAtLeast(Lifecycle.State.STARTED)) {
+            AnimationEnvironment(settings?.animationHz ?: 0) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     AnimatedVisibility(
                         visible = shown,

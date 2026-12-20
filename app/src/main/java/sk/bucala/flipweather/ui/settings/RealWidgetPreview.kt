@@ -49,11 +49,13 @@ fun RealWidgetPreview(
             minute = System.currentTimeMillis() / 60_000
         }
     }
-    LaunchedEffect(settings, snapshot, widthDp, heightDp, minute) {
+    // Iba nastavenia, ktoré widget mení (okno s počasím, frekvencia… náhľad neprekreslia).
+    val relevant = remember(settings) { settings.widgetRelevant() }
+    LaunchedEffect(relevant, snapshot, widthDp, heightDp, minute) {
         delay(PREVIEW_DEBOUNCE_MS)
         views = withContext(Dispatchers.Default) {
             runCatching {
-                HomeWidgetRenderer.buildPreview(context.applicationContext, settings, snapshot, SizeF(widthDp, heightDp))
+                HomeWidgetRenderer.buildPreview(context.applicationContext, relevant, snapshot, SizeF(widthDp, heightDp))
             }.onFailure { Log.w("RealWidgetPreview", "Náhľad sa nepodarilo vykresliť", it) }.getOrNull()
         }
     }

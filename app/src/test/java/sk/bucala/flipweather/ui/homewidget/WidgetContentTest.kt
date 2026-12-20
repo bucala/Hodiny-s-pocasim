@@ -119,4 +119,35 @@ class WidgetContentTest {
         assertFalse(only.dockVisible)
         assertTrue(only.cardH > col.cardH)
     }
+
+    @Test
+    fun `extra rows make the extras bigger and everything still fits`() {
+        val w = 340f * d
+        val available = { h: Float -> h * (1f - 2 * HomeWidgetSpecs.EDGE_FRACTION) }
+        val inner = w * (1f - 2 * HomeWidgetSpecs.EDGE_FRACTION)
+        fun spec(hDp: Float, clockSize: Float = 1f, tablet: Boolean = false, width: Float = w) = HomeWidgetSpecs.simple(
+            width, hDp * d, widgetLayoutForHeight(hDp), ClockAlignment.START, false, 0.58f, anton, canCrop = true,
+            minTextPx = minTextDp(tablet) * d, clockSize = clockSize, tablet = tablet,
+        )
+        val normal = spec(276f)
+        var previous = normal
+        // 4×4 → 4×5 → 4×6 (o 2 riadky viac): doplnky rastú, nikdy sa nezmenšia.
+        for (hDp in listOf(349f, 422f)) {
+            val tall = spec(hDp)
+            assertTrue("$hDp: ${tall.totalHeightPx} > ${available(hDp * d)}", tall.totalHeightPx <= available(hDp * d) + 0.5f)
+            assertTrue("$hDp icon ${tall.iconPx} vs ${previous.iconPx}", tall.iconPx >= previous.iconPx - 0.01f)
+            assertTrue("$hDp forecast", tall.forecastTextPx >= previous.forecastTextPx - 0.01f)
+            // Riadok počasia (ikona + text) sa zmestí na šírku.
+            assertTrue("$hDp width", tall.iconPx * 1.12f + tall.labelPx * 0.56f * 20f <= inner * 1.02f)
+            previous = tall
+        }
+        assertTrue("4×6 weather is clearly bigger", previous.iconPx > normal.iconPx * 1.2f)
+        // Menšie hodiny doplnky nezväčšia (zostanú rovnaké ako pri plnej veľkosti hodín).
+        assertEquals(previous.iconPx, spec(422f, clockSize = 0.6f).iconPx, 0.5f)
+        // Vysoký tablet: väčšie než bežný tablet a stále sa zmestí.
+        val tw = 600f * d
+        val tabletTall = spec(700f, tablet = true, width = tw)
+        assertTrue(tabletTall.totalHeightPx <= available(700f * d) + 0.5f)
+        assertTrue(tabletTall.iconPx > spec(450f, tablet = true, width = tw).iconPx)
+    }
 }

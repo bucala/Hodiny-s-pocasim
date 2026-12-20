@@ -1,0 +1,3 @@
+• Frekvencia animácií: Auto alebo 30/60/90/120 Hz podľa displeja
+• Widget sa dá roztiahnuť o 2 riadky a stĺpce viac, počasie sa zväčší
+• Rýchlejšie prekresľovanie widgetu a náhľadu

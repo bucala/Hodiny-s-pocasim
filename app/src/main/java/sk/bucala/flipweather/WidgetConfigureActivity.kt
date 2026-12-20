@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import sk.bucala.flipweather.display.AnimationEnvironment
 import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.settings.ClockFont
 import sk.bucala.flipweather.settings.IconSet
@@ -79,8 +80,11 @@ class WidgetConfigureActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as FlipWeatherApp).container
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                ConfigureScreen(container)
+            val settings by container.settingsStore.settings.collectAsState(initial = null)
+            AnimationEnvironment(settings?.animationHz ?: 0) {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    ConfigureScreen(container)
+                }
             }
         }
     }

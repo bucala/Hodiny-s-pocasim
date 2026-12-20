@@ -1,6 +1,7 @@
 package sk.bucala.flipweather.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import sk.bucala.flipweather.ui.theme.WidgetThemeMode
 import sk.bucala.flipweather.ui.widget.WidgetLayout
@@ -79,5 +80,32 @@ class DetailWindowSettingsTest {
         val merged = s.withAppearanceOf(WidgetSettings())
         assertEquals(0.6f, merged.detailBlur)
         assertEquals(0xFFF4F4F4, merged.detailBackground)
+    }
+}
+
+class AppOnlySettingsTest {
+    @Test
+    fun `settings the home widget does not use do not redraw it`() {
+        val s = WidgetSettings()
+        val other = s.copy(
+            refreshIntervalMinutes = 15,
+            unlockAnimation = true,
+            detailBackground = 0xFF102030,
+            detailText = 0xFFEEEEEE,
+            detailOpacity = 0.3f,
+            detailBlur = 0.8f,
+            animationHz = 120,
+        )
+        assertEquals(s.widgetRelevant(), other.widgetRelevant())
+        // Vzhľad widgetu sa naďalej prejaví.
+        assertNotEquals(s.widgetRelevant(), s.copy(homeAnimation = true).widgetRelevant())
+        assertNotEquals(s.widgetRelevant(), s.copy(clockFont = ClockFont.CUSTOM).widgetRelevant())
+        assertNotEquals(s.widgetRelevant(), s.copy(use24h = !s.use24h).widgetRelevant())
+    }
+
+    @Test
+    fun `animation rate survives a round trip and defaults to auto`() {
+        assertEquals(0, WidgetSettings().animationHz)
+        assertEquals(90, WidgetSettings.decode(WidgetSettings.encode(WidgetSettings(animationHz = 90))).animationHz)
     }
 }

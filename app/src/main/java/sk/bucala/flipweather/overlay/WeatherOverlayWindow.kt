@@ -6,6 +6,7 @@ import android.graphics.PixelFormat
 import android.hardware.input.InputManager
 import android.os.Build
 import android.util.Log
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -14,7 +15,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import sk.bucala.flipweather.display.DisplayRefresh
 import sk.bucala.flipweather.ui.overlay.OverlayScene
+import sk.bucala.flipweather.ui.weather.FrameGate
+import sk.bucala.flipweather.ui.weather.FramePacing
 import sk.bucala.flipweather.ui.overlay.UnlockOverlayTiming
 import sk.bucala.flipweather.ui.overlay.drawUnlockOverlay
 import android.graphics.Canvas as AndroidCanvas
@@ -39,9 +43,11 @@ class WeatherOverlayWindow(private val context: Context) {
 
     val isShowing: Boolean get() = view != null
 
-    fun show(scene: OverlayScene, onGone: () -> Unit) {
+    /** @param animationHz nastavenie „Frekvencia animácií" (0 = Auto: plná frekvencia displeja). */
+    fun show(scene: OverlayScene, animationHz: Int = FramePacing.AUTO, onGone: () -> Unit) {
         dismiss()
-        val overlay = WeatherOverlayView(context, scene) {
+        val pacing = FramePacing.of(DisplayRefresh.sanitize(context, animationHz))
+        val overlay = WeatherOverlayView(context, scene, pacing.effectFps) {
             dismiss()
             onGone()
         }
@@ -67,6 +73,8 @@ class WeatherOverlayWindow(private val context: Context) {
                 val max = context.getSystemService(InputManager::class.java)?.maximumObscuringOpacityForTouch ?: 0.8f
                 alpha = max.coerceAtMost(0.8f)
             }
+            // Pevná frekvencia z nastavení (Auto = rozhoduje systém).
+            DisplayRefresh.prefer(this, DisplayRefresh.display(context), pacing.windowHz)
         }
         try {
             windowManager.addView(overlay, params)
@@ -120,16 +128,26 @@ class WeatherOverlayWindow(private val context: Context) {
 }
 
 /**
- * View, ktorý každý snímok vykreslí scénu z Compose `DrawScope` priamo do hardvérového
- * Canvasu okna (bez Compose runtime, Lifecycle ani SavedState – v službe ich netreba).
+ * View, ktorý vykreslí scénu z Compose `DrawScope` priamo do hardvérového Canvasu okna
+ * (bez Compose runtime, Lifecycle ani SavedState – v službe ich netreba). Snímky sa plánujú
+ * cez [Choreographer] najviac [fps]-krát za sekundu (vynechaný vsync nič neprekreslí).
  */
 @SuppressLint("ViewConstructor")
 private class WeatherOverlayView(
     context: Context,
     private val scene: OverlayScene,
+    fps: Float,
     private val onFinished: () -> Unit,
 ) : View(context) {
 
+    private val gate = FrameGate(fps)
+    private val choreographer = Choreographer.getInstance()
+    private val nextFrame = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (finished || !isAttachedToWindow) return
+            if (gate.shouldDraw(frameTimeNanos)) invalidate() else choreographer.postFrameCallback(this)
+        }
+    }
     private val drawScope = CanvasDrawScope()
     private val density = Density(context.resources.displayMetrics.density, context.resources.configuration.fontScale)
     private var startNs = -1L
@@ -138,10 +156,12 @@ private class WeatherOverlayView(
 
     /** Prvé ťuknutie: animácia do 0,4 s plynulo zmizne. */
     fun fadeOutQuickly() {
-        if (tapNs < 0) {
-            tapNs = System.nanoTime()
-            postInvalidateOnAnimation()
-        }
+        if (tapNs < 0) tapNs = System.nanoTime()
+    }
+
+    override fun onDetachedFromWindow() {
+        choreographer.removeFrameCallback(nextFrame)
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: AndroidCanvas) {
@@ -155,7 +175,10 @@ private class WeatherOverlayView(
             }
         }
         if (t < UnlockOverlayTiming.DURATION_S && tapFade > 0f) {
-            postInvalidateOnAnimation()
+            // Vždy najviac jedno čakajúce volanie (aj keď systém prekreslí view sám).
+            choreographer.removeFrameCallback(nextFrame)
+            val sleep = gate.sleepMs()
+            if (sleep > 0) choreographer.postFrameCallbackDelayed(nextFrame, sleep) else choreographer.postFrameCallback(nextFrame)
         } else if (!finished) {
             finished = true
             post(onFinished)

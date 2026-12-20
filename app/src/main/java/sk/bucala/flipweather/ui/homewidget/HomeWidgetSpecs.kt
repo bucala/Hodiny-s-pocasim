@@ -109,11 +109,17 @@ object HomeWidgetSpecs {
     /** Doplnky vedľa hodín: najviac toľkokrát väčšie, než by vychádzali z hodín. */
     const val ROW_EXTRAS_MAX_BOOST = 2.4f
 
+    /** Doplnky pod hodinami vo vysokom widgete (5–6 riadkov): najviac toľkokrát väčšie. */
+    const val COLUMN_EXTRAS_MAX_BOOST = 1.6f
+
     /** Odhad dĺžky popisu „Polojasno · Bratislava" v znakoch (dlhší sa skráti trojbodkou). */
     const val LABEL_CHARS = 20f
 
     /** To isté v dvoch riadkoch (dlhší z „Polojasno" / „Bratislava"). */
     const val LABEL_CHARS_TWO_LINES = 12f
+
+    /** „Vlhkosť 78 %" / „Vietor 14 km/h" – najdlhší z troch detailov (znaky). */
+    private const val DETAILS_CHARS = 14f
 
     /** Priemerná šírka znaku sans-serif-medium × veľkosť písma. */
     private const val CHAR_EM = 0.56f
@@ -265,12 +271,41 @@ object HomeWidgetSpecs {
                 val forecastW = max(base.forecastIconPx, base.forecastTextPx * 1.1f * CHAR_EM * forecastChars)
                 val byWidth = min(
                     if (content.weather) extrasW / weatherW else Float.MAX_VALUE,
-                    if (content.forecast) extrasW / 3f / forecastW else Float.MAX_VALUE,
+                    min(
+                        if (content.forecast) extrasW / 3f / forecastW else Float.MAX_VALUE,
+                        if (content.details) extrasW / 3f / (base.detailsTextPx * CHAR_EM * DETAILS_CHARS) else Float.MAX_VALUE,
+                    ),
                 )
                 min(byHeight, byWidth).coerceIn(1f, ROW_EXTRAS_MAX_BOOST)
             }
-            tablet -> TABLET_EXTRAS_BOOST
-            else -> 1f
+            content.clockOnly -> 1f
+            // Pod hodinami: tablet väčšie počasie; vo vysokom widgete (o riadky navyše) sa doplnky
+            // zväčšia do voľnej výšky. Voľné miesto sa ráta s hodinami v plnej veľkosti – zmenšenie
+            // hodín doplnky nezväčší.
+            else -> {
+                val start = if (tablet) TABLET_EXTRAS_BOOST else 1f
+                val base = build(1f, start)
+                val clockFull = base.clockHeightPx / size
+                val free = available * 0.92f - clockFull
+                if (base.totalHeightPx >= available || base.extrasHeightPx <= 0f || free <= base.extrasHeightPx) {
+                    start
+                } else {
+                    val inner = widthPx * (1f - 2 * EDGE_FRACTION)
+                    val forecastChars = if (layout == WidgetLayout.MAX_AREA) 8 else 5
+                    val weatherW = base.iconPx * 1.12f + max(base.tempPx * 0.5f * 4, base.labelPx * CHAR_EM * LABEL_CHARS)
+                    val forecastW = base.forecastIconPx * 1.1f + base.forecastTextPx * 1.1f * CHAR_EM * forecastChars
+                    val detailsW = base.detailsTextPx * CHAR_EM * DETAILS_CHARS
+                    val byWidth = min(
+                        if (content.weather) inner / weatherW else Float.MAX_VALUE,
+                        min(
+                            if (content.forecast) inner / 3f / forecastW else Float.MAX_VALUE,
+                            if (content.details) inner / 3f / detailsW else Float.MAX_VALUE,
+                        ),
+                    )
+                    val byHeight = free / base.extrasHeightPx
+                    (start * min(byHeight, byWidth)).coerceIn(start, start * COLUMN_EXTRAS_MAX_BOOST)
+                }
+            }
         }
 
         // Výška rastie so zmenšovacím faktorom (okrem minimálnych veľkostí textu) → pár krokov stačí.

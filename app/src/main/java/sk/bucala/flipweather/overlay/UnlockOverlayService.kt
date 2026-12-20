@@ -103,8 +103,9 @@ class UnlockOverlayService : Service() {
         val app = application as FlipWeatherApp
         scope.launch {
             val snapshot = app.container.repository.snapshot.first() ?: return@launch
+            val settings = app.container.settingsStore.settings.first()
             val scene = OverlayScene.of(snapshot.current.condition, snapshot.current.isDay)
-            window.show(scene) {}
+            window.show(scene, settings.animationHz) {}
         }
     }
 
