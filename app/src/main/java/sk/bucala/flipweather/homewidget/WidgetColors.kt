@@ -19,6 +19,15 @@ object WidgetColors {
         )
     }
 
+    /**
+     * Material You na svetlej tapete za hodinami: tmavšie tóny tej istej palety (hodiny, minúty).
+     * Null, ak Material You nie je zapnuté – vtedy sa farby z nastavení iba doladia na kontrast.
+     */
+    fun lightBackdropTones(context: Context, settings: WidgetSettings): Pair<Int, Int>? {
+        if (!settings.materialYou || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return context.getColor(android.R.color.system_accent1_700) to context.getColor(android.R.color.system_accent1_500)
+    }
+
     /** Material You je k dispozícii (Android 12+). */
     val available: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }

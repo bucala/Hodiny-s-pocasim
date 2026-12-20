@@ -526,9 +526,16 @@ FUN_FRAME = f"""{HEADER}<!-- Jeden krok hodinového prekvapenia (dieťa ViewFlip
 """
 
 
+def dark(xml):
+    """Tmavá varianta: texty takmer čierne so svetlým „halo" (farby nastaví aj HomeWidgetRenderer)."""
+    out = xml.replace('style="@style/WidgetShadowText"', 'style="@style/WidgetShadowTextDark"')
+    out = out.replace('android:textColor="#EEFFFFFF"', 'android:textColor="#E61B1E23"')
+    return out.replace('android:textColor="#FFFFFFFF"', 'android:textColor="#FF1B1E23"')
+
+
 def main():
     RES.mkdir(parents=True, exist_ok=True)
-    for old in RES.glob("widget_simple_*.xml"):
+    for old in [*RES.glob("widget_simple_*.xml"), *RES.glob("widget_flip_*.xml")]:
         old.unlink()
     # Každé rozloženie dvakrát (…_alt je identická kópia): HomeWidgets ich pri plnom
     # prekreslení strieda, aby launcher widget vytvoril nanovo namiesto prepoužitia pohľadov –
@@ -539,9 +546,10 @@ def main():
         ("widget_flip", flip()),
         ("widget_flip_wide", flip(wide=True)),
     ):
-        text = reindent(body)
-        (RES / f"{name}.xml").write_text(text, encoding="utf-8")
-        (RES / f"{name}_alt.xml").write_text(text, encoding="utf-8")
+        # …_dark: tmavé texty so svetlým tieňom na svetlej tapete (RemoteViews tieň meniť nevedia).
+        for suffix, text in (("", reindent(body)), ("_dark", dark(reindent(body)))):
+            (RES / f"{name}{suffix}.xml").write_text(text, encoding="utf-8")
+            (RES / f"{name}{suffix}_alt.xml").write_text(text, encoding="utf-8")
     old_frame = RES / "widget_anim_frame.xml"
     if old_frame.exists():
         old_frame.unlink()

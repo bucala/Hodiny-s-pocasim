@@ -40,17 +40,33 @@ object WidgetFonts {
         ClockFont.ORBITRON -> Face.ORBITRON
     }
 
-    /** @param wide tablet: hodiny vľavo, doplnky vpravo */
+    /**
+     * @param wide tablet: hodiny vľavo, doplnky vpravo
+     * @param alt identická kópia rozloženia (striedaním launcher widget vytvorí nanovo)
+     * @param dark tmavé texty so svetlým tieňom (svetlá tapeta za widgetom)
+     */
     @LayoutRes
-    /** [alt] = identická kópia rozloženia (striedaním launcher widget vytvorí nanovo). */
-    fun simpleLayout(wide: Boolean = false, alt: Boolean = false): Int = when {
+    fun simpleLayout(wide: Boolean = false, alt: Boolean = false, dark: Boolean = false): Int = when {
+        dark -> when {
+            wide && alt -> R.layout.widget_simple_wide_dark_alt
+            wide -> R.layout.widget_simple_wide_dark
+            alt -> R.layout.widget_simple_dark_alt
+            else -> R.layout.widget_simple_dark
+        }
         wide && alt -> R.layout.widget_simple_wide_alt
         wide -> R.layout.widget_simple_wide
         alt -> R.layout.widget_simple_alt
         else -> R.layout.widget_simple
     }
 
-    fun flipLayout(wide: Boolean = false, alt: Boolean = false): Int = when {
+    @LayoutRes
+    fun flipLayout(wide: Boolean = false, alt: Boolean = false, dark: Boolean = false): Int = when {
+        dark -> when {
+            wide && alt -> R.layout.widget_flip_wide_dark_alt
+            wide -> R.layout.widget_flip_wide_dark
+            alt -> R.layout.widget_flip_dark_alt
+            else -> R.layout.widget_flip_dark
+        }
         wide && alt -> R.layout.widget_flip_wide_alt
         wide -> R.layout.widget_flip_wide
         alt -> R.layout.widget_flip_alt

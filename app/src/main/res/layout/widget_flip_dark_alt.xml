@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generované: tools/generate_widget_layouts.py – needitovať ručne. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:baselineAligned="false"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/glass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/glass_bg"
+                style="@style/WidgetImage" />
+
+            <LinearLayout
+                android:id="@+id/cards_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/card_hours"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <ImageView
+                        android:id="@+id/card_hours_face"
+                        style="@style/WidgetImage" />
+
+                    <TextClock
+                        android:id="@+id/clock_hours"
+                        style="@style/WidgetFlipDigits"
+                        android:format12Hour="HH"
+                        android:format24Hour="HH" />
+
+                    <TextClock
+                        android:id="@+id/clock_ampm"
+                        style="@style/WidgetFlipDigits"
+                        android:layout_gravity="bottom|start"
+                        android:format12Hour="a"
+                        android:format24Hour="a"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/card_hours_overlay"
+                        style="@style/WidgetImage" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/cards_gap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="1dp" />
+
+                <FrameLayout
+                    android:id="@+id/card_minutes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <ImageView
+                        android:id="@+id/card_minutes_face"
+                        style="@style/WidgetImage" />
+
+                    <TextClock
+                        android:id="@+id/clock_minutes"
+                        style="@style/WidgetFlipDigits"
+                        android:format12Hour="mm"
+                        android:format24Hour="mm" />
+
+                    <ImageView
+                        android:id="@+id/card_minutes_overlay"
+                        style="@style/WidgetImage" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/weather_icon"
+                style="@style/WidgetImage"
+                android:layout_gravity="top|center_horizontal" />
+
+            <ViewFlipper
+                android:id="@+id/weather_anim"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:autoStart="true"
+                android:flipInterval="1000"
+                android:measureAllChildren="true"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/anim_0"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_1"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_2"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_3"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_4"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_5"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_6"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_7"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_8"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_9"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_10"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_11"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_12"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_13"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_14"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_15"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_16"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_17"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_18"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_19"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_20"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_21"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_22"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_23"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_24"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_25"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_26"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_27"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_28"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_29"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_30"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_31"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_32"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_33"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_34"
+                    style="@style/WidgetImage" />
+
+                <ImageView
+                    android:id="@+id/anim_35"
+                    style="@style/WidgetImage" />
+            </ViewFlipper>
+
+            <LinearLayout
+                android:id="@+id/info_left"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/weather_city"
+                    style="@style/WidgetShadowTextDark"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:id="@+id/weather_condition"
+                    style="@style/WidgetShadowTextDark"
+                    android:fontFamily="sans-serif-medium"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/info_right"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextClock
+                    android:id="@+id/clock_date"
+                    style="@style/WidgetShadowTextDark"
+                    android:format12Hour="d. MMMM"
+                    android:format24Hour="d. MMMM" />
+
+                <TextClock
+                    android:id="@+id/clock_day"
+                    style="@style/WidgetShadowTextDark"
+                    android:format12Hour="EEEE"
+                    android:format24Hour="EEEE" />
+
+                <TextView
+                    android:id="@+id/weather_temp"
+                    style="@style/WidgetShadowTextDark"
+                    android:fontFamily="sans-serif-condensed"
+                    android:includeFontPadding="false"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/details_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/detail_feels"
+                    style="@style/WidgetShadowTextDark"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:gravity="start"
+                    android:textColor="#E61B1E23" />
+
+                <TextView
+                    android:id="@+id/detail_wind"
+                    style="@style/WidgetShadowTextDark"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:textColor="#E61B1E23" />
+
+                <TextView
+                    android:id="@+id/detail_humidity"
+                    style="@style/WidgetShadowTextDark"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:textColor="#E61B1E23" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/dock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/dock_bg"
+                style="@style/WidgetImage" />
+
+            <LinearLayout
+                android:id="@+id/dock_items"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/forecast_0"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/forecast_0_icon"
+                        style="@style/WidgetImage" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/forecast_0_day"
+                            style="@style/WidgetShadowTextDark"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <TextView
+                            android:id="@+id/forecast_0_temp"
+                            style="@style/WidgetShadowTextDark"
+                            android:fontFamily="sans-serif-condensed"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/forecast_1"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/forecast_1_icon"
+                        style="@style/WidgetImage" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/forecast_1_day"
+                            style="@style/WidgetShadowTextDark"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <TextView
+                            android:id="@+id/forecast_1_temp"
+                            style="@style/WidgetShadowTextDark"
+                            android:fontFamily="sans-serif-condensed"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/forecast_2"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/forecast_2_icon"
+                        style="@style/WidgetImage" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/forecast_2_day"
+                            style="@style/WidgetShadowTextDark"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <TextView
+                            android:id="@+id/forecast_2_temp"
+                            style="@style/WidgetShadowTextDark"
+                            android:fontFamily="sans-serif-condensed"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <ViewFlipper
+        android:id="@+id/fun_anim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:clickable="false"
+        android:focusable="false"
+        android:flipInterval="1000"
+        android:visibility="gone" />
+
+    <!-- Živé snímky GIF-u: jednoduchý dizajn ich dostáva čiastočnými aktualizáciami z aplikácie
+        (nezávisí od toho, či launcher rozbehne ViewFlipper). Poloha = odsadenie rámu. -->
+    <FrameLayout
+        android:id="@+id/fun_live_holder"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/fun_live"
+            style="@style/WidgetImage" />
+    </FrameLayout>
+</FrameLayout>

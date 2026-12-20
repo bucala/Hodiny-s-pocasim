@@ -194,6 +194,15 @@
     <string name="material_you">Farby z tapety (Material You)</string>
     <string name="material_you_hint">Hodiny a minúty preberú farby palety tapety; po zmene tapety sa prejavia do minúty.</string>
     <string name="material_you_unavailable">Farby z tapety vyžadujú Android 12 alebo novší.</string>
+    <string name="wallpaper_title">Tapeta za widgetom</string>
+    <string name="wallpaper_adapt">Farby podľa tapety</string>
+    <string name="wallpaper_adapt_hint">Widget zistí, čo je za ním na ploche: na svetlej oblohe použije tmavé písmo, na tmavej svetlé a farby hodín doladí na dobrý kontrast (ako hodiny na zamknutej obrazovke). Po otočení tabletu sa riadi tou časťou tapety, ktorá je za widgetom v novej orientácii.</string>
+    <string name="wallpaper_access_granted">Prístup k tapete povolený – farby sa riadia presne tou časťou tapety, ktorá je za hodinami a za počasím.</string>
+    <string name="wallpaper_access_missing">Bez prístupu k obrázku tapety sa farby riadia iba celkovým tónom tapety. Android obrázok tapety vydá len s povolením „Prístup ku všetkým súborom“ (Android 13 a novší) alebo s povolením na fotky a médiá (Android 8.1–12). Aplikácia z úložiska nečíta nič iné, zmenšená kópia tapety ostáva iba v aplikácii.</string>
+    <string name="wallpaper_grant">Povoliť prístup k tapete</string>
+    <string name="wallpaper_live">Živá (animovaná) tapeta – farby sa riadia jej celkovým tónom.</string>
+    <string name="wallpaper_place_known">Poloha widgetu na ploche je v tejto orientácii známa.</string>
+    <string name="wallpaper_place_unknown">Ťukni raz na widget na ploche (mimo počasia) – tak zistí, kde presne leží. Na tablete raz v každej orientácii.</string>
     <string name="night_title">Nočný režim</string>
     <string name="night_off">Vypnutý</string>
     <string name="night_dim">Stlmiť</string>

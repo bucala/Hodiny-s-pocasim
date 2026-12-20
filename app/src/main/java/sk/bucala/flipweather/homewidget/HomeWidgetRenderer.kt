@@ -6,10 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -31,7 +31,14 @@ import sk.bucala.flipweather.settings.ClockAlignment
 import sk.bucala.flipweather.settings.NightMode
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
+import sk.bucala.flipweather.ui.homewidget.Area
+import sk.bucala.flipweather.ui.homewidget.Backdrop
 import sk.bucala.flipweather.ui.homewidget.ClockImageLayout
+import sk.bucala.flipweather.ui.homewidget.ClockTones
+import sk.bucala.flipweather.ui.homewidget.ColorMath
+import sk.bucala.flipweather.ui.homewidget.FlipHomeSpec
+import sk.bucala.flipweather.ui.homewidget.Ink
+import sk.bucala.flipweather.ui.homewidget.areas
 import sk.bucala.flipweather.ui.homewidget.FontMetricsEm
 import sk.bucala.flipweather.ui.homewidget.FunAnimation
 import sk.bucala.flipweather.ui.homewidget.HomeAnimation
@@ -99,20 +106,44 @@ internal object HomeWidgetRenderer {
         if (settings.style == WidgetStyle.SIMPLE) {
             // Čas sa každú minútu obnovuje čiastočnou aktualizáciou ([clockTick]), ktorá sa spoľahlivo
             // zlúči iba s jednoduchým RemoteViews → jedno rozloženie pre aktuálnu orientáciu.
-            return build(context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive, alt, funLive)
+            return build(
+                context, settings, snapshot, today, currentSize(context, sizes), bitmapBudgetBytes(context), funActive, alt, funLive,
+                appWidgetId, landscape(context),
+            )
         }
         val budget = bitmapBudgetBytes(context) / sizes.size
+        // Každá veľkosť patrí jednej orientácii – pod widgetom je po otočení iná časť tapety.
+        val landscape = orientations(context, sizes)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && sizes.size > 1) {
-            return RemoteViews(sizes.associateWith { build(context, settings, snapshot, today, it, budget, funActive, alt) })
+            return RemoteViews(
+                sizes.associateWith { build(context, settings, snapshot, today, it, budget, funActive, alt, appWidgetId = appWidgetId, landscape = landscape.getValue(it)) },
+            )
         }
         if (sizes.size == 2) {
             // Pred API 31: konštruktor (na šírku, na výšku).
             return RemoteViews(
-                build(context, settings, snapshot, today, sizes[1], budget, funActive, alt),
-                build(context, settings, snapshot, today, sizes[0], budget, funActive, alt),
+                build(context, settings, snapshot, today, sizes[1], budget, funActive, alt, appWidgetId = appWidgetId, landscape = true),
+                build(context, settings, snapshot, today, sizes[0], budget, funActive, alt, appWidgetId = appWidgetId, landscape = false),
             )
         }
-        return build(context, settings, snapshot, today, sizes.first(), budget, funActive, alt)
+        return build(context, settings, snapshot, today, sizes.first(), budget, funActive, alt, appWidgetId = appWidgetId, landscape = landscape(context))
+    }
+
+    /** Displej je práve na šírku. */
+    private fun landscape(context: Context): Boolean =
+        context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /**
+     * Orientácia každej veľkosti z mapy: najširšie patria k displeju na šírku, najužšie na výšku
+     * (rovnako ako [currentSize]). Jediná veľkosť = aktuálna orientácia.
+     */
+    private fun orientations(context: Context, sizes: List<SizeF>): Map<SizeF, Boolean> {
+        val aspects = sizes.map { it.width / it.height }
+        val min = aspects.min()
+        val max = aspects.max()
+        if (max - min < 0.05f) return sizes.associateWith { landscape(context) }
+        val mid = (min + max) / 2f
+        return sizes.associateWith { it.width / it.height > mid }
     }
 
     /**
@@ -125,8 +156,10 @@ internal object HomeWidgetRenderer {
         snapshot: WeatherSnapshot?,
         sizeDp: SizeF,
         today: LocalDate = LocalDate.now(),
+        /** Tapeta za widgetom (nastavenia); null = farby presne podľa nastavení (šetrič obrazovky). */
+        backdrop: BackdropSampler? = null,
     ): RemoteViews {
-        val ctx = renderContext(context, settings, snapshot, today, sizeDp, bitmapBudgetBytes(context), interactive = false)
+        val ctx = renderContext(context, settings, snapshot, today, sizeDp, bitmapBudgetBytes(context), interactive = false, backdrop = backdrop)
         return when (settings.style) {
             WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
             WidgetStyle.FLIP -> ctx.flip(sizeDp)
@@ -147,11 +180,14 @@ internal object HomeWidgetRenderer {
         today: LocalDate,
         renderedSize: SizeF?,
         alt: Boolean,
+        /** Rozloženie posledného úplného vykreslenia (null = neznáme). */
+        renderedLayout: Int? = null,
     ): RemoteViews? {
         if (settings.style != WidgetStyle.SIMPLE) return null
         val size = currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
         if (size != renderedSize) return null
-        return renderContext(context, settings, snapshot, today, size, 0L, alt = alt).simpleClockOnly(size)
+        return renderContext(context, settings, snapshot, today, size, 0L, alt = alt, appWidgetId = appWidgetId, landscape = landscape(context))
+            .simpleClockOnly(size, renderedLayout)
     }
 
     /** Kam a v akej veľkosti posielať živé snímky GIF-u (jednoduchý dizajn), null = nedá sa. */
@@ -176,7 +212,8 @@ internal object HomeWidgetRenderer {
     ): FunLivePlan? {
         if (settings.style != WidgetStyle.SIMPLE || FunFrames.count(context) == 0) return null
         val size = currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
-        return renderContext(context, settings, snapshot, today, size, 0L, alt = alt).funLivePlan(size)
+        return renderContext(context, settings, snapshot, today, size, 0L, alt = alt, appWidgetId = appWidgetId, landscape = landscape(context))
+            .funLivePlan(size)
     }
 
     /**
@@ -264,8 +301,13 @@ internal object HomeWidgetRenderer {
         funActive: Boolean,
         alt: Boolean,
         funLive: Boolean = false,
+        appWidgetId: Int? = null,
+        landscape: Boolean = false,
     ): RemoteViews {
-        val ctx = renderContext(context, settings, snapshot, today, sizeDp, budgetBytes, funActive, alt, funLive = funLive)
+        val ctx = renderContext(
+            context, settings, snapshot, today, sizeDp, budgetBytes, funActive, alt,
+            funLive = funLive, appWidgetId = appWidgetId, landscape = landscape,
+        )
         return when (settings.style) {
             WidgetStyle.SIMPLE -> ctx.simple(sizeDp)
             WidgetStyle.FLIP -> ctx.flip(sizeDp)
@@ -283,11 +325,20 @@ internal object HomeWidgetRenderer {
         alt: Boolean = false,
         interactive: Boolean = true,
         funLive: Boolean = false,
+        appWidgetId: Int? = null,
+        landscape: Boolean = false,
+        backdrop: BackdropSampler? = null,
     ): RenderContext {
         val dm = context.resources.displayMetrics
         val config = context.resources.configuration
         val tablet = isTablet(settings.deviceMode, config.smallestScreenWidthDp)
         val locale = config.locales[0] ?: Locale.getDefault()
+        val sampler = when {
+            !settings.adaptToWallpaper -> null
+            backdrop != null -> backdrop
+            appWidgetId != null -> runCatching { BackdropSampler.of(context, appWidgetId, sizeDp, landscape) }.getOrNull()
+            else -> null
+        }
         return RenderContext(
             context,
             WidgetColors.resolve(context, settings),
@@ -301,6 +352,8 @@ internal object HomeWidgetRenderer {
             alt,
             interactive,
             funLive,
+            appWidgetId,
+            sampler,
         )
     }
 
@@ -321,6 +374,10 @@ internal object HomeWidgetRenderer {
         val interactive: Boolean,
         /** GIF neprehráva ViewFlipper, ale aplikácia posiela snímky do `fun_live` ([funLiveFrame]). */
         val funLive: Boolean = false,
+        /** Widget na ploche (null = náhľad). */
+        val appWidgetId: Int? = null,
+        /** Tapeta za widgetom; null = farby presne podľa nastavení. */
+        val sampler: BackdropSampler? = null,
     ) {
         val now: LocalDateTime = LocalDateTime.now()
         val sun = WidgetAppearance.sunTimes(snapshot, now.toLocalDate())
@@ -386,7 +443,53 @@ internal object HomeWidgetRenderer {
             val widthPx: Float,
             val metrics: FontMetricsEm,
             val datePattern: String,
+            val look: SimpleLook,
+            /** Rozloženie: tmavá varianta (svetlý tieň textov) na svetlej tapete. */
+            val layoutId: Int,
         )
+
+        /** Farby jednoduchého dizajnu na tapete za ním. */
+        private class SimpleLook(val hour: Int, val minute: Int, val clockShadow: Int, val ink: Ink)
+
+        /**
+         * Čo je za hodinami a za doplnkami: vzorka tapety (pod voliteľnou doskou) → farby hodín
+         * s dostatočným kontrastom a svetlé alebo tmavé texty. Bez tapety farby z nastavení.
+         */
+        private fun simpleLook(spec: SimpleHomeSpec, widthPx: Float, heightPx: Float): SimpleLook {
+            val s = sampler ?: return SimpleLook(settings.hourColor.toInt(), settings.minuteColor.toInt(), ClockTones.DARK_SHADOW, Ink.LIGHT)
+            val areas = spec.areas(widthPx, heightPx)
+            val panel = if (settings.simplePanel) panelFill(glass(settings.theme, forceSky = true)) else null
+            fun backdrop(area: Area): Backdrop = s.at(area).let { if (panel != null) it.under(panel) else it }
+            val clock = backdrop(areas.clock)
+            val extras = areas.extras?.let(::backdrop) ?: clock
+            val (hour, minute) = clockColors(clock)
+            return SimpleLook(hour, minute, ClockTones.shadowFor(hour), Ink.on(extras))
+        }
+
+        /** Priemerná farba skla dosky (prechod dvoch farieb). */
+        private fun panelFill(glass: GlassColors): Int = ColorMath.mix(glass.fill.map { it.toArgb() })
+
+        /** Farby hodín čitateľné na [backdrop]; Material You na svetlom pozadí berie tmavšie tóny palety. */
+        private fun clockColors(backdrop: Backdrop): Pair<Int, Int> {
+            val tones = if (backdrop.light) WidgetColors.lightBackdropTones(context, settings) else null
+            val hour = tones?.first ?: settings.hourColor.toInt()
+            val minute = tones?.second ?: settings.minuteColor.toInt()
+            return ClockTones.readable(hour, backdrop) to ClockTones.readable(minute, backdrop)
+        }
+
+        /** Farby textov preklápacích kariet: na doske ([glass]) a v docku s predpoveďou. */
+        private class FlipLook(val glass: Ink, val dock: Ink)
+
+        private fun flipLook(spec: FlipHomeSpec, widthPx: Float, heightPx: Float, glass: GlassColors): FlipLook {
+            val themed = Ink(glass.text.toArgb(), glass.secondaryText.toArgb(), dark = false)
+            val s = sampler ?: return FlipLook(themed, themed)
+            val fill = panelFill(glass)
+            val areas = spec.areas(widthPx, heightPx)
+            // Svetlé texty ostávajú vo farbách témy; tmavé iba tam, kde je doska na tapete svetlá.
+            fun ink(area: Area) = Ink.on(s.at(area).under(fill)).let { if (it.dark) it else themed }
+            val top = ink(areas.clock)
+            return FlipLook(top, areas.extras?.let(::ink) ?: top)
+        }
 
         private fun simpleFrame(sizeDp: SizeF): SimpleFrame {
             val dm = context.resources.displayMetrics
@@ -413,13 +516,20 @@ internal object HomeWidgetRenderer {
                 clockSize = settings.clockSize,
                 tablet = tablet,
             )
-            return SimpleFrame(spec, layout, widthPx, metrics, datePattern)
+            val look = simpleLook(spec, widthPx, heightPx)
+            val layoutId = WidgetFonts.simpleLayout(wide = spec.arrangement == WidgetArrangement.ROW, alt = alt, dark = look.ink.dark)
+            return SimpleFrame(spec, layout, widthPx, metrics, datePattern, look, layoutId)
         }
 
-        /** Iba nový čas (čiastočná aktualizácia každú minútu). */
-        fun simpleClockOnly(sizeDp: SizeF): RemoteViews {
+        /**
+         * Iba nový čas (čiastočná aktualizácia každú minútu). Null, ak by mal widget teraz iné
+         * rozloženie ako pri poslednom úplnom vykreslení (napr. svetlé ↔ tmavé texty podľa tapety) –
+         * čiastočná aktualizácia s iným rozložením by launcher prinútila nafúknuť prázdny widget.
+         */
+        fun simpleClockOnly(sizeDp: SizeF, renderedLayout: Int? = null): RemoteViews? {
             val frame = simpleFrame(sizeDp)
-            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW, alt = alt))
+            if (renderedLayout != null && renderedLayout != frame.layoutId) return null
+            val rv = RemoteViews(context.packageName, frame.layoutId)
             clockImage(rv, frame)
             return rv
         }
@@ -428,7 +538,7 @@ internal object HomeWidgetRenderer {
             val frame = simpleFrame(sizeDp)
             val place = funPlace(frame.widthPx, sizeDp.height * context.resources.displayMetrics.density)
             return FunLivePlan(
-                WidgetFonts.simpleLayout(wide = frame.spec.arrangement == WidgetArrangement.ROW, alt = alt),
+                frame.layoutId,
                 // Jedna snímka na aktualizáciu – stačí rozumné rozlíšenie, ImageView ju roztiahne.
                 place.height.roundToInt().coerceIn(1, MAX_LIVE_FRAME_PX),
                 sizeDp,
@@ -461,10 +571,11 @@ internal object HomeWidgetRenderer {
                 typeface = WidgetFonts.simpleTypeface(context, settings.clockFont, settings.customFontPath),
                 capHeightEm = frame.metrics.capHeight,
                 texts = texts,
-                hourColor = settings.hourColor.toInt(),
-                minuteColor = settings.minuteColor.toInt(),
+                hourColor = frame.look.hour,
+                minuteColor = frame.look.minute,
                 showSeparator = settings.showSeparator,
                 center = settings.alignment == ClockAlignment.CENTER,
+                shadow = frame.look.clockShadow,
             )
             val l = rendered.layout
             rv.bitmapExact(R.id.clock_image, rendered.clock)
@@ -493,7 +604,8 @@ internal object HomeWidgetRenderer {
             val layout = frame.layout
             val widthPx = frame.widthPx
             val row = spec.arrangement == WidgetArrangement.ROW
-            val rv = RemoteViews(context.packageName, WidgetFonts.simpleLayout(wide = row, alt = alt))
+            val rv = RemoteViews(context.packageName, frame.layoutId)
+            val ink = frame.look.ink
             val center = settings.alignment == ClockAlignment.CENTER
             val horizontal = if (center) Gravity.CENTER_HORIZONTAL else Gravity.START
 
@@ -509,7 +621,8 @@ internal object HomeWidgetRenderer {
             simplePanel(rv, sizeDp)
             clockImage(rv, frame)
             rv.setDisplayedChild(R.id.clock_separator_blink, 0)
-            rv.click(R.id.clock_block, clockIntent())
+            // Ťuk na hodiny prejde na koreň widgetu (bez vlastného ťuku): systém tak k nemu pridá
+            // obdĺžnik celého widgetu – z neho sa učí poloha widgetu na ploche (farby podľa tapety).
 
             // Aktuálne počasie.
             rv.setViewVisibility(R.id.weather_row, if (spec.weatherVisible) View.VISIBLE else View.GONE)
@@ -525,7 +638,8 @@ internal object HomeWidgetRenderer {
                         spec.tempPx,
                         spec.widthScale,
                         frame.metrics.capHeight,
-                        Color.WHITE,
+                        ink.text,
+                        ClockTones.shadowFor(ink.text),
                     )
                     rv.bitmapExact(R.id.weather_temp, temp)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -565,13 +679,12 @@ internal object HomeWidgetRenderer {
                     rv.textPx(ids.temp, spec.forecastTextPx * 1.1f)
                 }
             }
-            details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx, color = 0xEEFFFFFF.toInt())
-            if (red) {
-                rv.setTextColor(R.id.weather_label, tc(Color.WHITE))
-                FORECAST.forEach { ids ->
-                    rv.setTextColor(ids.day, tc(0xEEFFFFFF.toInt()))
-                    rv.setTextColor(ids.temp, tc(Color.WHITE))
-                }
+            details(rv, visible = spec.detailsVisible, textPx = spec.detailsTextPx, paddingTop = spec.detailsTopPx, color = ink.secondary)
+            // Biele alebo tmavé podľa tapety za doplnkami (v červenom nočnom režime prefarbené).
+            rv.setTextColor(R.id.weather_label, tc(ink.text))
+            FORECAST.forEach { ids ->
+                rv.setTextColor(ids.day, tc(ink.secondary))
+                rv.setTextColor(ids.temp, tc(ink.text))
             }
             // Ťuk kdekoľvek mimo počasia = easter egg (aplikácia sa z widgetu neotvára).
             rv.click(R.id.widget_root, clockIntent())
@@ -609,9 +722,10 @@ internal object HomeWidgetRenderer {
             val arrangement = arrangementFor(tablet, sizeDp.width, sizeDp.height, content)
             val spec = HomeWidgetSpecs.flip(widthPx, heightPx, layout, WidgetFonts.flipMetrics(locale), content, arrangement, settings.clockSize)
             val row = spec.dockRows
-            val rv = RemoteViews(context.packageName, WidgetFonts.flipLayout(wide = row, alt = alt))
             val palette = WidgetPalettes.of(settings.theme)
             val glass = glass(settings.theme)
+            val look = flipLook(spec, widthPx, heightPx, glass)
+            val rv = RemoteViews(context.packageName, WidgetFonts.flipLayout(wide = row, alt = alt, dark = look.glass.dark))
             val corner = spec.glassCorner * settings.panelCorner
             val cardWpx = spec.cardW.roundToInt()
             val cardHpx = spec.cardH.roundToInt()
@@ -647,7 +761,7 @@ internal object HomeWidgetRenderer {
                 R.id.clock_ampm,
                 (spec.cardW * 0.1f).roundToInt(), 0, 0, (spec.cardH * 0.1f).roundToInt(),
             )
-            rv.click(R.id.cards_row, clockIntent())
+            // Ťuk na karty prejde na koreň widgetu (obdĺžnik celého widgetu → poloha na ploche).
 
             // Hero ikona – nakreslená PO kartách, prekrýva ich spodnú tretinu – a texty pod kartami.
             val current = snapshot?.current
@@ -680,8 +794,8 @@ internal object HomeWidgetRenderer {
                 for (id in listOf(R.id.weather_city, R.id.weather_condition, R.id.clock_date, R.id.clock_day, R.id.weather_temp)) {
                     rv.setInt(id, "setMaxWidth", side)
                 }
-                for (id in listOf(R.id.weather_city, R.id.clock_date, R.id.clock_day)) rv.setTextColor(id, tc(glass.secondaryText.toArgb()))
-                for (id in listOf(R.id.weather_condition, R.id.weather_temp)) rv.setTextColor(id, tc(glass.text.toArgb()))
+                for (id in listOf(R.id.weather_city, R.id.clock_date, R.id.clock_day)) rv.setTextColor(id, tc(look.glass.secondary))
+                for (id in listOf(R.id.weather_condition, R.id.weather_temp)) rv.setTextColor(id, tc(look.glass.text))
             }
 
             details(
@@ -690,7 +804,7 @@ internal object HomeWidgetRenderer {
                 textPx = spec.detailsPx,
                 paddingTop = spec.detailsTop,
                 horizontal = spec.pad,
-                color = glass.secondaryText.toArgb(),
+                color = look.glass.secondary,
             )
 
             // Dock s 3-dňovou predpoveďou: pod doskou, na tablete vpravo od nej.
@@ -715,8 +829,8 @@ internal object HomeWidgetRenderer {
                     rv.setTextViewText(ids.temp, dayTemperature(day, layout))
                     rv.textPx(ids.day, spec.dockTextPx)
                     rv.textPx(ids.temp, spec.dockTextPx * 1.15f)
-                    rv.setTextColor(ids.day, tc(glass.secondaryText.toArgb()))
-                    rv.setTextColor(ids.temp, tc(glass.text.toArgb()))
+                    rv.setTextColor(ids.day, tc(look.dock.secondary))
+                    rv.setTextColor(ids.temp, tc(look.dock.text))
                 }
             }
             rv.click(R.id.widget_root, clockIntent())
@@ -935,23 +1049,26 @@ internal object HomeWidgetRenderer {
         )
 
         /**
-         * Ťuk na čas: so zapnutým easter eggom broadcast, ktorý počíta rýchle ťuknutia (6× = GIF);
-         * inak, ako zvyšok widgetu, otvorí aplikáciu. Budíky sa už neotvárajú.
-         */
-        /**
-         * Ťuk mimo počasia: broadcast pre easter egg (počet ťuknutí v extra). Bez easter eggu
-         * nerobí nič – widget slúži iba na easter egg a okno s počasím.
+         * Ťuk mimo počasia: broadcast pre easter egg (počet ťuknutí v extra) a pre farby podľa
+         * tapety – systém k nemu pridá obdĺžnik widgetu na obrazovke ([Intent.getSourceBounds]),
+         * z ktorého sa učí poloha widgetu. Inak nerobí nič (aplikácia sa z widgetu neotvára).
          */
         fun clockIntent(): PendingIntent? {
-            if (!(settings.funAnimation && settings.funEasterEgg && FunFrames.count(context) > 0)) return null
-            return PendingIntent.getBroadcast(
-                context,
-                REQUEST_CLOCK_TAP,
-                Intent(context, ClockWeatherWidgetProvider::class.java)
-                    .setAction(HomeWidgets.ACTION_CLOCK_TAP)
-                    .putExtra(HomeWidgets.EXTRA_TAPS, settings.funTapCount),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            val egg = settings.funAnimation && settings.funEasterEgg && FunFrames.count(context) > 0
+            val id = appWidgetId
+            val learn = settings.adaptToWallpaper && id != null
+            if (!egg && !learn) return null
+            val intent = Intent(context, ClockWeatherWidgetProvider::class.java)
+                .setAction(HomeWidgets.ACTION_CLOCK_TAP)
+                .putExtra(HomeWidgets.EXTRA_TAPS, settings.funTapCount)
+                .putExtra(HomeWidgets.EXTRA_EGG, egg)
+            if (id != null) {
+                // Vlastný PendingIntent pre každý widget (iné data) – inak by si prepisovali extra.
+                intent.setData(Uri.parse("flipweather://widget/$id")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            }
+            // Obdĺžnik ťuku systém doplní iba do meniteľného PendingIntentu (explicitný, len pre tento receiver).
+            val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+            return PendingIntent.getBroadcast(context, REQUEST_CLOCK_TAP, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
         }
     }
 
