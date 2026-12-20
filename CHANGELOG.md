@@ -4,6 +4,28 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.6.0] – 2026-12-20
+
+### Pridané
+- **Farby podľa tapety** (Nastavenia → *Farby podľa tapety*, predvolene zapnuté): widget zistí,
+  čo je na tapete presne za ním, a ako hodiny zamykacej obrazovky prepne čas, deň, dátum,
+  počasie a predpoveď na tmavé so svetlou žiarou (svetlá tapeta) alebo svetlé s tieňom (tmavá).
+  Hodiny a minúty si nechajú odtieň a iba sa stmavia / zosvetlia na kontrast aspoň 3 : 1.
+  Hodiny a doplnky sa rozhodujú každé podľa svojej časti tapety; v preklápacom štýle texty na
+  doske podľa dosky zloženej s tapetou pod ňou.
+- **Poloha widgetu na ploche:** ťuk na widget (mimo počasia) prezradí jeho obdĺžnik na obrazovke;
+  pamätá sa pre každú orientáciu zvlášť. Po otočení tabletu sa widget prekreslí podľa časti
+  tapety, ktorá je za ním teraz; kým v novej orientácii neťukneš, poloha sa odvodí z druhej.
+- **Skutočná tapeta v náhľade:** za náhľadom widgetu v nastaveniach (aj pri pridávaní widgetu)
+  je výrez tapety, ktorý je za ním na ploche.
+- Povolenie na obrázok tapety (Android 8.1 – 12 *Fotky a médiá*, 13+ *Prístup ku všetkým
+  súborom*) je dobrovoľné – bez neho sa farby riadia celkovým tónom tapety, ktorý systém
+  zverejňuje bez povolenia. Zmenšená kópia tapety (640 px) ostáva v súkromnom priečinku aplikácie.
+
+### Zlepšené
+- **Material You** na svetlej tapete používa tmavšie odtiene tej istej farby.
+- Widget sa prekreslí do 2 s po zmene tapety a pri otočení displeja.
+
 ## [1.5.0] – 2026-12-20
 
 ### Pridané

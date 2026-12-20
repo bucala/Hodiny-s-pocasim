@@ -138,9 +138,11 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                     contentAlignment = Alignment.Center,
                 ) {
                     val cell = previewCellDp(settings.layout, tablet)
-                    WidgetPreview(cell) {
+                    // Za náhľadom tá časť tapety, ktorá je za widgetom na ploche (farby sa riadia ňou).
+                    val backdrop = rememberPreviewBackdrop(settings, cell.width, cell.height)
+                    WidgetPreview(cell, backdrop) {
                         // Vždy skutočný widget (rovnaké RemoteViews ako na ploche, s animáciami).
-                        RealWidgetPreview(settings, weather, cell.width, cell.height)
+                        RealWidgetPreview(settings, weather, cell.width, cell.height, backdrop = backdrop?.sampler)
                         FunPreviewOverlay(
                             settings = settings,
                             request = funPreview,
@@ -221,6 +223,9 @@ fun SettingsScreen(viewModel: WeatherViewModel) {
                         }
                     }
 
+                    Section(stringResource(R.string.wallpaper_title)) {
+                        WallpaperAdaptSection(settings, update)
+                    }
                     IconsAndPanelSection(settings, update)
                     NightModeSection(settings, weather, update)
                     HomeWidgetSection(settings, update)
@@ -391,7 +396,7 @@ private fun VisibilityRow(title: String, value: ExtraVisibility, onChange: (Extr
  * celý sa zmenší (graphicsLayer) – rozloženie vnútri ostáva presne ako na ploche.
  */
 @Composable
-private fun WidgetPreview(cell: CellSizeDp, content: @Composable () -> Unit) {
+private fun WidgetPreview(cell: CellSizeDp, backdrop: PreviewBackdrop? = null, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val scale = minOf(1f, maxWidth.value / cell.width)
         Box(Modifier.size((cell.width * scale).dp, (cell.height * scale).dp), contentAlignment = Alignment.Center) {
@@ -401,7 +406,8 @@ private fun WidgetPreview(cell: CellSizeDp, content: @Composable () -> Unit) {
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
-                    },
+                    }
+                    .previewBackdrop(backdrop),
             ) { content() }
         }
     }

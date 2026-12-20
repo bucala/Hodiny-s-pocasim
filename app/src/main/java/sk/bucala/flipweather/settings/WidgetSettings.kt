@@ -175,6 +175,11 @@ data class WidgetSettings(
     val panelOpacity: Float = 1f,
     /** Farby hodín a minút z tapety (Material You, Android 12+). */
     val materialYou: Boolean = false,
+    /**
+     * Farby podľa tapety za widgetom: na svetlej tapete tmavé texty, farby hodín s dostatočným
+     * kontrastom (ako hodiny na zamknutej obrazovke). Vypnuté = farby presne podľa nastavení.
+     */
+    val adaptToWallpaper: Boolean = true,
     val nightMode: NightMode = NightMode.OFF,
     /** Okno s počasím: farba pozadia (ARGB). Spoločné pre všetky widgety. */
     val detailBackground: Long = 0xFF000000,
@@ -219,6 +224,7 @@ data class WidgetSettings(
         panelCorner = from.panelCorner,
         panelOpacity = from.panelOpacity,
         materialYou = from.materialYou,
+        adaptToWallpaper = from.adaptToWallpaper,
         nightMode = from.nightMode,
     )
 

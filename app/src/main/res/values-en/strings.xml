@@ -192,6 +192,15 @@
     <string name="material_you">Wallpaper colours (Material You)</string>
     <string name="material_you_hint">Hours and minutes take the wallpaper palette; after a wallpaper change they update within a minute.</string>
     <string name="material_you_unavailable">Wallpaper colours need Android 12 or newer.</string>
+    <string name="wallpaper_title">Wallpaper behind the widget</string>
+    <string name="wallpaper_adapt">Adapt colours to the wallpaper</string>
+    <string name="wallpaper_adapt_hint">The widget finds out what is behind it on the home screen: dark text on a bright sky, light text on dark areas, and clock colours tuned for good contrast (like the lock screen clock). After rotating a tablet it follows the part of the wallpaper behind the widget in the new orientation.</string>
+    <string name="wallpaper_access_granted">Wallpaper access granted – colours follow exactly the part of the wallpaper behind the clock and the weather.</string>
+    <string name="wallpaper_access_missing">Without access to the wallpaper image, colours only follow the overall tone of the wallpaper. Android hands out the wallpaper image only with “All files access” (Android 13 and newer) or the photos and media permission (Android 8.1–12). The app reads nothing else from storage; a small copy of the wallpaper stays inside the app.</string>
+    <string name="wallpaper_grant">Allow wallpaper access</string>
+    <string name="wallpaper_live">Live (animated) wallpaper – colours follow its overall tone.</string>
+    <string name="wallpaper_place_known">The widget\'s position on the home screen is known for this orientation.</string>
+    <string name="wallpaper_place_unknown">Tap the widget on the home screen once (outside the weather) so it learns where exactly it sits. On a tablet, once in each orientation.</string>
     <string name="night_title">Night mode</string>
     <string name="night_off">Off</string>
     <string name="night_dim">Dim</string>

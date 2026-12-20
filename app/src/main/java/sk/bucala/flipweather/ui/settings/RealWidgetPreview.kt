@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import sk.bucala.flipweather.data.model.WeatherSnapshot
+import sk.bucala.flipweather.homewidget.BackdropSampler
 import sk.bucala.flipweather.homewidget.HomeWidgetRenderer
 import sk.bucala.flipweather.settings.WidgetSettings
 
@@ -32,12 +33,14 @@ import sk.bucala.flipweather.settings.WidgetSettings
  * Ťuky sa zachytia, nič sa neotvára.
  */
 @Composable
-fun RealWidgetPreview(
+internal fun RealWidgetPreview(
     settings: WidgetSettings,
     snapshot: WeatherSnapshot?,
     widthDp: Float,
     heightDp: Float,
     modifier: Modifier = Modifier,
+    /** Tapeta za widgetom (farby podľa nej); null = farby presne podľa nastavení. */
+    backdrop: BackdropSampler? = null,
 ) {
     val context = LocalContext.current
     var views by remember { mutableStateOf<RemoteViews?>(null) }
@@ -51,11 +54,11 @@ fun RealWidgetPreview(
     }
     // Iba nastavenia, ktoré widget mení (okno s počasím, frekvencia… náhľad neprekreslia).
     val relevant = remember(settings) { settings.widgetRelevant() }
-    LaunchedEffect(relevant, snapshot, widthDp, heightDp, minute) {
+    LaunchedEffect(relevant, snapshot, widthDp, heightDp, minute, backdrop) {
         delay(PREVIEW_DEBOUNCE_MS)
         views = withContext(Dispatchers.Default) {
             runCatching {
-                HomeWidgetRenderer.buildPreview(context.applicationContext, relevant, snapshot, SizeF(widthDp, heightDp))
+                HomeWidgetRenderer.buildPreview(context.applicationContext, relevant, snapshot, SizeF(widthDp, heightDp), backdrop = backdrop)
             }.onFailure { Log.w("RealWidgetPreview", "Náhľad sa nepodarilo vykresliť", it) }.getOrNull()
         }
     }

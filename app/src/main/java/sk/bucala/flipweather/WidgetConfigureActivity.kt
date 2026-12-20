@@ -57,6 +57,8 @@ import sk.bucala.flipweather.ui.settings.Label
 import sk.bucala.flipweather.ui.settings.RealWidgetPreview
 import sk.bucala.flipweather.ui.settings.Section
 import sk.bucala.flipweather.ui.settings.labelRes
+import sk.bucala.flipweather.ui.settings.previewBackdrop
+import sk.bucala.flipweather.ui.settings.rememberPreviewBackdrop
 import sk.bucala.flipweather.ui.theme.WidgetThemeMode
 
 /**
@@ -120,6 +122,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                 contentAlignment = Alignment.Center,
             ) {
                 val cell = previewCellDp(settings.layout, tablet)
+                // Za náhľadom tapeta, ktorá je na ploche za týmto widgetom.
+                val backdrop = rememberPreviewBackdrop(settings, cell.width, cell.height, widgetId)
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val scale = minOf(1f, maxWidth.value / cell.width)
                     Box(Modifier.size((cell.width * scale).dp, (cell.height * scale).dp), contentAlignment = Alignment.Center) {
@@ -129,9 +133,10 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 .graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
-                                },
+                                }
+                                .previewBackdrop(backdrop),
                         ) {
-                            RealWidgetPreview(settings, snapshot, cell.width, cell.height)
+                            RealWidgetPreview(settings, snapshot, cell.width, cell.height, backdrop = backdrop?.sampler)
                         }
                     }
                 }

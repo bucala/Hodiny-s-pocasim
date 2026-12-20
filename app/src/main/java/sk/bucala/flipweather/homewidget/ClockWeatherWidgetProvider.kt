@@ -22,6 +22,10 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
                 goAsync(),
                 intent.getIntExtra(HomeWidgets.EXTRA_TAPS, WidgetSettings.MAX_FUN_TAPS)
                     .coerceIn(WidgetSettings.MIN_FUN_TAPS, WidgetSettings.MAX_FUN_TAPS),
+                egg = intent.getBooleanExtra(HomeWidgets.EXTRA_EGG, true),
+                appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID),
+                // Obdĺžnik ťuknutého widgetu na obrazovke (doplní ho systém) → poloha widgetu na ploche.
+                bounds = intent.sourceBounds,
             )
 
             HomeWidgets.ACTION_REFRESH,

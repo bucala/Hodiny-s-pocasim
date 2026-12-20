@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.SystemClock
 import android.util.Log
 import android.util.SizeF
@@ -50,6 +51,9 @@ object HomeWidgets {
 
     /** Počet ťuknutí pre easter egg – nesie ho priamo intent ťuku (bez čítania nastavení). */
     const val EXTRA_TAPS = "sk.bucala.flipweather.extra.TAPS"
+
+    /** Easter egg je zapnutý (inak ťuk slúži iba na zistenie polohy widgetu). */
+    const val EXTRA_EGG = "sk.bucala.flipweather.extra.EGG"
     private const val TAG = "HomeWidgets"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -102,6 +106,21 @@ object HomeWidgets {
         context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).edit().putBoolean("alt_$id", alt).apply()
     }
 
+    /** Rozloženie posledného úplného vykreslenia jednoduchého dizajnu (svetlé / tmavé texty…). */
+    private val renderedLayouts = ConcurrentHashMap<Int, Int>()
+
+    private fun lastLayout(context: Context, id: Int): Int? = renderedLayouts[id]
+        ?: context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE)
+            .takeIf { it.contains("layout_$id") }
+            ?.getInt("layout_$id", 0)
+            ?.also { renderedLayouts[id] = it }
+
+    private fun rememberLayout(context: Context, id: Int, views: android.widget.RemoteViews, settings: WidgetSettings) {
+        if (settings.style != WidgetStyle.SIMPLE) return
+        renderedLayouts[id] = views.layoutId
+        context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).edit().putInt("layout_$id", views.layoutId).apply()
+    }
+
     fun component(context: Context) = ComponentName(context, ClockWeatherWidgetProvider::class.java)
 
     fun widgetIds(context: Context): IntArray =
@@ -116,6 +135,7 @@ object HomeWidgets {
             FunScheduler.cancel(context)
             renderedSizes.clear()
             layoutAlt.clear()
+            renderedLayouts.clear()
             livePlans.clear()
             return
         }
@@ -151,13 +171,16 @@ object HomeWidgets {
                 val alt = if (keepLayout && previous != null && settings.style == WidgetStyle.SIMPLE) previous else previous != true
                 val live = funNow && settings.style == WidgetStyle.SIMPLE
                 runCatching {
-                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow, alt, funLive = live))
+                    val views = HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow, alt, funLive = live)
+                    manager.updateAppWidget(id, views)
                     rememberAlt(context, id, alt)
+                    rememberLayout(context, id, views, settings)
                     val plan = if (live) HomeWidgetRenderer.funLivePlan(context, manager, id, settings, snapshot, today, alt) else null
                     if (plan != null) livePlans[id] = plan else livePlans.remove(id)
                     if (funNow && !live) flipperFun = true
                     if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.SHOWN)
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
+                    rememberLook(context, id, settings)
                 }.recoverCatching { error ->
                     // Snímky animácie môžu prekročiť limit launchera/Binderu → aspoň statický widget.
                     if (!settings.homeAnimation && !funNow) throw error
@@ -165,9 +188,12 @@ object HomeWidgets {
                     if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.FALLBACK_STATIC, error.javaClass.simpleName + ": " + error.message?.take(120))
                     livePlans.remove(id)
                     val still = settings.copy(homeAnimation = false)
-                    manager.updateAppWidget(id, HomeWidgetRenderer.build(context, manager, id, still, snapshot, today, funActive = false, alt = alt))
+                    val views = HomeWidgetRenderer.build(context, manager, id, still, snapshot, today, funActive = false, alt = alt)
+                    manager.updateAppWidget(id, views)
                     rememberAlt(context, id, alt)
+                    rememberLayout(context, id, views, settings)
                     renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
+                    rememberLook(context, id, settings)
                 }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
             }
         }
@@ -241,6 +267,15 @@ object HomeWidgets {
         }
     }
 
+    /** Z čoho sa počítali farby (tapeta, poloha) – [tick] pri zmene prekreslí celý widget. */
+    private fun rememberLook(context: Context, id: Int, settings: WidgetSettings) {
+        WidgetPlacement.rememberSignature(context, id, if (settings.adaptToWallpaper) WidgetPlacement.signature(context, id) else null)
+    }
+
+    /** Farby widgetu už nezodpovedajú tapete alebo polohe (nová tapeta, povolenie, ťuk inde). */
+    private fun lookChanged(context: Context, id: Int, settings: WidgetSettings): Boolean =
+        settings.adaptToWallpaper && WidgetPlacement.signature(context, id) != WidgetPlacement.renderedSignature(context, id)
+
     private suspend fun animatedIcon(context: Context): Boolean {
         val ids = widgetIds(context)
         if (ids.isEmpty()) return false
@@ -282,6 +317,12 @@ object HomeWidgets {
     }
 
     private const val MAX_HOLD_MS = 8_000L
+
+    /** Prekresliť všetky widgety na pozadí (napr. po udelení prístupu k tapete). */
+    fun refresh(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch { runCatching { updateAll(appContext) } }
+    }
 
     /** Tlačidlo „Prehrať teraz" v nastaveniach – aplikácia je v popredí. */
     fun playFunNow(context: Context) {
@@ -357,18 +398,44 @@ object HomeWidgets {
 
     private val clockTaps = TapCounter()
 
+    /** Widgety, ktorým ťuk prezradil novú polohu – prekreslia sa chvíľu po poslednom ťuknutí. */
+    private val placementPending: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+
+    @Volatile
+    private var placementJob: Job? = null
+
+    /** Rýchle ťukanie (easter egg) nemá rušiť prekreslenie – počká sa, kým ťukanie skončí. */
+    private const val PLACEMENT_DELAY_MS = 2_500L
+
     /**
      * Ťuk na widget (broadcast – nič neprekrýva plochu, takže launcher doručí aj rýchle klikanie).
-     * Posledný z [taps] rýchlych ťuknutí prehrá GIF hneď, ak je easter egg zapnutý.
+     * [bounds] = obdĺžnik widgetu na obrazovke (poloha pre farby podľa tapety). Posledný z [taps]
+     * rýchlych ťuknutí prehrá GIF hneď, ak je easter egg ([egg]) zapnutý.
      */
-    fun clockTapAsync(context: Context, pending: BroadcastReceiver.PendingResult, taps: Int) {
+    fun clockTapAsync(
+        context: Context,
+        pending: BroadcastReceiver.PendingResult,
+        taps: Int,
+        egg: Boolean = true,
+        appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+        bounds: Rect? = null,
+    ) {
         val appContext = context.applicationContext
-        val triggered = clockTaps.tap(SystemClock.elapsedRealtime(), taps)
-        FunDiagnostics.recordTap(appContext, if (triggered) taps else clockTaps.count, taps)
+        if (bounds != null && appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
+            runCatching { WidgetPlacement.record(appContext, appWidgetId, bounds) }.getOrDefault(false)
+        ) {
+            placementPending += appWidgetId
+        }
+        val triggered = egg && clockTaps.tap(SystemClock.elapsedRealtime(), taps)
+        if (egg) FunDiagnostics.recordTap(appContext, if (triggered) taps else clockTaps.count, taps)
         if (!triggered) {
-            pending.finish()
+            val placed = schedulePlacementUpdate(appContext)
+            if (placed != null) holdBriefly(pending, placed) else pending.finish()
             return
         }
+        // GIF prekreslí všetky widgety (aj s novou polohou) – samostatné prekreslenie netreba.
+        placementJob?.cancel()
+        placementPending.clear()
         val job = scope.launch {
             val app = appContext as FlipWeatherApp
             val settings = app.container.settingsStore.settings.first()
@@ -381,6 +448,19 @@ object HomeWidgets {
             }
         }
         holdBriefly(pending, job)
+    }
+
+    /** Po poslednom ťuknutí prekreslí widgety s novou polohou (farby podľa tapety pod nimi). */
+    private fun schedulePlacementUpdate(context: Context): Job? {
+        if (placementPending.isEmpty()) return null
+        placementJob?.cancel()
+        return scope.launch {
+            delay(PLACEMENT_DELAY_MS)
+            val ids = placementPending.toIntArray()
+            placementPending.removeAll(ids.toSet())
+            val adapt = settingsById(context, ids).filterValues { it.adaptToWallpaper }.keys
+            if (adapt.isNotEmpty()) update(context, adapt.toIntArray())
+        }.also { placementJob = it }
     }
 
     /**
@@ -415,8 +495,8 @@ object HomeWidgets {
                     val rendered = renderedSizes[id] ?: if (alt != null) {
                         HomeWidgetRenderer.renderedSize(context, manager, id).also { renderedSizes[id] = it }
                     } else null
-                    val partial = if (alt == null) null
-                    else HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, rendered, alt)
+                    val partial = if (alt == null || lookChanged(context, id, settings)) null
+                    else HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, rendered, alt, lastLayout(context, id))
                     if (partial == null) stale += id else manager.partiallyUpdateAppWidget(id, partial)
                 }.onFailure {
                     Log.w(TAG, "Čas widgetu $id sa nepodarilo obnoviť", it)
@@ -477,6 +557,7 @@ object HomeWidgets {
         val appContext = context.applicationContext
         scope.launch {
             try {
+                WidgetPlacement.forget(appContext, ids)
                 (appContext as FlipWeatherApp).container.settingsStore.removeWidgets(ids)
             } finally {
                 pending.finish()

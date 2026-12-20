@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import sk.bucala.flipweather.ui.homewidget.ClockImageLayout
+import sk.bucala.flipweather.ui.homewidget.ClockTones
 import sk.bucala.flipweather.ui.homewidget.ClockTextWidths
 import sk.bucala.flipweather.ui.homewidget.SimpleHomeSpec
 import sk.bucala.flipweather.ui.homewidget.TextImageLayout
@@ -18,6 +19,7 @@ import kotlin.math.ceil
  */
 internal object ClockImages {
 
+    /** Tmavý tieň pod svetlými číslicami (pod tmavými sa použije svetlé „halo" – [ClockTones.shadowFor]). */
     private const val SHADOW_COLOR = 0x99000000.toInt()
     private const val SHADOW_RADIUS = 10f
     private const val SHADOW_DY = 3f
@@ -42,10 +44,11 @@ internal object ClockImages {
         minuteColor: Int,
         showSeparator: Boolean,
         center: Boolean,
+        shadow: Int = SHADOW_COLOR,
     ): Rendered {
-        val time = paint(typeface, spec.fontPx, spec.widthScale)
-        val amPm = paint(typeface, spec.fontPx * 0.22f, 1f)
-        val dates = paint(typeface, spec.dateLinePx.coerceAtLeast(1f), spec.widthScale)
+        val time = paint(typeface, spec.fontPx, spec.widthScale, shadow)
+        val amPm = paint(typeface, spec.fontPx * 0.22f, 1f, shadow)
+        val dates = paint(typeface, spec.dateLinePx.coerceAtLeast(1f), spec.widthScale, shadow)
         val widths = ClockTextWidths(
             hours = time.measureText(texts.hours),
             separator = time.measureText(":"),
@@ -74,19 +77,29 @@ internal object ClockImages {
     }
 
     /** Teplota: jeden riadok orezaný na výšku číslic. */
-    fun text(text: String, typeface: Typeface, fontPx: Float, scaleX: Float, capHeightEm: Float, color: Int): Pair<Bitmap, TextImageLayout> {
-        val paint = paint(typeface, fontPx, scaleX)
+    fun text(
+        text: String,
+        typeface: Typeface,
+        fontPx: Float,
+        scaleX: Float,
+        capHeightEm: Float,
+        color: Int,
+        shadow: Int = SHADOW_COLOR,
+    ): Pair<Bitmap, TextImageLayout> {
+        val paint = paint(typeface, fontPx, scaleX, shadow)
         val layout = TextImageLayout.of(paint.measureText(text), fontPx, capHeightEm)
         val bitmap = bitmap(layout.width, layout.height)
         Canvas(bitmap).draw(text, layout.pad, layout.baseline, paint, color)
         return bitmap to layout
     }
 
-    private fun paint(typeface: Typeface, sizePx: Float, scaleX: Float) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+    private fun paint(typeface: Typeface, sizePx: Float, scaleX: Float, shadow: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         this.typeface = typeface
         textSize = sizePx
         textScaleX = scaleX
-        setShadowLayer(SHADOW_RADIUS, 0f, SHADOW_DY, SHADOW_COLOR)
+        // Svetlé halo pod tmavými číslicami je jemnejšie (menší posun) – inak by pôsobilo ako druhý obrys.
+        val light = shadow != SHADOW_COLOR && (shadow ushr 16 and 0xFF) > 0x80
+        setShadowLayer(if (light) SHADOW_RADIUS * 0.8f else SHADOW_RADIUS, 0f, if (light) SHADOW_DY / 3f else SHADOW_DY, shadow)
     }
 
     private fun bitmap(width: Float, height: Float): Bitmap =

@@ -1,0 +1,3 @@
+• Wallpaper-aware colors: dark text on light wallpaper, light on dark
+• Widget position learned from a tap, per orientation on tablets
+• Settings preview shows the real wallpaper behind the widget

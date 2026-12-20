@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Na počasie stačí poloha na úrovni mesta; presná ani background poloha nie sú potrebné. -->
@@ -17,6 +18,15 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Farby widgetu podľa tapety za ním (dobrovoľné, v nastaveniach). Obrázok tapety vydá Android
+         8.1–12 s povolením na čítanie úložiska, Android 13+ iba s „Prístupom ku všetkým súborom".
+         Z úložiska sa nečíta nič iné; bez povolenia sa farby riadia celkovým tónom tapety. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <application
         android:name=".FlipWeatherApp"

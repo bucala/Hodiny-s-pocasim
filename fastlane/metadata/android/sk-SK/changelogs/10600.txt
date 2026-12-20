@@ -1,0 +1,3 @@
+• Farby podľa tapety: čas a texty tmavé na svetlej tapete, svetlé na tmavej
+• Poloha widgetu sa naučí ťukom, na tablete pre každú orientáciu
+• Náhľad v nastaveniach so skutočnou tapetou za widgetom

@@ -9,7 +9,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 
 [![Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
 [![Release APK](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml)
-![Verzia](https://img.shields.io/badge/verzia-1.1.0-ff9e6b)
+![Verzia](https://img.shields.io/badge/verzia-1.6.0-ff9e6b)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7f52ff?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.12-4285f4)
@@ -40,7 +40,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 <summary><b>Stiahnuť hotové APK</b> (odporúčané)</summary>
 
 1. Otvor [**Releases**](https://github.com/bucala/Hodiny-s-pocasim/releases) a stiahni
-   `MY-Clock-Weather-1.1.0-release.apk`.
+   `MY-Clock-Weather-1.6.0-release.apk`.
    *Vývojová verzia:* [Actions → Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
    → posledný beh → **Artifacts** → `MY-Clock-Weather-apk`.
 2. Otvor APK v telefóne a povoľ inštaláciu z tohto zdroja.
@@ -80,7 +80,8 @@ aj bez týchto nastavení.
 | 🕺 | **Hodinové prekvapenie** | GIF vo voľnom mieste widgetu: objavenie 2 s, 6 cyklov, zmiznutie 2 s – všetko nastaviteľné |
 | 📡 | **Offline** | Open-Meteo + záloha OpenWeatherMap, cache v DataStore |
 | 🌅 | **Obloha podľa počasia** | Pozadie skla mení farbu podľa dennej doby (svitanie, deň, súmrak, noc) a počasia |
-| 🎨 | **Material You** | Farby hodín a minút z tapety (Android 12+) |
+| 🎨 | **Material You** | Farby hodín a minút z tapety (Android 12+), na svetlej tapete tmavšie odtiene |
+| 🖼️ | **Farby podľa tapety** | Widget zistí, čo je na tapete práve za ním, a prepne čas aj texty na tmavé alebo svetlé – ako hodiny zamykacej obrazovky; po otočení tabletu podľa novej polohy |
 | 🌙 | **Nočný režim** | Po západe slnka stlmený jas alebo červený odtieň – na nočný stolík |
 | 🖌️ | **Sady ikon** | Súčasná, plochá, čiarová, retro lesklá; zaoblenie a priehľadnosť dosky posuvníkmi |
 | 🧱 | **Každý widget zvlášť** | Pri pridaní widgetu výber štýlu, fontu a ikon; vlastné alebo spoločné nastavenie |
@@ -106,6 +107,45 @@ aj bez týchto nastavení.
 - Voliteľná dvojbodka medzi hodinami a minútami.
 
 Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](third_party/fonts/).
+
+</details>
+
+<details>
+<summary><b>🖼️ Farby podľa tapety (1.6.0)</b></summary>
+
+Ako hodiny zamykacej obrazovky: widget sa pozrie, čo je na tapete **presne za ním**, a podľa toho
+nastaví farby (Nastavenia → *Farby podľa tapety*, predvolene zapnuté).
+
+- **Svetlá tapeta** (obloha, sneh) → čas, deň, dátum, počasie aj predpoveď sú tmavé so svetlou
+  žiarou; **tmavá tapeta** → svetlé s tieňom ako doteraz. Hodiny a minúty si nechajú svoj odtieň,
+  iba sa stmavia alebo zosvetlia, kým nie sú čitateľné (kontrast aspoň 3 : 1). Každá časť sa
+  rozhoduje zvlášť – hodiny podľa oblohy hore, počasie podľa kopca dole.
+- **Preklápací štýl:** texty na sklenenej doske sa riadia doskou aj tapetou pod ňou (polopriehľadná
+  doska na svetlej tapete), dátum a počasie pod doskou priamo tapetou.
+- **Poloha widgetu:** launcher ju aplikácii neoznámi – stačí **raz ťuknúť na widget** (mimo
+  počasia) a systém k ťuku pridá jeho obdĺžnik na obrazovke. Na tablete sa poloha učí pre
+  **každú orientáciu zvlášť**; kým v novej orientácii neťukneš, odvodí sa z druhej. Po otočení
+  sa widget prekreslí s farbami podľa časti tapety, ktorá je za ním teraz.
+- **Zmena tapety** sa prejaví do 2 s (systém zmenu oznámi), zmena polohy po ťuku do 3 s.
+- **Náhľad v nastaveniach** ukazuje za widgetom skutočný výrez tapety z plochy.
+
+**Povolenie:** obrázok tapety Android aplikáciám bez povolenia nevydá.
+
+| Android | Čo treba | Bez povolenia |
+|---|---|---|
+| 8.0 | nič | – |
+| 8.1 – 12 | *Fotky a médiá* (čítanie úložiska) | celkový tón tapety |
+| 13 + | *Prístup ku všetkým súborom* (13 podľa výrobcu, 14+ vždy) | celkový tón tapety |
+
+Bez povolenia sa farby riadia **celkovým tónom tapety**, ktorý systém zverejňuje každému
+(WallpaperColors, od Androidu 12 aj s nápovedou „tmavý text“) – rovnaký pre celý widget.
+Aplikácia z úložiska nečíta nič iné ako tapetu; zmenšená kópia (640 px) ostáva v jej súkromnom
+priečinku a po odobratí povolenia sa zmaže. Živá (animovaná) tapeta obrázok nemá – vtedy tiež
+celkový tón.
+
+> [!NOTE]
+> Tapetu, ktorá sa pri listovaní plochami posúva (paralaxa), mapuje aplikácia ako výrez na stred
+> obrazovky – na okrajových plochách sa farba môže mierne líšiť od skutočnosti.
 
 </details>
 
@@ -140,7 +180,8 @@ s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorku
 - **Obloha podľa počasia** (štýl Sklo alebo panel v jednoduchom štýle): farby noci, svitania, dňa
   a súmraku sa plynulo prelínajú okolo východu a západu slnka; zamračené a daždivé počasie oblohu
   zošedí. Widget sa pri súmraku prekreslí raz za 15 minút, inak iba pri zmene.
-- **Material You:** hodiny a minúty v odtieňoch tapety (Android 12+).
+- **Material You:** hodiny a minúty v odtieňoch tapety (Android 12+). Od 1.6.0 na svetlej
+  tapete v tmavších odtieňoch (rovnaká farba, čitateľná).
 - **Nočný režim:** od západu do východu slnka *stlmený* (priehľadnejší widget) alebo *červený*
   (všetko v červených tónoch, nenarúša tmu).
 - **Sady ikon:** súčasná (animovaná), plochá, čiarová a retro lesklá. Platia vo widgete aj v okne
@@ -261,7 +302,7 @@ sequenceDiagram
   (pri hodinách ho Android 13+ udelí automaticky).
 - **Preklápací štýl:** čas kreslí systémový `TextClock` (presný bez budíkov); od Androidu 12
   dostane launcher presné rozloženie pre každú veľkosť, ktorú widget môže mať.
-- Ťuknutie na počasie otvorí okno s počasím, rýchle ťukanie kdekoľvek inde vo widgete easter egg (počet ťuknutí 2 – 6, predvolene 3).
+- Ťuknutie na počasie otvorí okno s počasím, rýchle ťukanie kdekoľvek inde vo widgete easter egg (počet ťuknutí 2 – 6, predvolene 3). Ťuk mimo počasia zároveň prezradí polohu widgetu pre *Farby podľa tapety*.
 - **Animácie na ploche** (predvolene vypnuté): ikona počasia je slučka 18 snímok (6 s, bez švu)
   vo `ViewFlipper`-i, dvojbodka bliká raz za sekundu. Prehráva ich **launcher, iba keď je plocha
   na displeji**. Ak by sa snímky nezmestili do pamäte launchera, widget ostane statický.
@@ -361,17 +402,17 @@ app/src/main/java/sk/bucala/flipweather/
 ├── data/                           # WeatherRepository, modely, Open-Meteo / OWM / Geocoding, DataStore, poloha
 ├── settings/WidgetSettings.kt      # štýl, font, farby, rozloženie, obsah, telefón/tablet, animácie
 ├── work/                           # WeatherRefreshWorker, RefreshScheduler
-├── homewidget/                     # App Widget: provider, aktualizácie, RemoteViews renderer, fonty
+├── homewidget/                     # App Widget: provider, aktualizácie, RemoteViews renderer, fonty, tapeta a poloha widgetu
 ├── overlay/                        # služba USER_PRESENT, overlay okno, oprávnenia, BootReceiver
 └── ui/
     ├── settings/                   # SettingsScreen, ColorPicker, ClockFonts, sekcie plochy a odomknutia
     ├── flipclock/                  # FlipCard, FlipClock
     ├── weather/                    # procedurálna grafika počasia (aj slučky pre plochu)
-    ├── homewidget/                 # HomeWidgetSpecs, WidgetContent, HomeWidgetArt
+    ├── homewidget/                 # HomeWidgetSpecs, WidgetContent, HomeWidgetArt, WallpaperBackdrop (farby podľa tapety)
     ├── overlay/                    # scény animácie po odomknutí, náhľad
     └── widget/                     # WeatherClockWidget, SimpleClockWeatherWidget, ClockWeatherWidget
 app/src/main/res/layout/widget_*.xml # generované: tools/generate_widget_layouts.py
-app/src/test/java/…                 # 46 JVM testov
+app/src/test/java/…                 # 104 JVM testov
 fastlane/metadata/android/          # názov, popis a changelogy pre obchody (sk-SK, en-US)
 ```
 
@@ -484,6 +525,25 @@ v inej aplikácii stoja a aplikácia nebeží.
 Netreba, *Auto* je kompromis: plynulé animácie, ale nie viac ako 60 snímok/s pre tie, čo bežia
 stále. Pevných 30 Hz šetrí batériu (napr. TV alebo starší tablet), 90 / 120 Hz je najplynulejšie
 v aplikácii. Na widget na ploche nastavenie nemá vplyv.
+
+</details>
+
+<details>
+<summary>Prečo aplikácia pýta „Prístup ku všetkým súborom“?</summary>
+
+Iba pre *Farby podľa tapety*: od Androidu 13 systém vydá obrázok tapety len aplikácii s týmto
+povolením (na 8.1 – 12 stačí čítanie fotiek a médií). Povolenie je dobrovoľné – bez neho widget
+použije celkový tón tapety, ktorý systém zverejňuje každému. Aplikácia nečíta nič iné ako tapetu
+a ani tapetu, ani jej zmenšenú kópiu nikam neodosiela – ostáva v jej súkromnom priečinku.
+
+</details>
+
+<details>
+<summary>Farby widgetu nesedia s tapetou za ním.</summary>
+
+Ťukni raz na widget (mimo počasia) – aplikácia sa tým naučí, kde na ploche leží. Na tablete to
+urob v každej orientácii. Ak máš tapetu, ktorá sa pri listovaní posúva, farba sa môže na
+okrajových plochách mierne líšiť.
 
 </details>
 
