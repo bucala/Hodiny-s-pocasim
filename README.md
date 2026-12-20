@@ -265,6 +265,13 @@ sequenceDiagram
 - **Animácie na ploche** (predvolene vypnuté): ikona počasia je slučka 18 snímok (6 s, bez švu)
   vo `ViewFlipper`-i, dvojbodka bliká raz za sekundu. Prehráva ich **launcher, iba keď je plocha
   na displeji**. Ak by sa snímky nezmestili do pamäte launchera, widget ostane statický.
+- **Frekvencia animácií** (*Auto* / 30 / 60 / 90 / 120 Hz – iba tie, ktoré displej podporuje):
+  *Auto* necháva frekvenciu na systéme; trvalé animácie v aplikácii kreslí najviac 60 snímok/s
+  (na 90 Hz 45, na 120 Hz 60) a animácia pri odomknutí ide plnou frekvenciou displeja. Pevná
+  hodnota si ju vyžiada aj od systému. Widget na ploche sa mení len pár ráz za sekundu a skladá
+  ho launcher, takže ho frekvencia nezaťaží.
+- **Väčší widget:** po pridaní sa dá roztiahnuť o 2 riadky / stĺpce viac (napr. 4×6, tablet 6×6);
+  počasie, predpoveď a údaje vtedy zaberú voľné miesto. Koľko dovolí, určuje aj mriežka launchera.
 
 > [!IMPORTANT]
 > Na ploche sa nespúšťa vlastný kód (RemoteViews), preto preklápanie kariet a plynulý pohyb
@@ -468,6 +475,15 @@ sa použije najbližší pribalený font.
 
 Nie. Snímky prepína launcher a iba kým je jeho okno viditeľné. Pri zhasnutom displeji alebo
 v inej aplikácii stoja a aplikácia nebeží.
+
+</details>
+
+<details>
+<summary>Mám displej 90 / 120 Hz – mám nastaviť frekvenciu animácií?</summary>
+
+Netreba, *Auto* je kompromis: plynulé animácie, ale nie viac ako 60 snímok/s pre tie, čo bežia
+stále. Pevných 30 Hz šetrí batériu (napr. TV alebo starší tablet), 90 / 120 Hz je najplynulejšie
+v aplikácii. Na widget na ploche nastavenie nemá vplyv.
 
 </details>
 

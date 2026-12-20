@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Predvolene 4×3 (Standard); dá sa zmenšiť na 4×2 (Compact) a zväčšiť na 4×4 / 5×4 (Max Area).
-  updatePeriodMillis = 0: čas prekresľuje TextClock, počasie WorkManager → žiadne zbytočné budenie.
+  Predvolene 4×3 (Standard); dá sa zmenšiť na 4×2 (Compact) a zväčšiť na 4×4 (Max Area) a ďalej
+  o 2 riadky / stĺpce (napr. 4×6, na tablete 6×6). maxResize* je horná hranica – launcher ju
+  zaokrúhli na bunky a obmedzí mriežkou plochy; vyšší widget zväčší počasie do voľného miesta.
+  updatePeriodMillis = 0: čas obnovuje minútový budík (iba pri zapnutom displeji), počasie WorkManager.
   configure: pri pridaní sa ukáže výber štýlu, fontu, témy a ikon; reconfigurable = „Upraviť widget".
   keyguard: zamknutá obrazovka tam, kde ju systém pre widgety tretích strán ponúka (napr. tablety
   s Androidom 15+); HyperOS/MIUI ju nepodporuje.
@@ -14,6 +16,8 @@
     android:minHeight="110dp"
     android:minResizeWidth="180dp"
     android:minResizeHeight="110dp"
+    android:maxResizeWidth="1000dp"
+    android:maxResizeHeight="800dp"
     android:previewImage="@drawable/widget_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

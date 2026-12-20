@@ -184,6 +184,11 @@ data class WidgetSettings(
     val detailOpacity: Float = 1f,
     /** Okno s počasím: rozmazanie plochy za oknom (0–1, Android 12+). */
     val detailBlur: Float = 0f,
+    /**
+     * Frekvencia animácií v aplikácii a pri odomknutí: 0 = Auto (podľa systému; ikony najviac
+     * 60 snímok/s), inak pevná frekvencia v Hz, ktorú si okná vyžiadajú aj od displeja.
+     */
+    val animationHz: Int = 0,
 ) {
     /**
      * Vzhľad widgetu (štýl, font, farby, obsah…) prevzatý z [from]; správanie (aktualizácie,
@@ -215,6 +220,21 @@ data class WidgetSettings(
         panelOpacity = from.panelOpacity,
         materialYou = from.materialYou,
         nightMode = from.nightMode,
+    )
+
+    /**
+     * Iba to, čo ovplyvňuje widget na ploche: okno s počasím, interval sťahovania, animácia pri
+     * odomknutí a frekvencia animácií sa vynulujú. Ich zmena tak widget neprekreslí (celé
+     * prekreslenie ho na HyperOS vytvorí nanovo – zbytočné bliknutie a práca).
+     */
+    fun widgetRelevant() = copy(
+        refreshIntervalMinutes = 0,
+        unlockAnimation = false,
+        detailBackground = 0,
+        detailText = 0,
+        detailOpacity = 0f,
+        detailBlur = 0f,
+        animationHz = 0,
     )
 
     fun withFont(font: ClockFont, customPath: String? = customFontPath) =

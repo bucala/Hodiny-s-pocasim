@@ -1,6 +1,7 @@
 package sk.bucala.flipweather
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.homewidget.HomeWidgets
+import sk.bucala.flipweather.homewidget.IconFrameCache
 import sk.bucala.flipweather.wear.WearSync
 import sk.bucala.flipweather.work.RefreshScheduler
 
@@ -32,12 +34,13 @@ class FlipWeatherApp : Application() {
                 .collect { RefreshScheduler.schedulePeriodic(this@FlipWeatherApp, it.toLong()) }
         }
         // Widget na ploche sleduje nastavenia aj počasie (debounce – posuvníky menia hodnoty rýchlo).
+        // Nastavenia, ktoré widget nepoužíva (okno s počasím, frekvencia…), ho neprekreslia.
         appScope.launch {
             combine(
                 container.settingsStore.settings,
                 container.settingsStore.perWidget,
                 container.repository.snapshot,
-            ) { s, own, w -> Triple(s, own, w) }
+            ) { s, own, w -> Triple(s.widgetRelevant(), own.mapValues { it.value.widgetRelevant() }, w) }
                 .distinctUntilChanged()
                 .collectLatest {
                     delay(WIDGET_UPDATE_DEBOUNCE_MS)
@@ -53,6 +56,12 @@ class FlipWeatherApp : Application() {
                     WearSync.push(this@FlipWeatherApp, s, w)
                 }
         }
+    }
+
+    /** Pri nedostatku pamäte v pozadí uvoľniť zapamätané snímky (pri ďalšom kreslení sa vytvoria znova). */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) IconFrameCache.release()
     }
 
     private companion object {

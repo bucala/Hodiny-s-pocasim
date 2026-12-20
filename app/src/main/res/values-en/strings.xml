@@ -122,6 +122,10 @@
     <string name="device_hint">Tablet: larger text, and on a wide widget the clock sits on the left with weather and forecast on the right. Auto decides from the display (600 dp and up).</string>
     <string name="home_animation_toggle">Animations on the home screen too</string>
     <string name="home_animation_hint">A live weather icon and a blinking colon in the widget. The launcher only plays them while the home screen is on the display – with the screen off or in another app they stop and use nothing.</string>
+    <string name="animation_hz">Animation refresh rate</string>
+    <string name="animation_hz_auto">Auto</string>
+    <string name="animation_hz_value">%1$d Hz</string>
+    <string name="animation_hz_hint">Auto: the unlock animation runs at the full display rate, weather icons in the app at most 60 frames per second (45 on 90 Hz) – smooth and frugal. A fixed value applies to all app animations, and the app windows also request it from the display (30 Hz = most frugal, e.g. a TV). The home-screen widget is not affected: it changes only a few times per second and the launcher composites it at the system rate.</string>
     <string name="app_version">%1$s · version %2$s</string>
     <!-- Weather detail popup (tap on the weather in the widget). -->
     <string name="detail_tab_today">Today</string>

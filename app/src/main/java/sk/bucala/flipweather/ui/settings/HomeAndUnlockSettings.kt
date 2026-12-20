@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import sk.bucala.flipweather.R
+import sk.bucala.flipweather.display.DisplayRefresh
 import sk.bucala.flipweather.homewidget.FunDiagnostics
 import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.overlay.UnlockOverlay
@@ -30,6 +31,7 @@ import sk.bucala.flipweather.settings.FunPosition
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.ui.homewidget.FunPreviewMode
 import sk.bucala.flipweather.ui.overlay.OverlayScene
+import sk.bucala.flipweather.ui.weather.FramePacing
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -50,6 +52,12 @@ internal fun HomeWidgetSection(
         Toggle(stringResource(R.string.home_animation_toggle), settings.homeAnimation, info = stringResource(R.string.home_animation_hint)) { enabled ->
             update { it.copy(homeAnimation = enabled) }
         }
+        // Voľby podľa displeja: TV 60 Hz → Auto/30/60, tablet 90 Hz → …/90, telefón 120 Hz → …/120.
+        val choices = remember { FramePacing.choices(DisplayRefresh.supportedHz(context)) }
+        Label(stringResource(R.string.animation_hz), info = stringResource(R.string.animation_hz_hint))
+        ChipRow(choices, FramePacing.sanitize(settings.animationHz, choices.map { it.toFloat() }), { hz ->
+            if (hz == FramePacing.AUTO) stringResource(R.string.animation_hz_auto) else stringResource(R.string.animation_hz_value, hz)
+        }) { hz -> update { it.copy(animationHz = hz) } }
         if (manager.isRequestPinAppWidgetSupported) {
             TextButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
                 Text(stringResource(R.string.home_widget_add))

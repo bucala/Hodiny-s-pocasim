@@ -749,7 +749,10 @@ internal object HomeWidgetRenderer {
             // Pevné snímky v layoute (nie vnorené RemoteViews, ktoré HyperOS pri prepoužití
             // stratil). Pri menšom rozpočte pamäte sa rovnaká bitmapa použije pre viac snímok –
             // RemoteViews ju prenesie iba raz.
-            val distinct = List(frames) { i -> bitmap(sizePx, sizePx, scale) { drawWeatherLoopFrame(condition, isDay, i, frames) } }
+            // Snímky sa pamätajú (IconFrameCache) – pri ďalšom prekreslení s rovnakým počasím sa nekreslia znova.
+            val distinct = IconFrameCache.frames(condition, isDay, sizePx, scale, frames, densityDpi) {
+                List(frames) { i -> bitmap(sizePx, sizePx, scale) { drawWeatherLoopFrame(condition, isDay, i, frames) } }
+            }
             ANIM_FRAME_IDS.forEachIndexed { i, id ->
                 setImageViewBitmap(id, distinct[i * frames / ANIM_FRAME_IDS.size])
                 exactSize(id, sizePx, sizePx)
