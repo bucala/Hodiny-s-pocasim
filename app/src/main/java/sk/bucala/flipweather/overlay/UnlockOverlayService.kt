@@ -24,13 +24,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.MainActivity
+import sk.bucala.flipweather.ScreenWatcher
 import sk.bucala.flipweather.R
-import sk.bucala.flipweather.homewidget.HomeWidgets
 import sk.bucala.flipweather.ui.overlay.OverlayScene
 import sk.bucala.flipweather.work.RefreshScheduler
 
 /**
- * Počúva odomknutie zariadenia a spustí fullscreen animáciu aktuálneho počasia.
+ * Drží proces pripravený na rozsvietenie displeja (okamžitý čas widgetu – [ScreenWatcher])
+ * a po odomknutí spustí fullscreen animáciu aktuálneho počasia, ak je zapnutá.
  *
  * ACTION_USER_PRESENT sa od Androidu 8 nedá zaregistrovať v manifeste – receiver musí žiť
  * v bežiacom procese, preto foreground služba (typ specialUse) s tichou notifikáciou.
@@ -74,9 +75,9 @@ class UnlockOverlayService : Service() {
         val app = application as FlipWeatherApp
         scope.launch {
             app.container.settingsStore.settings
-                .map { it.unlockAnimation }
+                .map { it.unlockAnimation to it.instantClock }
                 .distinctUntilChanged()
-                .collect { enabled -> if (!enabled) stopSelf() }
+                .collect { if (!UnlockOverlay.needed(app)) stopSelf() }
         }
     }
 
@@ -90,36 +91,22 @@ class UnlockOverlayService : Service() {
     }
 
     private fun onUnlocked() {
-        // Minútový budík (RTC) po prebudení niektoré systémy doručia s oneskorením → čas hneď.
-        HomeWidgets.tickNow(this)
-        refreshIfStale()
         val now = SystemClock.elapsedRealtime()
         if (now - lastShownAt < MIN_INTERVAL_MS || window.isShowing) return
-        if (!UnlockOverlay.canDrawOverlays(this)) {
-            stopSelf()
-            return
-        }
+        if (!UnlockOverlay.canDrawOverlays(this)) return
         lastShownAt = now
         val app = application as FlipWeatherApp
         scope.launch {
-            val snapshot = app.container.repository.snapshot.first() ?: return@launch
             val settings = app.container.settingsStore.settings.first()
+            if (!settings.unlockAnimation) return@launch
+            val snapshot = app.container.repository.snapshot.first()
+            // Pri zhasnutom displeji worker sieť šetrí → zastarané počasie obnoviť po odomknutí.
+            if (snapshot == null || snapshot.ageMs(System.currentTimeMillis()) > STALE_ON_UNLOCK_MS) {
+                RefreshScheduler.refreshSoon(app)
+            }
+            if (snapshot == null) return@launch
             val scene = OverlayScene.of(snapshot.current.condition, snapshot.current.isDay)
             window.show(scene, settings.animationHz) {}
-        }
-    }
-
-    /**
-     * Pri zhasnutom displeji worker sieť šetrí – po odomknutí preto zastarané počasie hneď
-     * obnovíme (WorkManager, len so sieťou). Čerstvé dáta sa nechajú tak.
-     */
-    private fun refreshIfStale() {
-        val app = application as FlipWeatherApp
-        scope.launch {
-            val snapshot = app.container.repository.snapshot.first()
-            if (snapshot == null || snapshot.ageMs(System.currentTimeMillis()) > STALE_ON_UNLOCK_MS) {
-                RefreshScheduler.refreshSoon(this@UnlockOverlayService)
-            }
         }
     }
 

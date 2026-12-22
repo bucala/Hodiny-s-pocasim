@@ -130,6 +130,11 @@ data class WidgetSettings(
     val refreshIntervalMinutes: Int = 30,
     /** Fullscreen animácia počasia pri odomknutí (vyžaduje povolenie „Zobrazovať cez iné aplikácie"). */
     val unlockAnimation: Boolean = false,
+    /**
+     * Okamžitý čas po rozsvietení: malá služba drží proces pripravený, takže jednoduchý dizajn
+     * má správny čas skôr, než sa plocha odomkne (inak čaká, kým systém aplikáciu zobudí).
+     */
+    val instantClock: Boolean = true,
     /** Aktuálne počasie pod hodinami (ikona, teplota, stav, miesto). */
     val showWeather: ExtraVisibility = ExtraVisibility.AUTO,
     /** Predpoveď na 3 dni. */
@@ -236,6 +241,7 @@ data class WidgetSettings(
     fun widgetRelevant() = copy(
         refreshIntervalMinutes = 0,
         unlockAnimation = false,
+        instantClock = false,
         detailBackground = 0,
         detailText = 0,
         detailOpacity = 0f,

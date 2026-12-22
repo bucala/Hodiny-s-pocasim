@@ -18,7 +18,7 @@ object ClockTicker {
     const val ACTION_TICK = "sk.bucala.flipweather.action.CLOCK_TICK"
 
     /** Malá rezerva za hranicou minúty, aby sa neprekreslil ešte starý čas. */
-    private const val LATE_MS = 150L
+    private const val LATE_MS = 20L
 
     fun scheduleNext(context: Context, nowMs: Long = System.currentTimeMillis()) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
@@ -42,7 +42,8 @@ object ClockTicker {
     private fun tickIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context,
         REQUEST_TICK,
-        Intent(context, ClockWeatherWidgetProvider::class.java).setAction(ACTION_TICK),
+        // Popredný rad broadcastov: po prebudení nečaká za úlohami ostatných aplikácií.
+        Intent(context, ClockWeatherWidgetProvider::class.java).setAction(ACTION_TICK).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

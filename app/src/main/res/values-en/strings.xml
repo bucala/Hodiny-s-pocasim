@@ -22,9 +22,7 @@
     <string name="demo_theme_light">Light</string>
     <string name="demo_theme_dark">Dark</string>
     <string name="demo_theme_glass">Glass</string>
-    <string name="demo_condition">Weather</string>
     <string name="demo_24h">24-hour format</string>
-    <string name="demo_night">Night</string>
     <string name="current_location">Current location</string>
     <string name="location_device">Device location</string>
     <string name="location_search_hint">Search city…</string>
@@ -38,11 +36,9 @@
     <string name="status_failed_cached">Update failed, showing saved data.</string>
     <string name="status_failed">Update failed: %1$s</string>
     <string name="search_no_results">No results</string>
-    <string name="settings_appearance">Appearance</string>
     <string name="settings_style">Style</string>
     <string name="style_simple">Simple</string>
     <string name="style_flip">Flip cards</string>
-    <string name="settings_flip">Flip cards</string>
     <string name="settings_clock">Clock</string>
     <string name="settings_alignment">Time layout</string>
     <string name="align_center">Centered</string>
@@ -72,7 +68,6 @@
     <string name="color_saturation">Saturation</string>
     <string name="color_brightness">Brightness</string>
     <string name="settings_location">Weather and location</string>
-    <string name="settings_updates">Updates</string>
     <string name="settings_refresh_interval">Refresh weather every</string>
     <string name="minutes_value">%1$d min</string>
 
@@ -80,7 +75,7 @@
     <string name="widget_description">Lock-screen style clock or flip cards, current weather and a 3-day forecast.</string>
     <string name="widget_no_weather">Open the app and set a location</string>
     <string name="settings_home_widget">Home screen widget</string>
-    <string name="home_widget_hint">The widget adapts to its size: 2 rows = Compact, 3 rows = Standard, 4 rows = Max. The time is drawn by the system itself, so it stays exact even when the app is not running.</string>
+    <string name="home_widget_hint">The widget adapts to its size: 2 rows = Compact, 3 rows = Standard, 4 rows = Max. The system itself draws the time on flip cards; with the Simple style the app draws it every minute.</string>
     <string name="home_widget_add">Add widget to home screen</string>
 
     <!-- Unlock animation -->
@@ -91,9 +86,9 @@
     <string name="unlock_battery_hint">On Xiaomi / HyperOS also allow Autostart and set battery usage to “No restrictions”, otherwise the system stops the background service.</string>
     <string name="unlock_battery">Battery settings</string>
     <string name="unlock_try">Try a scene</string>
-    <string name="unlock_channel_name">Unlock animation</string>
-    <string name="unlock_channel_description">Silent notification of the service waiting for unlock. You can hide it.</string>
-    <string name="unlock_notification_title">Weather unlock animation is on</string>
+    <string name="unlock_channel_name">Widget service</string>
+    <string name="unlock_channel_description">Silent notification of the service that waits for the screen to turn on and unlock. You can hide it.</string>
+    <string name="unlock_notification_title">Widget is ready for unlock</string>
     <string name="unlock_notification_text">Tap for settings</string>
     <string name="scene_sun">Sun</string>
     <string name="scene_moon">Clear night</string>
@@ -151,7 +146,6 @@
         <item>N</item><item>NE</item><item>E</item><item>SE</item><item>S</item><item>SW</item><item>W</item><item>NW</item>
     </string-array>
     <string name="fun_anim_section">Hourly surprise (GIF)</string>
-    <string name="fun_anim_toggle">Show the animation on the widget</string>
     <string name="fun_anim_hint">An animated figure appears in the empty space of the widget: it fades in, plays the chosen number of loops and fades out again. It only plays while the screen is on; turning it off also cancels its alarm.</string>
     <string name="fun_anim_play">Play now on the home screen</string>
     <string name="fun_anim_easter_egg">Easter egg: quick taps on the widget</string>
@@ -177,14 +171,14 @@
     <string name="fun_pos_bottom_start">Bottom left</string>
     <string name="fun_pos_top_end">Top right</string>
     <!-- 1.2.0: appearance, convenience, radar, screen saver -->
-    <string name="panel_title">Icons and panel</string>
+    <string name="panel_title">Panel behind the clock</string>
     <string name="icons_title">Icon set</string>
     <string name="icons_current">3D</string>
     <string name="icons_flat">Flat</string>
     <string name="icons_line">Line</string>
     <string name="icons_retro">Retro glossy</string>
     <string name="icons_static_hint">Only the 3D set is animated; the others are static.</string>
-    <string name="panel_simple">Panel behind the clock</string>
+    <string name="panel_simple">Show panel</string>
     <string name="panel_sky">Colour by weather and time of day</string>
     <string name="panel_sky_hint">Dawn, day, sunset and night blend smoothly; clouds and rain mute the colour. Switches flip cards to the Glass theme.</string>
     <string name="panel_corner">Panel corners: %1$d %%</string>
@@ -218,7 +212,7 @@
     <string name="configure_appearance">Look of this widget</string>
     <string name="configure_own">Own</string>
     <string name="configure_shared">Shared</string>
-    <string name="configure_own_hint">The widget gets its own style, font and icons; more options are in the app under “Widget being edited”.</string>
+    <string name="configure_own_hint">The widget gets its own style, font and icons.</string>
     <string name="configure_shared_hint">The widget uses the look set in the app for all widgets.</string>
     <string name="configure_more_hint">Fine-tune colours, panel, night mode and more in the app.</string>
     <string name="configure_cancel">Cancel</string>
@@ -251,4 +245,14 @@
     <string name="detail_window_try">Try the window</string>
     <string name="info_open">Explanation</string>
     <string name="info_close">Close</string>
+    <!-- 1.7.0: Material 3, skupiny nastavení, okamžitý čas -->
+    <string name="tab_clock">Clock</string>
+    <string name="tab_colors">Colors</string>
+    <string name="tab_weather">Weather</string>
+    <string name="tab_behavior">Behavior</string>
+    <string name="settings_arrangement">Layout</string>
+    <string name="settings_clock_colors">Clock colors</string>
+    <string name="color_custom">Custom color</string>
+    <string name="instant_clock">Instant time when the screen turns on</string>
+    <string name="instant_clock_hint">With the Simple style the time is an image drawn by the app. A small service keeps the app ready, so the correct time is sent as soon as the display turns on, not after unlocking. It computes and downloads nothing; the system may show a silent notification, which you can hide. On Xiaomi / HyperOS also allow Autostart and set battery to “No restrictions”.</string>
 </resources>

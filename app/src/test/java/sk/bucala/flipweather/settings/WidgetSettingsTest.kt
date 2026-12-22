@@ -1,7 +1,9 @@
 package sk.bucala.flipweather.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import sk.bucala.flipweather.ui.theme.WidgetThemeMode
 import sk.bucala.flipweather.ui.widget.WidgetLayout
@@ -107,5 +109,17 @@ class AppOnlySettingsTest {
     fun `animation rate survives a round trip and defaults to auto`() {
         assertEquals(0, WidgetSettings().animationHz)
         assertEquals(90, WidgetSettings.decode(WidgetSettings.encode(WidgetSettings(animationHz = 90))).animationHz)
+    }
+
+    /** Okamžitý čas je predvolene zapnutý (aj po aktualizácii zo staršej verzie) a widget neprekresľuje. */
+    @Test
+    fun `instant clock is on by default and does not redraw the widget`() {
+        assertTrue(WidgetSettings.decode(null).instantClock)
+        assertTrue(WidgetSettings.decode("""{"use24h":true}""").instantClock)
+        val off = WidgetSettings().copy(instantClock = false)
+        assertEquals(WidgetSettings().widgetRelevant(), off.widgetRelevant())
+        assertFalse(WidgetSettings.decode(WidgetSettings.encode(off)).instantClock)
+        // Spoločné správanie: vlastný vzhľad widgetu ho nemení.
+        assertFalse(off.withAppearanceOf(WidgetSettings()).instantClock)
     }
 }

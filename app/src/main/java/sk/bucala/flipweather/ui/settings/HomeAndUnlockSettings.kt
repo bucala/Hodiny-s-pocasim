@@ -7,21 +7,23 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Slider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.display.DisplayRefresh
 import sk.bucala.flipweather.homewidget.FunDiagnostics
@@ -32,13 +34,6 @@ import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.ui.homewidget.FunPreviewMode
 import sk.bucala.flipweather.ui.overlay.OverlayScene
 import sk.bucala.flipweather.ui.weather.FramePacing
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
-
-private val HintColor = Color(0xB3FFFFFF)
-private val WarningColor = Color(0xFFFFB38A)
 
 /** Widget na ploche: pripnutie a vysvetlenie, ako sa prispôsobí veľkosti. */
 @Composable
@@ -49,6 +44,9 @@ internal fun HomeWidgetSection(
     val context = LocalContext.current
     val manager = remember { AppWidgetManager.getInstance(context) }
     Section(stringResource(R.string.settings_home_widget), info = stringResource(R.string.home_widget_hint)) {
+        Toggle(stringResource(R.string.instant_clock), settings.instantClock, info = stringResource(R.string.instant_clock_hint)) { enabled ->
+            update { it.copy(instantClock = enabled) }
+        }
         Toggle(stringResource(R.string.home_animation_toggle), settings.homeAnimation, info = stringResource(R.string.home_animation_hint)) { enabled ->
             update { it.copy(homeAnimation = enabled) }
         }
@@ -59,7 +57,7 @@ internal fun HomeWidgetSection(
             if (hz == FramePacing.AUTO) stringResource(R.string.animation_hz_auto) else stringResource(R.string.animation_hz_value, hz)
         }) { hz -> update { it.copy(animationHz = hz) } }
         if (manager.isRequestPinAppWidgetSupported) {
-            TextButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
+            FilledTonalButton(onClick = { manager.requestPinAppWidget(HomeWidgets.component(context), null, null) }) {
                 Text(stringResource(R.string.home_widget_add))
             }
         }
@@ -90,31 +88,28 @@ internal fun FunAnimationSection(
             onPreview(FunPreviewMode.PLACEMENT)
         }
 
-        Label(stringResource(R.string.fun_anim_size, (settings.funSize * 100).roundToInt()), info = stringResource(R.string.fun_anim_preview_hint))
-        Slider(
+        SettingSlider(
+            label = { stringResource(R.string.fun_anim_size, (it * 100).roundToInt()) },
             value = settings.funSize,
-            onValueChange = { v ->
-                update { it.copy(funSize = (v * 100).roundToInt() / 100f) }
-                onPreview(FunPreviewMode.PLACEMENT)
-            },
-            valueRange = WidgetSettings.MIN_FUN_SIZE..WidgetSettings.MAX_FUN_SIZE,
-        )
-
-        Label(stringResource(R.string.fun_anim_fade, settings.funFadeS))
-        Slider(
+            range = WidgetSettings.MIN_FUN_SIZE..WidgetSettings.MAX_FUN_SIZE,
+            step = 0.01f,
+            info = stringResource(R.string.fun_anim_preview_hint),
+        ) { v ->
+            update { it.copy(funSize = v) }
+            onPreview(FunPreviewMode.PLACEMENT)
+        }
+        SettingSlider(
+            label = { stringResource(R.string.fun_anim_fade, it) },
             value = settings.funFadeS,
-            onValueChange = { v -> update { it.copy(funFadeS = (v * 2).roundToInt() / 2f) } },
-            valueRange = WidgetSettings.MIN_FUN_FADE_S..WidgetSettings.MAX_FUN_FADE_S,
-            steps = ((WidgetSettings.MAX_FUN_FADE_S - WidgetSettings.MIN_FUN_FADE_S) * 2).roundToInt() - 1,
-        )
-
-        Label(stringResource(R.string.fun_anim_cycles, settings.funCycles))
-        Slider(
+            range = WidgetSettings.MIN_FUN_FADE_S..WidgetSettings.MAX_FUN_FADE_S,
+            step = 0.5f,
+        ) { v -> update { it.copy(funFadeS = v) } }
+        SettingSlider(
+            label = { stringResource(R.string.fun_anim_cycles, it.roundToInt()) },
             value = settings.funCycles.toFloat(),
-            onValueChange = { v -> update { it.copy(funCycles = v.roundToInt()) } },
-            valueRange = WidgetSettings.MIN_FUN_CYCLES.toFloat()..WidgetSettings.MAX_FUN_CYCLES.toFloat(),
-            steps = WidgetSettings.MAX_FUN_CYCLES - WidgetSettings.MIN_FUN_CYCLES - 1,
-        )
+            range = WidgetSettings.MIN_FUN_CYCLES.toFloat()..WidgetSettings.MAX_FUN_CYCLES.toFloat(),
+            step = 1f,
+        ) { v -> update { it.copy(funCycles = v.roundToInt()) } }
 
         Label(stringResource(R.string.fun_anim_interval))
         ChipRow(WidgetSettings.FUN_INTERVALS, settings.funIntervalMin, { intervalLabel(it) }) { m ->
@@ -125,17 +120,16 @@ internal fun FunAnimationSection(
             update { it.copy(funEasterEgg = enabled) }
         }
         if (settings.funEasterEgg) {
-            Label(stringResource(R.string.fun_anim_taps, settings.funTapCount))
-            Slider(
+            SettingSlider(
+                label = { stringResource(R.string.fun_anim_taps, it.roundToInt()) },
                 value = settings.funTapCount.toFloat(),
-                onValueChange = { v -> update { it.copy(funTapCount = v.roundToInt()) } },
-                valueRange = WidgetSettings.MIN_FUN_TAPS.toFloat()..WidgetSettings.MAX_FUN_TAPS.toFloat(),
-                steps = WidgetSettings.MAX_FUN_TAPS - WidgetSettings.MIN_FUN_TAPS - 1,
-            )
+                range = WidgetSettings.MIN_FUN_TAPS.toFloat()..WidgetSettings.MAX_FUN_TAPS.toFloat(),
+                step = 1f,
+            ) { v -> update { it.copy(funTapCount = v.roundToInt()) } }
             FunDiagnosticsText()
         }
 
-        TextButton(onClick = {
+        FilledTonalButton(onClick = {
             onPreview(FunPreviewMode.FULL)
             HomeWidgets.playFunNow(context)
         }) {
@@ -168,7 +162,7 @@ private fun FunDiagnosticsText() {
     }
     val live = if (diag.liveFrames < 0) null
     else stringResource(R.string.fun_diag_live, time(diag.liveAtMs), diag.liveFrames)
-    Text(listOfNotNull(tap, result, live).joinToString("\n"), color = HintColor)
+    HintText(listOfNotNull(tap, result, live).joinToString("\n"))
 }
 
 @Composable
@@ -201,10 +195,6 @@ internal fun UnlockAnimationSection(
         overlayGranted = UnlockOverlay.canDrawOverlays(context)
         onPauseOrDispose { }
     }
-    // Aplikácia je v popredí → smie spustiť / zastaviť foreground službu.
-    LaunchedEffect(settings.unlockAnimation, overlayGranted) {
-        UnlockOverlay.sync(context, settings.unlockAnimation)
-    }
     // Notifikácia služby je tichá; bez povolenia sa len nezobrazí (služba beží aj tak).
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -226,8 +216,8 @@ internal fun UnlockAnimationSection(
         info = stringResource(R.string.unlock_hint),
     ) {
         if (!overlayGranted) {
-            Text(stringResource(R.string.unlock_permission_missing), color = WarningColor)
-            TextButton(onClick = { context.startActivity(UnlockOverlay.permissionIntent(context)) }) {
+            HintText(stringResource(R.string.unlock_permission_missing), warning = true)
+            FilledTonalButton(onClick = { context.startActivity(UnlockOverlay.permissionIntent(context)) }) {
                 Text(stringResource(R.string.unlock_grant))
             }
         }

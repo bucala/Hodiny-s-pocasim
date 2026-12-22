@@ -6,9 +6,8 @@ import android.os.Build
 import android.util.SizeF
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,9 +35,6 @@ import sk.bucala.flipweather.homewidget.WallpaperSource
 import sk.bucala.flipweather.homewidget.WidgetPlacement
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.ui.homewidget.Area
-
-private val Hint = Color(0x99FFFFFF)
-private val Warning = Color(0xFFFFB38A)
 
 /**
  * Tapeta za widgetom pre náhľad: z čoho sa počítajú farby a čo nakresliť za widget.
@@ -129,12 +125,12 @@ internal fun WallpaperAdaptSection(settings: WidgetSettings, update: ((WidgetSet
     }
     if (!settings.adaptToWallpaper) return
     when {
-        live -> Text(stringResource(R.string.wallpaper_live), color = Hint, style = MaterialTheme.typography.bodySmall)
+        live -> HintText(stringResource(R.string.wallpaper_live))
         access == WallpaperSource.Access.GRANTED ->
-            Text(stringResource(R.string.wallpaper_access_granted), color = Hint, style = MaterialTheme.typography.bodySmall)
+            HintText(stringResource(R.string.wallpaper_access_granted))
         else -> {
-            Text(stringResource(R.string.wallpaper_access_missing), color = Warning, style = MaterialTheme.typography.bodySmall)
-            TextButton(
+            HintText(stringResource(R.string.wallpaper_access_missing))
+            FilledTonalButton(
                 onClick = {
                     if (access == WallpaperSource.Access.NEEDS_STORAGE && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                         storagePermission.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -151,10 +147,6 @@ internal fun WallpaperAdaptSection(settings: WidgetSettings, update: ((WidgetSet
     if (ids.isNotEmpty()) {
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val known = remember(resumed, landscape) { ids.all { WidgetPlacement.known(context, it, landscape) } }
-        Text(
-            stringResource(if (known) R.string.wallpaper_place_known else R.string.wallpaper_place_unknown),
-            color = Hint,
-            style = MaterialTheme.typography.bodySmall,
-        )
+        HintText(stringResource(if (known) R.string.wallpaper_place_known else R.string.wallpaper_place_unknown))
     }
 }
