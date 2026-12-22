@@ -1,0 +1,3 @@
+• Correct time as soon as the display turns on, no needless widget redraws
+• Material 3 app: light and dark, wallpaper colors
+• Settings in four groups with the preview always visible

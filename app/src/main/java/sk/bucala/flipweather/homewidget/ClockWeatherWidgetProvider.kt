@@ -49,7 +49,7 @@ class ClockWeatherWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        HomeWidgets.updateAsync(context, goAsync(), intArrayOf(appWidgetId))
+        HomeWidgets.optionsChangedAsync(context, goAsync(), appWidgetId)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

@@ -35,7 +35,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.FlipWeather">
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -122,14 +122,14 @@
                 android:resource="@xml/clock_weather_widget_info" />
         </receiver>
 
-        <!-- Fáza 4: ACTION_USER_PRESENT sa nedá prijímať z manifestu → foreground služba. -->
+        <!-- SCREEN_ON a USER_PRESENT sa nedajú prijímať z manifestu → foreground služba (okamžitý čas widgetu, animácia). -->
         <service
             android:name=".overlay.UnlockOverlayService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Listens for ACTION_USER_PRESENT, which cannot be declared in the manifest, to play a short touch-transparent weather animation right after the user unlocks the device." />
+                android:value="Listens for ACTION_SCREEN_ON and ACTION_USER_PRESENT, which cannot be declared in the manifest, so that the home screen clock widget shows the correct time as soon as the display turns on, and optionally plays a short touch-transparent weather animation after unlocking." />
         </service>
 
         <receiver

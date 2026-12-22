@@ -1,0 +1,3 @@
+• Správny čas hneď pri rozsvietení displeja, widget sa zbytočne neprekresľuje
+• Aplikácia v Material 3: svetlá aj tmavá, farby z tapety
+• Nastavenia v štyroch skupinách, náhľad stále viditeľný

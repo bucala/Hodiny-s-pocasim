@@ -4,6 +4,31 @@ Všetky významné zmeny projektu. Formát vychádza z [Keep a Changelog](https:
 verzie z [Semantic Versioning](https://semver.org/lang/cs/).
 `versionCode` = major·10000 + minor·100 + patch.
 
+## [1.7.0] – 2026-12-22
+
+### Opravené
+- **Čas po odomknutí** (jednoduchý štýl) meškal. Doteraz sa hneď obnovil iba so zapnutou
+  animáciou pri odomknutí, inak widget čakal na odložený minútový budík. Teraz sa správny čas
+  pošle už pri rozsvietení displeja. Zaručuje to malá služba – nastavenie *Okamžitý čas po
+  rozsvietení* (Správanie → Widget na ploche), predvolene zapnuté. Služba beží, iba kým je na
+  ploche widget s jednoduchým štýlom, nič nepočíta ani nesťahuje a má tichú notifikáciu.
+- Minútový budík ide v prednostnom rade, ďalší sa plánuje vopred (chyba reťaz nepretrhne) a čas
+  sa odošle ešte pred kontrolou tapety.
+- Widget sa už neprekresľuje celý po každom štarte procesu, po štarte launchera bez zmeny
+  veľkosti ani dvakrát po stiahnutí počasia – iba keď sa zmení niečo, čo zobrazuje.
+- Celé prekreslenie a minútová zmena času sa už nemôžu predbehnúť (starší čas neprepíše novší).
+- Posuvníky počas ťahania neskáču späť a nezaokrúhľujú vždy nadol; výber farby si pamätá odtieň
+  aj po stiahnutí jasu na nulu.
+
+### Zmenené
+- **Aplikácia v Material 3:** svetlá alebo tmavá podľa systému, farby z tapety (Android 12+),
+  segmentové tlačidlá, karty a prepínače na celý riadok.
+- **Štyri skupiny nastavení** namiesto jedného dlhého zoznamu: *Hodiny*, *Farby*, *Počasie*,
+  *Správanie*. Náhľad je stále viditeľný a veľkosť náhľadu sa prepína priamo pod ním. Na tablete
+  a TV je lišta vľavo, náhľad v strede a voľby vpravo.
+- **Výber fontu** ukazuje číslice priamo v danom fonte.
+- Rovnaký vzhľad má aj obrazovka pri pridaní widgetu.
+
 ## [1.6.0] – 2026-12-20
 
 ### Pridané

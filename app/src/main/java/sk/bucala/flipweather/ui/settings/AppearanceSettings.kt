@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,16 +43,11 @@ import sk.bucala.flipweather.ui.WeatherViewModel
 import sk.bucala.flipweather.ui.homewidget.WidgetAppearance
 import sk.bucala.flipweather.ui.theme.WidgetThemeMode
 import sk.bucala.flipweather.ui.weather.drawWeatherIcon
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
-private val Hint = Color(0x99FFFFFF)
-
-/** Sada ikon, doska (sklo), farba podľa oblohy, zaoblenie a krytie. */
+/** Sada ikon počasia s ukážkou. */
 @Composable
-fun IconsAndPanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
-    Section(stringResource(R.string.panel_title)) {
-        Label(stringResource(R.string.icons_title), info = stringResource(R.string.icons_static_hint))
+fun IconSetSection(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
+    Section(stringResource(R.string.icons_title), info = stringResource(R.string.icons_static_hint)) {
         ChipRow(
             IconSet.entries,
             selected = settings.iconSet,
@@ -60,7 +55,13 @@ fun IconsAndPanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> 
             onSelect = { set -> update { it.copy(iconSet = set) } },
         )
         IconSample(settings.iconSet)
+    }
+}
 
+/** Doska (sklo) pod hodinami: farba podľa oblohy, zaoblenie a krytie. */
+@Composable
+fun PanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
+    Section(stringResource(R.string.panel_title)) {
         if (settings.style == WidgetStyle.SIMPLE) {
             Toggle(stringResource(R.string.panel_simple), settings.simplePanel) { v -> update { it.copy(simplePanel = v) } }
         }
@@ -71,18 +72,18 @@ fun IconsAndPanelSection(settings: WidgetSettings, update: ((WidgetSettings) -> 
                 update { it.copy(skyBackground = v, theme = if (v && it.style == WidgetStyle.FLIP) WidgetThemeMode.GLASS else it.theme) }
             }
 
-            Label(stringResource(R.string.panel_corner, (settings.panelCorner * 100).toInt()))
-            Slider(
+            SettingSlider(
+                label = { stringResource(R.string.panel_corner, (it * 100).roundToInt()) },
                 value = settings.panelCorner,
-                onValueChange = { v -> update { it.copy(panelCorner = (v * 20).toInt() / 20f) } },
-                valueRange = WidgetSettings.MIN_PANEL_CORNER..WidgetSettings.MAX_PANEL_CORNER,
-            )
-            Label(stringResource(R.string.panel_opacity, (settings.panelOpacity * 100).toInt()))
-            Slider(
+                range = WidgetSettings.MIN_PANEL_CORNER..WidgetSettings.MAX_PANEL_CORNER,
+                step = 0.05f,
+            ) { v -> update { it.copy(panelCorner = v) } }
+            SettingSlider(
+                label = { stringResource(R.string.panel_opacity, (it * 100).roundToInt()) },
                 value = settings.panelOpacity,
-                onValueChange = { v -> update { it.copy(panelOpacity = (v * 20).toInt() / 20f) } },
-                valueRange = WidgetSettings.MIN_PANEL_OPACITY..WidgetSettings.MAX_PANEL_OPACITY,
-            )
+                range = WidgetSettings.MIN_PANEL_OPACITY..WidgetSettings.MAX_PANEL_OPACITY,
+                step = 0.05f,
+            ) { v -> update { it.copy(panelOpacity = v) } }
         }
     }
 }
@@ -93,7 +94,7 @@ private fun IconSample(set: IconSet) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color(0xFF26303C), RoundedCornerShape(12.dp))
+            .background(Color(0xFF26303C), RoundedCornerShape(16.dp))
             .padding(8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -119,7 +120,7 @@ fun MaterialYouToggle(settings: WidgetSettings, update: ((WidgetSettings) -> Wid
             update { it.copy(materialYou = v) }
         }
     } else {
-        Text(stringResource(R.string.material_you_unavailable), color = Hint, style = MaterialTheme.typography.bodySmall)
+        HintText(stringResource(R.string.material_you_unavailable))
     }
 }
 
@@ -197,7 +198,7 @@ fun BackupSection(viewModel: WeatherViewModel) {
                 Text(stringResource(R.string.backup_import))
             }
         }
-        status?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodySmall) }
+        status?.let { HintText(it) }
     }
 }
 

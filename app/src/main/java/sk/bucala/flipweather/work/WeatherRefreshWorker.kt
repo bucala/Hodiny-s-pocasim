@@ -32,7 +32,7 @@ class WeatherRefreshWorker(
         return when (result) {
             is RefreshResult.Updated -> {
                 // Proces môže hneď po práci skončiť – widget prekreslíme ešte tu.
-                HomeWidgets.updateAll(applicationContext)
+                HomeWidgets.updateIfChanged(applicationContext)
                 Result.success()
             }
             RefreshResult.UpToDate -> Result.success()

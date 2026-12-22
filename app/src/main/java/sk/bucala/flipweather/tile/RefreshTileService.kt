@@ -36,7 +36,7 @@ class RefreshTileService : TileService() {
         scope.launch {
             render(refreshing = true)
             val result = runCatching { app.container.repository.refresh(force = true, foreground = true) }.getOrNull()
-            HomeWidgets.updateAll(app)
+            HomeWidgets.updateIfChanged(app)
             refreshing = false
             render(refreshing = false, failed = result == null || result is RefreshResult.Failed || result == RefreshResult.NoLocation)
         }

@@ -9,7 +9,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 
 [![Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
 [![Release APK](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml/badge.svg)](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/release.yml)
-![Verzia](https://img.shields.io/badge/verzia-1.6.0-ff9e6b)
+![Verzia](https://img.shields.io/badge/verzia-1.7.0-ff9e6b)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7f52ff?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.12-4285f4)
@@ -40,7 +40,7 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 <summary><b>Stiahnuť hotové APK</b> (odporúčané)</summary>
 
 1. Otvor [**Releases**](https://github.com/bucala/Hodiny-s-pocasim/releases) a stiahni
-   `MY-Clock-Weather-1.6.0-release.apk`.
+   `MY-Clock-Weather-1.7.0-release.apk`.
    *Vývojová verzia:* [Actions → Android build](https://github.com/bucala/Hodiny-s-pocasim/actions/workflows/android.yml)
    → posledný beh → **Artifacts** → `MY-Clock-Weather-apk`.
 2. Otvor APK v telefóne a povoľ inštaláciu z tohto zdroja.
@@ -55,10 +55,11 @@ predpoveďou na 3 dni a animáciou po odomknutí.**
 
 - *Nastavenia → Aplikácie → MY Clock & Weather → Autoštart*: **zapnúť**
 - *Šetrič batérie*: **Bez obmedzení**
+- Pre okamžitý čas po rozsvietení: *Automatické spúšťanie* a batéria *Bez obmedzení*
 - Pri animácii po odomknutí: *Zobrazovať cez iné aplikácie* (aplikácia ťa tam presmeruje sama)
 
-Bez toho môže systém službu pre animáciu po odomknutí po čase ukončiť. Widget a hodiny fungujú
-aj bez týchto nastavení.
+Bez toho môže systém službu widgetu po čase ukončiť – widget potom funguje ďalej, ale čas
+jednoduchého štýlu sa po odomknutí môže obnoviť s oneskorením.
 
 </details>
 
@@ -74,6 +75,8 @@ aj bez týchto nastavení.
 | ⏱️ | **Iba hodiny** | Hodiny cez celý widget, veľkosť 40–100 %, rozloženie aj *pod sebou* |
 | 📱 | **Telefón / tablet** | Na tablete hodiny vľavo a počasie vpravo, väčšie písmo |
 | 🎨 | **11 fontov + vlastný** | Anton, Bebas Neue, League Gothic, Big Shoulders, Oswald, Teko, Barlow, Saira, Orbitron… |
+| ⏱️ | **Okamžitý čas** | Správny čas už pri rozsvietení displeja, nie až po odomknutí |
+| 🎨 | **Material 3** | Nastavenia v štyroch skupinách s náhľadom, svetlé / tmavé, farby z tapety |
 | 🌦️ | **Animácia po odomknutí** | 3,4 s scéna podľa počasia; prvé ťuknutie ju do 0,4 s skryje |
 | 🏠 | **Animácie na ploche** | Živá ikona počasia a blikajúca dvojbodka, iba keď je plocha na displeji |
 | 🌤️ | **Okno s počasím** | Ťuk na počasie vo widgete: *Dnes / Zajtra / 7 dní*, graf po hodinách, vietor, tlak, UV, východ/západ slnka |
@@ -114,7 +117,7 @@ Pribalené fonty sú pod licenciou SIL OFL 1.1 – pozri [`third_party/fonts/`](
 <summary><b>🖼️ Farby podľa tapety (1.6.0)</b></summary>
 
 Ako hodiny zamykacej obrazovky: widget sa pozrie, čo je na tapete **presne za ním**, a podľa toho
-nastaví farby (Nastavenia → *Farby podľa tapety*, predvolene zapnuté).
+nastaví farby (záložka *Farby* → *Farby podľa tapety*, predvolene zapnuté).
 
 - **Svetlá tapeta** (obloha, sneh) → čas, deň, dátum, počasie aj predpoveď sú tmavé so svetlou
   žiarou; **tmavá tapeta** → svetlé s tieňom ako doteraz. Hodiny a minúty si nechajú svoj odtieň,
@@ -227,6 +230,24 @@ s okrajom (biele časti postavy ostanú), oreže, zmenší na 240 px a prevzorku
 </details>
 
 <details>
+<summary><b>🎨 Aplikácia v Material 3 (1.7.0)</b></summary>
+
+![Nastavenia v štyroch skupinách: telefón svetlý a tmavý, tablet](docs/screenshots/settings-material.png)
+
+| Skupina | Čo v nej je |
+|---|---|
+| **Hodiny** | štýl, 24 h, font a šírka písma, veľkosť a rozloženie času, telefón / tablet |
+| **Farby** | farby podľa tapety, farby hodín a minút, doska, nočný režim |
+| **Počasie** | poloha a interval, obsah widgetu, sada ikon, okno s počasím |
+| **Správanie** | okamžitý čas, animácie, animácia pri odomknutí, GIF, záloha |
+
+**Okamžitý čas po rozsvietení** (predvolene zapnutý): čas jednoduchého štýlu je obrázok od
+aplikácie, preto malá služba s tichou notifikáciou drží aplikáciu pripravenú a správny čas pošle
+už pri rozsvietení displeja. Pri preklápacích kartách ani bez widgetu na ploche nebeží.
+
+</details>
+
+<details>
 <summary><b>🧩 Obsah widgetu a iba hodiny</b></summary>
 
 ![Doplnky pod hodinami v rôznych kombináciách](docs/screenshots/widget-content.png)
@@ -254,7 +275,7 @@ ostatné; **Veľkosť hodín** zmenší iba hodiny, doplnky ostanú rovnako veľ
 *Auto* = tablet, ak má displej najkratšiu stranu aspoň 600 dp. Na tablete má drobný text
 minimum 12 dp a na širokom widgete (šírka ≥ 1,4 × výška) sú hodiny vľavo a doplnky v stĺpci
 vpravo; preklápací štýl dá predpoveď do docku vedľa skla. Na displeji širšom ako 700 dp sú
-nastavenia rozdelené: náhľad vľavo, voľby vpravo.
+nastavenia rozdelené: lišta skupín vľavo, náhľad v strede, voľby vpravo.
 
 </details>
 
@@ -412,7 +433,7 @@ app/src/main/java/sk/bucala/flipweather/
     ├── overlay/                    # scény animácie po odomknutí, náhľad
     └── widget/                     # WeatherClockWidget, SimpleClockWeatherWidget, ClockWeatherWidget
 app/src/main/res/layout/widget_*.xml # generované: tools/generate_widget_layouts.py
-app/src/test/java/…                 # 104 JVM testov
+app/src/test/java/…                 # 105 JVM testov
 fastlane/metadata/android/          # názov, popis a changelogy pre obchody (sk-SK, en-US)
 ```
 

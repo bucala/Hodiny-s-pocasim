@@ -6,17 +6,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -24,8 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,9 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import sk.bucala.flipweather.display.AnimationEnvironment
 import sk.bucala.flipweather.homewidget.HomeWidgets
+import sk.bucala.flipweather.overlay.UnlockOverlay
 import sk.bucala.flipweather.settings.ClockFont
 import sk.bucala.flipweather.settings.IconSet
 import sk.bucala.flipweather.settings.WidgetSettings
@@ -53,13 +49,17 @@ import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.isTablet
 import sk.bucala.flipweather.ui.homewidget.previewCellDp
 import sk.bucala.flipweather.ui.settings.ChipRow
+import sk.bucala.flipweather.ui.settings.FlipThemeRow
+import sk.bucala.flipweather.ui.settings.FontRow
+import sk.bucala.flipweather.ui.settings.HintText
 import sk.bucala.flipweather.ui.settings.Label
 import sk.bucala.flipweather.ui.settings.RealWidgetPreview
 import sk.bucala.flipweather.ui.settings.Section
+import sk.bucala.flipweather.ui.settings.WidgetPreview
 import sk.bucala.flipweather.ui.settings.labelRes
-import sk.bucala.flipweather.ui.settings.previewBackdrop
 import sk.bucala.flipweather.ui.settings.rememberPreviewBackdrop
-import sk.bucala.flipweather.ui.theme.WidgetThemeMode
+import sk.bucala.flipweather.ui.settings.wallpaper
+import sk.bucala.flipweather.ui.theme.AppTheme
 
 /**
  * Obrazovka pri pridaní widgetu na plochu (a pri „Upraviť widget"): štýl, font, téma a ikony
@@ -84,7 +84,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         setContent {
             val settings by container.settingsStore.settings.collectAsState(initial = null)
             AnimationEnvironment(settings?.animationHz ?: 0) {
-                MaterialTheme(colorScheme = darkColorScheme()) {
+                AppTheme {
                     ConfigureScreen(container)
                 }
             }
@@ -112,43 +112,31 @@ class WidgetConfigureActivity : ComponentActivity() {
         val configuration = LocalConfiguration.current
         val tablet = isTablet(settings.deviceMode, configuration.smallestScreenWidthDp)
 
-        Column(Modifier.fillMaxSize().background(Color(0xFF0E1116))) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { Column(Modifier.statusBarsPadding()) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF1F3B5C), Color(0xFF3E6E8E), Color(0xFFB98A6A))))
-                    .statusBarsPadding()
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .wallpaper()
+                    .padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 val cell = previewCellDp(settings.layout, tablet)
                 // Za náhľadom tapeta, ktorá je na ploche za týmto widgetom.
                 val backdrop = rememberPreviewBackdrop(settings, cell.width, cell.height, widgetId)
-                BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val scale = minOf(1f, maxWidth.value / cell.width)
-                    Box(Modifier.size((cell.width * scale).dp, (cell.height * scale).dp), contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier
-                                .requiredSize(cell.width.dp, cell.height.dp)
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                }
-                                .previewBackdrop(backdrop),
-                        ) {
-                            RealWidgetPreview(settings, snapshot, cell.width, cell.height, backdrop = backdrop?.sampler)
-                        }
-                    }
+                WidgetPreview(cell, configuration.screenHeightDp * 0.36f, backdrop) {
+                    RealWidgetPreview(settings, snapshot, cell.width, cell.height, backdrop = backdrop?.sampler)
                 }
             }
             Column(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.configure_title), color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.configure_title), style = MaterialTheme.typography.headlineSmall)
                 Section(stringResource(R.string.configure_appearance)) {
                     ChipRow(
                         listOf(true, false),
@@ -156,11 +144,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                         label = { stringResource(if (it) R.string.configure_own else R.string.configure_shared) },
                         onSelect = { own = it },
                     )
-                    Text(
-                        stringResource(if (own) R.string.configure_own_hint else R.string.configure_shared_hint),
-                        color = Color(0x99FFFFFF),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    HintText(stringResource(if (own) R.string.configure_own_hint else R.string.configure_shared_hint))
                 }
                 if (own) {
                     Section(stringResource(R.string.settings_style)) {
@@ -172,26 +156,12 @@ class WidgetConfigureActivity : ComponentActivity() {
                         )
                         if (settings.style == WidgetStyle.SIMPLE) {
                             Label(stringResource(R.string.settings_font))
-                            ChipRow(
-                                ClockFont.entries.filter { it != ClockFont.CUSTOM || settings.customFontPath != null },
-                                selected = settings.clockFont,
-                                label = { stringResource(it.labelRes()) },
-                                onSelect = { f -> update { it.withFont(f) } },
-                            )
+                            FontRow(ClockFont.entries.filter { it != ClockFont.CUSTOM || settings.customFontPath != null }, settings) { f ->
+                                update { it.withFont(f) }
+                            }
                         } else {
                             Label(stringResource(R.string.demo_theme))
-                            ChipRow(
-                                WidgetThemeMode.entries,
-                                selected = settings.theme,
-                                label = {
-                                    when (it) {
-                                        WidgetThemeMode.LIGHT -> stringResource(R.string.demo_theme_light)
-                                        WidgetThemeMode.DARK -> stringResource(R.string.demo_theme_dark)
-                                        WidgetThemeMode.GLASS -> stringResource(R.string.demo_theme_glass)
-                                    }
-                                },
-                                onSelect = { t -> update { it.copy(theme = t) } },
-                            )
+                            FlipThemeRow(settings, update)
                         }
                         Label(stringResource(R.string.icons_title))
                         ChipRow(
@@ -201,7 +171,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                             onSelect = { set -> update { it.copy(iconSet = set) } },
                         )
                     }
-                    Text(stringResource(R.string.configure_more_hint), color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
+                    HintText(stringResource(R.string.configure_more_hint))
                 }
             }
             Row(
@@ -217,11 +187,13 @@ class WidgetConfigureActivity : ComponentActivity() {
                         val store = container.settingsStore
                         if (own) store.setWidget(widgetId, settings) else store.clearWidget(widgetId)
                         HomeWidgets.update(applicationContext, intArrayOf(widgetId))
+                        // Prvý widget: okno je viditeľné → službu okamžitého času smieme spustiť už tu.
+                        UnlockOverlay.sync(applicationContext)
                         setResult(RESULT_OK, resultIntent())
                         finish()
                     }
                 }) { Text(stringResource(R.string.configure_done)) }
             }
-        }
+        } }
     }
 }

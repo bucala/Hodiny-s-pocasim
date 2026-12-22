@@ -2,19 +2,15 @@ package sk.bucala.flipweather.ui.settings
 
 import android.content.Intent
 import android.os.Build
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import kotlin.math.roundToInt
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.WeatherDetailActivity
 import sk.bucala.flipweather.settings.WidgetSettings
-
-private val Hint = Color(0x99FFFFFF)
 
 /** Hotové kombinácie pozadia a textu okna s počasím; CUSTOM = vlastné farby. */
 private enum class DetailPreset(val background: Long, val text: Long, val opacity: Float?, val blur: Float?) {
@@ -66,20 +62,21 @@ fun DetailWindowSection(settings: WidgetSettings, update: ((WidgetSettings) -> W
         ColorPicker(stringResource(R.string.detail_window_background), settings.detailBackground, { c -> update { it.copy(detailBackground = c) } })
         ColorPicker(stringResource(R.string.detail_window_text), settings.detailText, { c -> update { it.copy(detailText = c) } })
 
-        Label(stringResource(R.string.detail_window_opacity, (settings.detailOpacity * 100).toInt()))
-        Slider(
+        SettingSlider(
+            label = { stringResource(R.string.detail_window_opacity, (it * 100).roundToInt()) },
             value = settings.detailOpacity,
-            onValueChange = { v -> update { it.copy(detailOpacity = (v * 20).toInt() / 20f) } },
-            valueRange = WidgetSettings.MIN_DETAIL_OPACITY..1f,
-        )
-        Label(stringResource(R.string.detail_window_blur, (settings.detailBlur * 100).toInt()), info = stringResource(R.string.detail_window_blur_hint))
-        Slider(
+            range = WidgetSettings.MIN_DETAIL_OPACITY..1f,
+            step = 0.05f,
+        ) { v -> update { it.copy(detailOpacity = v) } }
+        SettingSlider(
+            label = { stringResource(R.string.detail_window_blur, (it * 100).roundToInt()) },
             value = settings.detailBlur,
-            onValueChange = { v -> update { it.copy(detailBlur = (v * 20).toInt() / 20f) } },
-            valueRange = 0f..1f,
+            range = 0f..1f,
+            step = 0.05f,
+            info = stringResource(R.string.detail_window_blur_hint),
             enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-        )
-        OutlinedButton(onClick = {
+        ) { v -> update { it.copy(detailBlur = v) } }
+        FilledTonalButton(onClick = {
             context.startActivity(Intent(context, WeatherDetailActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Text(stringResource(R.string.detail_window_try)) }
     }

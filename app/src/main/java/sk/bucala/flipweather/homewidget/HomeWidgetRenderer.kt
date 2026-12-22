@@ -11,6 +11,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import android.util.SizeF
 import android.util.TypedValue
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import sk.bucala.flipweather.WeatherDetailActivity
+import sk.bucala.flipweather.BuildConfig
 import sk.bucala.flipweather.R
 import sk.bucala.flipweather.data.model.DailyForecast
 import sk.bucala.flipweather.data.model.WeatherCondition
@@ -255,6 +257,16 @@ internal object HomeWidgetRenderer {
     /** Veľkosť, pre ktorú [build] vykreslí jednoduchý dizajn. */
     fun renderedSize(context: Context, manager: AppWidgetManager, appWidgetId: Int): SizeF =
         currentSize(context, sizesDp(manager.getAppWidgetOptions(appWidgetId)))
+
+    /**
+     * Pre čo je widget vykreslený: veľkosti od launchera, orientácia, štart zariadenia a verzia.
+     * Iný kľúč = treba ho vykresliť celý. (Po reštarte zariadenia systém obsah widgetu zahodí –
+     * čiastočná aktualizácia s časom by sa stala celým jeho obsahom.)
+     */
+    fun sizesKey(context: Context, manager: AppWidgetManager, appWidgetId: Int): String {
+        val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+        return "$boot|${BuildConfig.VERSION_CODE}|${landscape(context)}|${sizesDp(manager.getAppWidgetOptions(appWidgetId))}"
+    }
 
     /** Na výšku najužšia, na šírku najširšia z veľkostí, ktoré launcher hlási. */
     private fun currentSize(context: Context, sizes: List<SizeF>): SizeF {

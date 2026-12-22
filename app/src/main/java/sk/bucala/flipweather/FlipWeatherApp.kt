@@ -52,9 +52,10 @@ class FlipWeatherApp : Application() {
                 .distinctUntilChanged()
                 .collectLatest {
                     delay(WIDGET_UPDATE_DEBOUNCE_MS)
-                    HomeWidgets.updateAll(this@FlipWeatherApp)
+                    HomeWidgets.updateIfChanged(this@FlipWeatherApp)
                 }
         }
+        ScreenWatcher.register(this)
         watchWallpaper()
         // Hodinky (Wear OS): pri zmene počasia alebo vzhľadu im pošle nové údaje.
         appScope.launch {

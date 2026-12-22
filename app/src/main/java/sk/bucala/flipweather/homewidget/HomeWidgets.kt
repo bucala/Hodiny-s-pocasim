@@ -20,10 +20,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import sk.bucala.flipweather.BuildConfig
 import sk.bucala.flipweather.FlipWeatherApp
 import sk.bucala.flipweather.data.model.WeatherSnapshot
+import sk.bucala.flipweather.overlay.UnlockOverlay
 import sk.bucala.flipweather.settings.WidgetSettings
 import sk.bucala.flipweather.settings.WidgetStyle
 import sk.bucala.flipweather.ui.homewidget.WidgetAppearance
@@ -58,12 +62,21 @@ object HomeWidgets {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /**
+     * Celé prekreslenie a minútový tik sa nesmú prelínať: pomalšie celé prekreslenie by inak
+     * odoslalo starší čas po novšom, alebo by tik prišiel s rozložením, ktoré už neplatí.
+     */
+    private val renderLock = Mutex()
+
+    /** Minúta (epoch min), ktorú widget naposledy dostal – viac podnetov v jednej minúte = jedno odoslanie. */
+    private val shownMinute = ConcurrentHashMap<Int, Long>()
+
+    private fun minuteNow() = System.currentTimeMillis() / 60_000L
+
     /** Do kedy (epoch ms) práve hrá hodinové prekvapenie; 0 = nehrá. */
     @Volatile
     private var funUntilMs = 0L
 
-    /** Veľkosť, pre ktorú bol widget naposledy celý vykreslený (iba v pamäti procesu). */
-    private val renderedSizes = ConcurrentHashMap<Int, SizeF>()
 
     /**
      * Kópia rozloženia, ktorou bol widget naposledy celý vykreslený. Pri každom plnom prekreslení
@@ -121,6 +134,29 @@ object HomeWidgets {
         context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).edit().putInt("layout_$id", views.layoutId).apply()
     }
 
+    private fun rememberSizes(context: Context, id: Int, key: String) {
+        context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).edit().putString("sizes_$id", key).apply()
+    }
+
+    private fun lastSizes(context: Context, id: Int): String? =
+        context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).getString("sizes_$id", null)
+
+    /**
+     * Launcher hlási „zmenu veľkosti" aj bez zmeny (napr. po každom svojom štarte) – vtedy stačí
+     * čas, celé prekreslenie by widget zbytočne spomalilo.
+     */
+    fun optionsChangedAsync(context: Context, pending: BroadcastReceiver.PendingResult, id: Int) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                val key = HomeWidgetRenderer.sizesKey(appContext, AppWidgetManager.getInstance(appContext), id)
+                if (key == lastSizes(appContext, id)) tick(appContext) else update(appContext, intArrayOf(id))
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
     fun component(context: Context) = ComponentName(context, ClockWeatherWidgetProvider::class.java)
 
     fun widgetIds(context: Context): IntArray =
@@ -133,13 +169,67 @@ object HomeWidgets {
             cancelMidnight(context)
             ClockTicker.cancel(context)
             FunScheduler.cancel(context)
-            renderedSizes.clear()
             layoutAlt.clear()
             renderedLayouts.clear()
             livePlans.clear()
+            shownMinute.clear()
+            // Bez widgetu netreba držať proces kvôli času.
+            UnlockOverlay.stopIfUnneeded(context)
             return
         }
         update(context, ids)
+    }
+
+    /**
+     * Prekreslí widgety iba vtedy, keď sa zmenilo niečo, čo zobrazujú (nastavenia, počasie, deň…);
+     * inak obnoví len čas. Bez tejto kontroly sa widget prekresľoval celý po každom štarte procesu
+     * (na HyperOS teda aj tesne po odomknutí) a po stiahnutí počasia dokonca dvakrát.
+     */
+    suspend fun updateIfChanged(context: Context) {
+        val ids = widgetIds(context)
+        if (ids.isEmpty()) return updateAll(context)
+        changeLock.withLock {
+            val key = contentKey(context, ids)
+            val prefs = context.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE)
+            if (prefs.getString(CONTENT_KEY, null) == key) {
+                tick(context)
+                // Budíky mohlo zrušiť vynútené zastavenie aplikácie.
+                scheduleAlarms(context)
+            } else if (update(context, ids)) {
+                prefs.edit().putString(CONTENT_KEY, key).apply()
+            }
+        }
+    }
+
+    private val changeLock = Mutex()
+    private const val CONTENT_KEY = "content"
+
+    /** Odtlačok všetkého, čo widgety zobrazujú (okrem času, tapety a polohy – tie stráži [tick]). */
+    private suspend fun contentKey(context: Context, ids: IntArray): String {
+        val byId = settingsById(context, ids)
+        val snapshot = (context.applicationContext as FlipWeatherApp).container.repository.snapshot.first()
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val content = listOf(
+            byId.toSortedMap().mapValues { it.value.widgetRelevant() },
+            snapshot?.locationName,
+            snapshot?.current,
+            snapshot?.forecast,
+            WidgetAppearance.sunTimes(snapshot, today),
+            context.resources.configuration.locales.toLanguageTags(),
+            context.resources.displayMetrics.densityDpi,
+        ).toString()
+        return "${BuildConfig.VERSION_CODE}|$today|${content.length}|${content.hashCode()}"
+    }
+
+    /**
+     * Treba držať proces pripravený na okamžitý čas? Iba ak je na ploche jednoduchý dizajn
+     * (čas ako obrázok); preklápacie karty majú čas od systému.
+     */
+    suspend fun needsLiveClock(context: Context): Boolean {
+        val ids = widgetIds(context)
+        if (ids.isEmpty()) return false
+        val global = (context.applicationContext as FlipWeatherApp).container.settingsStore.settings.first()
+        return global.instantClock && settingsById(context, ids).values.any { it.style == WidgetStyle.SIMPLE }
     }
 
     /** Nastavenia každého widgetu: spoločné, alebo s vlastným vzhľadom. */
@@ -152,9 +242,11 @@ object HomeWidgets {
 
     /**
      * @param keepLayout prekresliť do toho istého rozloženia (launcher pohľady iba prepoužije,
-     *   nevytvára ich nanovo → nepreblikne). Vhodné, keď sa iba odoberá animácia ikony.
+     *   nevytvára ich nanovo → nepreblikne). Bez animácií na ploche sa to deje vždy.
+     * @return či sa podarilo vykresliť všetky [ids]
      */
-    suspend fun update(context: Context, ids: IntArray, keepLayout: Boolean = false) {
+    suspend fun update(context: Context, ids: IntArray, keepLayout: Boolean = false): Boolean {
+        var complete = true
         val app = context.applicationContext as FlipWeatherApp
         val global = app.container.settingsStore.settings.first()
         val byId = settingsById(context, ids)
@@ -162,24 +254,29 @@ object HomeWidgets {
         val manager = AppWidgetManager.getInstance(context)
         val today = LocalDate.now(ZoneId.systemDefault())
         val funNow = global.funAnimation && System.currentTimeMillis() < funUntilMs
-        withContext(Dispatchers.Default) {
+        renderLock.withLock { withContext(Dispatchers.Default) {
             for (id in ids) {
                 val settings = byId.getValue(id)
-                renderedSizes.remove(id)
+                shownMinute.remove(id)
+                val minute = minuteNow()
                 val previous = lastAlt(context, id)
                 // Preklápacie karty dostanú GIF vo ViewFlipperi – ten sa na HyperOS rozbehne iba v novom rozložení.
-                val alt = if (keepLayout && previous != null && settings.style == WidgetStyle.SIMPLE) previous else previous != true
+                // Bez ViewFlipperov (statická ikona, bez blikania) netreba nové rozloženie → launcher
+                // pohľady iba prepoužije a widget po stiahnutí počasia nepreblikne.
+                val still = settings.style == WidgetStyle.SIMPLE && (keepLayout || !settings.homeAnimation)
+                val alt = if (still && previous != null) previous else previous != true
                 val live = funNow && settings.style == WidgetStyle.SIMPLE
                 runCatching {
                     val views = HomeWidgetRenderer.build(context, manager, id, settings, snapshot, today, funNow, alt, funLive = live)
                     manager.updateAppWidget(id, views)
                     rememberAlt(context, id, alt)
                     rememberLayout(context, id, views, settings)
+                    rememberSizes(context, id, HomeWidgetRenderer.sizesKey(context, manager, id))
                     val plan = if (live) HomeWidgetRenderer.funLivePlan(context, manager, id, settings, snapshot, today, alt) else null
                     if (plan != null) livePlans[id] = plan else livePlans.remove(id)
                     if (funNow && !live) flipperFun = true
                     if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.SHOWN)
-                    renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
+                    shownMinute[id] = minute
                     rememberLook(context, id, settings)
                 }.recoverCatching { error ->
                     // Snímky animácie môžu prekročiť limit launchera/Binderu → aspoň statický widget.
@@ -187,17 +284,28 @@ object HomeWidgets {
                     Log.w(TAG, "Widget $id s animáciou sa nezmestil, kreslím statický", error)
                     if (funNow) FunDiagnostics.recordResult(context, FunDiagnostics.Result.FALLBACK_STATIC, error.javaClass.simpleName + ": " + error.message?.take(120))
                     livePlans.remove(id)
-                    val still = settings.copy(homeAnimation = false)
-                    val views = HomeWidgetRenderer.build(context, manager, id, still, snapshot, today, funActive = false, alt = alt)
+                    val plain = settings.copy(homeAnimation = false)
+                    val views = HomeWidgetRenderer.build(context, manager, id, plain, snapshot, today, funActive = false, alt = alt)
                     manager.updateAppWidget(id, views)
                     rememberAlt(context, id, alt)
                     rememberLayout(context, id, views, settings)
-                    renderedSizes[id] = HomeWidgetRenderer.renderedSize(context, manager, id)
+                    rememberSizes(context, id, HomeWidgetRenderer.sizesKey(context, manager, id))
                     rememberLook(context, id, settings)
-                }.onFailure { Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it) }
+                }.onFailure {
+                    complete = false
+                    Log.w(TAG, "Widget $id sa nepodarilo vykresliť", it)
+                }
             }
-        }
-        // Budíky platia pre všetky widgety, nielen pre práve prekreslené.
+        } }
+        scheduleAlarms(context)
+        return complete
+    }
+
+    /** Budíky platia pre všetky widgety, nielen pre práve prekreslené. */
+    private suspend fun scheduleAlarms(context: Context) {
+        val container = (context.applicationContext as FlipWeatherApp).container
+        val global = container.settingsStore.settings.first()
+        val snapshot = container.repository.snapshot.first()
         val all = settingsById(context, widgetIds(context)).values
         scheduleRefresh(context, all, snapshot)
         if (all.any { it.style == WidgetStyle.SIMPLE }) ClockTicker.scheduleNext(context) else ClockTicker.cancel(context)
@@ -465,7 +573,7 @@ object HomeWidgets {
 
     /**
      * Nová minúta: jednoduchý dizajn dostane iba nový obrázok času (čiastočná aktualizácia).
-     * Widget, ktorý sa medzitým zmenil (alebo ho tento proces ešte nevykreslil), sa prekreslí celý.
+     * Widget, ktorý sa medzitým zmenil (veľkosť, tapeta pod ním), sa potom prekreslí celý.
      */
     suspend fun tick(context: Context) {
         val ids = widgetIds(context)
@@ -479,38 +587,50 @@ object HomeWidgets {
             ClockTicker.cancel(context)
             return
         }
+        // Ďalšia minúta hneď na začiatku – chyba alebo zmrazenie procesu nesmie reťaz pretrhnúť.
+        ClockTicker.scheduleNext(context)
         val snapshot = app.container.repository.snapshot.first()
         val manager = AppWidgetManager.getInstance(context)
         val today = LocalDate.now(ZoneId.systemDefault())
         val stale = mutableListOf<Int>()
-        withContext(Dispatchers.Default) {
+        renderLock.withLock { withContext(Dispatchers.Default) {
             for (id in ids) {
                 val settings = byId.getValue(id)
                 if (settings.style != WidgetStyle.SIMPLE) continue
                 runCatching {
+                    val minute = minuteNow()
                     val alt = lastAlt(context, id)
-                    // Po reštarte procesu (na HyperOS časté) veľkosť v pamäti chýba – rozloženie je
-                    // však uložené a zmenu veľkosti hlási launcher sám (onAppWidgetOptionsChanged),
-                    // takže netreba celé prekreslenie, ktoré by widget vytvorilo nanovo (bliklo by).
-                    val rendered = renderedSizes[id] ?: if (alt != null) {
-                        HomeWidgetRenderer.renderedSize(context, manager, id).also { renderedSizes[id] = it }
-                    } else null
-                    val partial = if (alt == null || lookChanged(context, id, settings)) null
-                    else HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, rendered, alt, lastLayout(context, id))
-                    if (partial == null) stale += id else manager.partiallyUpdateAppWidget(id, partial)
+                    // Rozloženie aj veľkosti posledného vykreslenia sú uložené, takže ani po reštarte
+                    // procesu (na HyperOS časté) netreba celé prekreslenie (widget by bliklo).
+                    if (alt == null || lastSizes(context, id) != HomeWidgetRenderer.sizesKey(context, manager, id)) {
+                        stale += id
+                        return@runCatching
+                    }
+                    if (shownMinute[id] != minute) {
+                        val rendered = HomeWidgetRenderer.renderedSize(context, manager, id)
+                        val partial = HomeWidgetRenderer.clockTick(context, manager, id, settings, snapshot, today, rendered, alt, lastLayout(context, id))
+                        if (partial == null) {
+                            stale += id
+                            return@runCatching
+                        }
+                        manager.partiallyUpdateAppWidget(id, partial)
+                        shownMinute[id] = minute
+                    }
+                    // Čas je už vonku; až potom drahšia kontrola tapety a polohy.
+                    if (lookChanged(context, id, settings)) stale += id
                 }.onFailure {
                     Log.w(TAG, "Čas widgetu $id sa nepodarilo obnoviť", it)
                     stale += id
                 }
             }
-        }
-        if (stale.isNotEmpty()) update(context, stale.toIntArray()) else ClockTicker.scheduleNext(context)
+        } }
+        if (stale.isNotEmpty()) update(context, stale.toIntArray())
     }
 
-    /** Hneď po odomknutí: čas na ploche nesmie čakať na oneskorený minútový budík. */
+    /** Rozsvietenie, odomknutie, otočenie: čas na ploche nesmie čakať na oneskorený minútový budík. */
     fun tickNow(context: Context) {
         val appContext = context.applicationContext
-        scope.launch { runCatching { tick(appContext) } }
+        scope.launch { runCatching { tick(appContext) }.onFailure { Log.w(TAG, "Čas sa nepodarilo obnoviť", it) } }
     }
 
     /** Pre BroadcastReceiver: obnoví čas na pozadí a potom uvoľní [pending]. */
@@ -558,6 +678,10 @@ object HomeWidgets {
         scope.launch {
             try {
                 WidgetPlacement.forget(appContext, ids)
+                ids.forEach(shownMinute::remove)
+                appContext.getSharedPreferences(LAYOUT_PREFS, Context.MODE_PRIVATE).edit().apply {
+                    ids.forEach { id -> listOf("alt_", "layout_", "sizes_").forEach { remove("$it$id") } }
+                }.apply()
                 (appContext as FlipWeatherApp).container.settingsStore.removeWidgets(ids)
             } finally {
                 pending.finish()
